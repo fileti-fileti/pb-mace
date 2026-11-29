@@ -1,0 +1,38 @@
+{
+  "description": "PB(100)/water slab tests (docs/slab-thick.md; owner 2026-11-29: one PB slab centred in the cell, 17.5 A of water on each side, 4x4 lateral). Read by scripts/prep_mlmd.py. Systems: water-bulk = the reference for the bulk-water criterion (first agua_350K frame of data/consolidado/train.xyz, training density); slab100-train-1x1 = the training slab (first interface_longa frame, the ID-3 interface-1 start); slab100-thick-1x1 and -4x4 = data/slab100-thick/slab.xyz, built by scripts/build_slab_thick.py from those two frames (cell z = Fe-plane distance 15.295 A + 2 x 17.5 A). The model here is pb_mace_v2, for the --check only (LAMMPS = MACE eval, speed); production waits for the owner's model decision (journal 2026-11-29) and gets its own config. nsteps (100 ps at 1 fs) is revised after the check's speed. Thermostat, LAMMPS libraries and masses as configs/mlmd/pb_mace_v2_rdf.json (350 K, the AIMD temperature).",
+  "model": "runs/pb_mace_v2/MACE_models/pb_mace_v2.model-lammps.pt",
+  "model_source": "runs/pb_mace_v2/MACE_models/pb_mace_v2.model",
+  "lammps_ld_library_path": [
+    "/scratch/acmes/eudes.fileti3/projects/shared/envs/mace_env/lib",
+    "/scratch/acmes/eudes.fileti3/projects/shared/cuda-links/cuda-11.4/lib64",
+    "/scratch/acmes/eudes.fileti3/projects/shared/software/libtorch-gpu/lib"
+  ],
+  "temperature_K": 350.0,
+  "tdamp_fs": 100.0,
+  "replicas": 2,
+  "seed_base": 3000,
+  "bench_steps": 200,
+  "masses": {"Fe": 55.845, "C": 12.011, "N": 14.007, "Na": 22.98976928, "O": 15.999, "H": 2.0141},
+  "systems": {
+    "water-bulk": {
+      "start": "data/consolidado/train.xyz", "config_type": "agua_350K", "fe2_fe3": [0, 0],
+      "cell": [15.665, 15.665, 15.665],
+      "dt_fs": 1.0, "nsteps": 100000, "dump_every": 100
+    },
+    "slab100-train-1x1": {
+      "start": "data/consolidado/train.xyz", "config_type": "interface_longa", "fe2_fe3": [8, 8],
+      "cell": [10.087, 10.087, 36.002],
+      "dt_fs": 1.0, "nsteps": 100000, "dump_every": 100
+    },
+    "slab100-thick-1x1": {
+      "start": "data/slab100-thick/slab.xyz", "config_type": "slab100_thick", "fe2_fe3": [8, 8],
+      "cell": [10.087, 10.087, 50.294652],
+      "dt_fs": 1.0, "nsteps": 100000, "dump_every": 100
+    },
+    "slab100-thick-4x4": {
+      "start": "data/slab100-thick/slab.xyz", "config_type": "slab100_thick", "fe2_fe3": [8, 8],
+      "cell": [10.087, 10.087, 50.294652], "replicate": [4, 4, 1],
+      "dt_fs": 1.0, "nsteps": 100000, "dump_every": 100
+    }
+  }
+}

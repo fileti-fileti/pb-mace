@@ -89,3 +89,19 @@ result and never changed afterwards; a changed rule makes a new claim.
   0a38794dfde8bdf5de835c3a45e40b35b8bbdecbd5992c2dfb7ee57575c7f2f8). Jobs: 11763175
   (SDumont, `sequana_gpu_dev`, 1 V100). Cost: 192 s elapsed (ledger; SDumont cost unit
   unknown)
+
+### ID-5. Does the water of the thick PB(100) slab (17.5 Å per side) reach bulk behaviour, and from which distance D? (pending)
+- Rule, fixed before any MLMD of these systems (2026-11-29, `docs/slab-thick.md`; owner:
+  "(b) pode seguir em frente e gerar a slab"): `slab100-thick-4x4`, both replicas, first
+  20 ps discarded; central band d ∈ [12.5, 17.5] Å from the outermost Fe plane;
+  inconclusive if the block error of the band's mean O density exceeds 1% of ρ_ref
+  (0.03330 Å⁻³); yes if the band's mean ρ_O is within ±2% of ρ_ref, |⟨cos θ⟩| ≤ 2 block
+  errors in every 1 Å window, and the band's O–O RDF has r1 within 0.05 Å and n1 within 5%
+  of the `water-bulk` MLMD; no otherwise. D reported (every 1 Å window beyond it within
+  ±5% in density and within noise in orientation).
+- Numbers: pending
+- Reading: pending
+- Limits: the model is not fixed yet; NVT at the training-water density; one build (seed
+  20261129); 2 replicas.
+- Evidence: pending
+- Method: `docs/slab-thick.md`. Jobs: pending. Cost: pending
