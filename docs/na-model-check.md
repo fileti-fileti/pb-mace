@@ -92,4 +92,10 @@ enter `docs/references.bib` only after a Crossref/arXiv check.
    - Tests: `tests/test_na_model_check.py`.
 
 ## Results
-- Pending.
+- Run 2026-11-29 on SDumont: job 11763175 (`sequana_gpu_dev`, 1 V100, float64, 192 s),
+  run dir `runs/na-model-check-v2` prepared at `de60cb6` (adds `--exclude sdumont8042`,
+  the `sdumont.yaml` rule for GPU jobs). Registered: `results/na-model-check-v2/`.
+- Verdict by the rule: **yes** (r_Na 0.169 ≤ 0.5 and A_Na 63.0 < B_Na 364.2 meV/Å; L_Na
+  373.9). Na per stratum r: EQ 0.136, N3 0.104, TS 0.223, W4 0.189; β_Na 0.040. Full
+  tables in `analysis/forces.tsv` and `energies.tsv`; claim ID-4.
+- Reported only: D(MACE, C2K) 105.8, D(MACE, REF) 104.7, D(REF, C2K) 21.3 meV.

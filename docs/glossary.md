@@ -6,6 +6,8 @@ One line per term.
 - **AIMD**: ab initio molecular dynamics (here CP2K); the reference for the MLMD RDFs.
 - **Bare repo**: a git repo with no working tree; `origin` of the neumann repos created before ADR-0012.
 - **Block error**: standard error from contiguous blocks of frames; a lower bound when blocks are shorter than the correlation time.
+- **Brief**: a handoff file for the other machine's session (instructions or a result), carried by the owner outside git, e.g. `data/sdumont_brief_na_model_check.md` and `data/neumann_brief_na_model_check_result.md`.
+- **C2K / REF labels**: in the Na model check, C2K = converged labels of the same frames (Na q9 at 2000/70), REF = the legacy 700/70 training labels (`docs/na-model-check.md`).
 - **Claim**: a statement in `docs/claims.md` with a reading rule fixed before the result.
 - **Committee**: models trained on the same data with the same protocol but different seeds; their disagreement on a configuration estimates the model's uncertainty there (proposed for the nanocube edges, not decided).
 - **Continuation**: a new model trained from another run's checkpoint (weights, optimizer and LR-scheduler state) with `prep_mace_train.py --init-checkpoint`; e.g. `pb_mace_v2` from epoch 199 of `pb_mace_v1`.

@@ -66,17 +66,26 @@ result and never changed afterwards; a changed rule makes a new claim.
   1bec51806daf555a8a12ff0cb0852a3507398372e3100f596dd0418c25ef45b0). Jobs: pending.
   Cost: pending
 
-### ID-4. Are the `pb_mace_v2` Na forces closer to the converged labels (Na q9, 2000/70) than to its legacy 700/70 training labels? (pending)
+### ID-4. Are the `pb_mace_v2` Na forces closer to the converged labels (Na q9, 2000/70) than to its legacy 700/70 training labels? (final)
 - Rule, fixed before the model is evaluated (2026-11-29, `docs/na-model-check.md`; owner:
   "Escreve o teste agora"): per element over the 12 q1-check frames, A = RMS(F_MACE −
   F_C2K), B = RMS(F_MACE − F_REF), L = RMS(F_REF − F_C2K), r = A / L; checks: eval and
   frame files match, L_Na ≥ 100 meV/Å; yes if r_Na ≤ 0.5 and A_Na < B_Na, no if r_Na ≥
   0.8, otherwise inconclusive.
-- Numbers: pending
-- Reading: pending
+- Numbers (`results/na-model-check-v2/analysis/forces.tsv`, `verdict.json`): checks passed
+  (eval and frames match; L_Na 373.9 ≥ 100 meV/Å). Na, 288 components: A 63.0, B 364.2,
+  L 373.9 meV/Å, r 0.169 (β 0.040, reported). Na per stratum, r: EQ 0.136, N3 0.104, TS
+  0.223, W4 0.189. Reported only: energy D(MACE, C2K) 105.8, D(MACE, REF) 104.7, D(REF,
+  C2K) 21.3 meV.
+- Reading: yes (`verdict.json`: "r_Na <= 0.5 and A_Na < B_Na"): on these 12 frames the
+  model's Na forces are much closer to the converged labels than to its training labels;
+  it does not follow the Na grid error. The plan for "yes" in the doc (no full relabel for
+  the Na forces) is the owner's decision. MD stability is not tested here (ID-3).
 - Limits: 12 training frames of interface-1np (memorisation favours "no"); one model;
   forces only (energies reported without a verdict).
-- Evidence: pending
+- Evidence: `results/na-model-check-v2/` (`analysis/*`, `run_info.json`);
+  `cat results/na-model-check-v2/analysis/forces.tsv` prints the table.
 - Method: `docs/na-model-check.md`. Model: `pb_mace_v2.model` (sha256
-  0a38794dfde8bdf5de835c3a45e40b35b8bbdecbd5992c2dfb7ee57575c7f2f8). Jobs: pending.
-  Cost: pending
+  0a38794dfde8bdf5de835c3a45e40b35b8bbdecbd5992c2dfb7ee57575c7f2f8). Jobs: 11763175
+  (SDumont, `sequana_gpu_dev`, 1 V100). Cost: 192 s elapsed (ledger; SDumont cost unit
+  unknown)

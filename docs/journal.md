@@ -14,6 +14,72 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 ```
 
 <!-- NEW ENTRIES BELOW -->
+## 2026-11-29 — sdumont — Git reconciled; Na model check (ID-4): yes
+- Goal: reconcile the SDumont clone with `origin`; run the Na model check (claim ID-4) from
+  the neumann brief.
+- Done:
+  - `/start-session`: tree dirty (the 2026-11-21 end-of-session was never committed) and 13
+    commits behind `origin`, so no pull. All ID-3 jobs had ended (Results).
+  - Reconciliation (owner: "ok"): `git stash`, `git pull --ff-only origin main` (to
+    `029f668`), then re-applied by hand the 2026-11-21 journal entry (placed by date, marked
+    late), 3 glossary terms, the ledger via `cost_ledger.py add` (+3 rows: 11754110–12; 14
+    jobs outside the project skipped) and the status block on top of `origin`'s. Commit
+    `de60cb6`, pushed (`029f668..de60cb6`); stash dropped (patch copy in the session
+    scratchpad).
+  - Bundle (owner, scp to `/scratch/acmes/eudes.fileti3/`): sha256 `1ef66d88…f24b3`, as in
+    the neumann journal; copied to `data/` and extracted with `--keep-old-files`:
+    `data/na-model-check/` (`sha256sum -c SHA256SUMS` OK), `data/sdumont_brief_na_model_check.md`;
+    `info.json` commit `28702cc6…`; model sha256 `0a38794d…` as in the brief.
+    `git log -- docs/na-model-check.md` shows `28702cc`; suite 178 tests OK.
+  - Prep at `de60cb6` (owner: "segue com a preparacao!"): `scripts/prep_mace_eval.py
+    runs/pb_mace_v2/MACE_models/pb_mace_v2.model data/na-model-check/frames.xyz --name
+    na-model-check-v2 --partition sequana_gpu_dev --exclude sdumont8042`.
+  - Job 11763175 `na-model-check-v2` (owner: "submente"): COMPLETED 0:0 in 00:03:12 on
+    sdumont8046 (V100, float64, batch 2). `python3 src/na_model_check.py
+    runs/na-model-check-v2/eval.xyz data/na-model-check/frames.xyz
+    runs/na-model-check-v2/analysis`: `forces.tsv`, `energies.tsv`, `verdict.json`.
+  - Registered `results/na-model-check-v2/` (`analysis/*`, `run_info.json`; 4 files,
+    `--check` OK; owner's choice). Claim ID-4 set to final by its rule; Results in
+    `docs/na-model-check.md`.
+  - `data/neumann_brief_na_model_check_result.md` (outside git) for the neumann session.
+  - Ledger at this end-session: +1 row (11763175, 192 s); 14 jobs outside the project
+    skipped. Glossary: Brief, C2K / REF labels.
+- Results:
+  - ID-3 (jobs ended 2026-11-21): 11754110 cubo-puro COMPLETED, 5/5 DONE; 11754111 cubo222
+    FAILED 1:0 (1:19:57 of 3:15), rep4 UNSTABLE (`ERROR: Lost atoms: original 530 current
+    524`, step ~5050, T 6727 K), rep1–3 and rep5 DONE; 11754112 interface-1 FAILED, rep2/3/5
+    UNSTABLE (journal 2026-11-21). 4 of 15 replicas lost atoms, between 1.0 and 5.1 ps; by
+    the ID-3 rule cubo222 and interface-1 are "no" (applied at registration). cubo222 rep4
+    not diagnosed.
+  - ID-4 (`results/na-model-check-v2/`): **yes**, "r_Na <= 0.5 and A_Na < B_Na". Na: A 63.0,
+    B 364.2, L 373.9 meV/Å, r 0.169, β 0.040; per stratum r EQ 0.136, N3 0.104, TS 0.223, W4
+    0.189. Other elements A/B/L: C 43.7/43.7/1.8, Fe 66.2/68.2/18.0, H 21.9/21.9/0.3, N
+    60.5/60.6/2.3, O 34.7/45.5/28.8 meV/Å. Energies (reported only): D(MACE, C2K) 105.8,
+    D(MACE, REF) 104.7, D(REF, C2K) 21.3 meV.
+  - Agent's notes, descriptive: for C, H and N, L ≤ 2.3 meV/Å, so r and β carry no
+    information there; on relative energies the model's own error is ~5× the label
+    difference. ID-4's yes weakens the agent's 2026-11-21 inference that the Fe56 site is
+    soft because of poorly learned Na forces; its cause stays open.
+- Decisions (owner):
+  - "ok" (reconciliation), "segue com a preparacao!", "submente"; registration files
+    "analysis/* + run_info.json".
+  - Agent's choices: `--exclude sdumont8042` added to the brief's prep command
+    (`sdumont.yaml` rule for GPU jobs, no effect on the result); ID-4 marked "final" (the
+    rule gave its verdict; the owner may set "provisional").
+- Problems:
+  - The 2026-11-21 end-of-session commit was not made: commit and push ran in one call,
+    which was aborted ("Tool permission stream closed before response received"). The
+    neumann sessions of 2026-11-25 to 2026-11-29 planned without the ID-3 instabilities
+    (ADR-0015 slab, slab test as the next SDumont task). Commit and push now run as two calls.
+  - The neumann brief's prep command lacked `--exclude sdumont8042`.
+  - `CLAUDE.md` is 180 lines (target ~160); the status block grew.
+- Next:
+  - neumann: the owner copies `data/neumann_brief_na_model_check_result.md` (commands in the
+    2026-11-29 chat); decisions: what follows ID-4's yes, q1 / ADR-0016, the v2 MLMD stability
+    route (ZBL, short-range DFT data, LAMMPS repulsion), the slab `--check`.
+  - SDumont: ID-3 RDFs, `src/rdf_compare.py --unstable cubo222_r4,interface-1_r2,interface-1_r3,interface-1_r5`,
+    register, ID-3 rule; diagnose cubo222 rep4.
+
 ## 2026-11-29 — neumann — q1 check v2 inconclusive; relabel cost; Na model check (ID-4) prepared
 - Goal: read the q1 check by rule v2, choose the Na label fix, and see whether a relabel is
   needed at all.
