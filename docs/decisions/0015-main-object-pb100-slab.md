@@ -1,5 +1,6 @@
 # 0015. Main MLMD object: the PB(100)/water slab; Na relabelling in scope
-- Status: Accepted.
+- Status: Accepted. Na relabelling clause
+  superseded by [0017](0017-na-labels-keep-legacy.md).
 - Date: 2026-11-25. Decided by: owner (Eudes Fileti), proposed by the agent. Process:
   simulation protocol and scope (ADR-0013).
 

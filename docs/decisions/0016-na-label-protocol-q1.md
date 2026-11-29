@@ -1,5 +1,6 @@
 # 0016. Na label protocol: GTH-PBE-q1 at 700/70
-- Status: Accepted, on the condition below.
+- Status: Superseded by [0017](0017-na-labels-keep-legacy.md) (q1 rejected after the q1 check;
+  accepted 2026-11-25, on the condition below).
 - Date: 2026-11-25. Decided by: owner (Eudes Fileti), proposed by the agent. Process:
   physics and labelling protocol (ADR-0013).
 
