@@ -14,6 +14,74 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 ```
 
 <!-- NEW ENTRIES BELOW -->
+## 2026-11-29 — neumann — q1 check v2 inconclusive; relabel cost; Na model check (ID-4) prepared
+- Goal: read the q1 check by rule v2, choose the Na label fix, and see whether a relabel is
+  needed at all.
+- Done:
+  - `/start-session`: in sync with `origin`. Jobs 4417–4420 COMPLETED: 4418 in 4:59:14, 4419
+    in 4:06:51, 4420 in 14:33:59.
+  - Ledger +3 rows (4418 478.77, 4419 394.96, 4420 1398.37 core-h), committed in `28702cc`.
+  - `python3 src/na_q1_check.py runs/na-q1-check` (rule v2): `analysis/{frames,forces}.tsv`
+    and `verdict.json`. Not registered: which files to register is not decided yet.
+  - Agent's cost estimate for a relabel at q9 2000/70, built from the legacy labels (per
+    `relabel.out`: time × MPI / snapshots, times 3.2–3.8):
+    - Na frames 78–93k core-h, non-Na frames 60–71k, all frames 139–165k.
+    - That is ~15–18 days of n12 at 384 cores.
+  - Literature review (agent; web search; not a formal bibliographic check). Sources are in
+    `docs/na-model-check.md`, Background:
+    - Hetzel and Stein 2026;
+    - O'Neill et al. 2023;
+    - Beck and Marsalek 2026;
+    - Lam et al. 2026 (PDF supplied by the owner);
+    - ANI-1ccx transfer learning;
+    - MACE multi-head fine-tuning.
+  - `28702cc`: Na model check, claim ID-4 (pending).
+    - Files: `docs/na-model-check.md` with the rule fixed before the evaluation,
+      `scripts/prep_na_model_check.py`, `src/na_model_check.py`, 10 tests.
+    - Suite: 178 tests OK.
+  - `data/na-model-check/` (`frames.xyz`, `info.json`, `SHA256SUMS`) at `28702cc`.
+    - 12 frames, none dropped. Per frame, the legacy energy, positions and forces match the
+      q1 check run.
+    - Bundle `data/na-model-check-bundle.tar` (sha256 `1ef66d88…f24b3`) holds that dir and
+      the SDumont brief, for the owner's laptop.
+  - `~/.claude/CLAUDE.md` (user scope, neumann): neumann and SDumont scp/ssh addresses
+    (owner "aplica o diff").
+- Results:
+  - q1 check v2: **inconclusive**, 8 valid frames < 9 (`docs/na-relabel.md`, Results).
+    - Reported: D(q1-c700, q9-c2000) 166.7 meV, D(q1-c2000, q9-c2000) 172.1 meV,
+      D(q1-c700, q1-c2000) 5.4 meV.
+    - q1 failed on 4 frames: SCF on f03 and f06, the low-spin Fe(II) state on f05 and f07.
+  - Agent, descriptive (scratch script, not kept): q1-c2000 − q9-c2000, relative to the
+    mean of the two EQ frames.
+    - The event frames deviate by 18–197 meV, with both signs. The largest are on W4 (f07
+      and f08, about −197), then TS f10 (+116) and TS f11 (−95).
+    - The two EQ frames agree within 0.8 meV.
+  - On f01 and f10, against q9 2000/70:
+    - legacy 700/70: Na force RMS 430.2 and 377.2 meV/Å; error of E(f10) − E(f01) +0.9 meV;
+    - q1-c700: Na 74.5 and 81.3, N 35.9 and 45.8 meV/Å; error of E(f10) − E(f01)
+      +118.1 meV.
+  - Label error L (legacy vs q9 2000/70) on the 12 frames: Na 373.9, O 28.8, Fe 18.0,
+    N 2.3, C 1.8, H 0.3 meV/Å.
+- Decisions:
+  - Owner "vai!": ledger and analysis.
+  - Owner: "essa é uma aposta muito alta" (no full relabel without evidence); "Escreve o
+    teste agora" (ID-4, after the agent proposed testing the model first);
+    "aplica o diff, commita, pusha e fecha a sessão".
+  - Pending, owner: reject q1 and supersede ADR-0016 (agent's proposal); which q1-check
+    files to register.
+- Problems:
+  - q1 SCF not converged on f03 (700 and 2000 Ry) and on f06 (700 Ry). Mulliken total spin
+    21.9, 30.9 and 49.8, against 40.
+  - Web: the JCP paper by Lam et al. was blocked (the owner supplied the PDF). Several
+    supplementary files were read only through summaries.
+- Next:
+  - SDumont: ID-4 evaluation. The owner copies the bundle, and the brief inside it gives
+    the steps.
+  - neumann, after ID-4: if "no", propose a subset relabel with MACE fine-tuning, with its
+    own rule.
+  - neumann: propose a GAPW feasibility test on f01 and f10, design and cost first.
+  - Owner: the q1 decision.
+
 ## 2026-11-27 — neumann — q1 check: seed done, rule v2, the four settings running
 - Goal: finish the q1 seed and run the q1 check of the Na relabelling (ADR-0016).
 - Done:

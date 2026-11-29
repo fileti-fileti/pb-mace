@@ -137,24 +137,25 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-11-27 — neumann
+- Updated: 2026-11-29 — neumann
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub; `pb_mace_v2` is the MLMD model
   (validation-loss rule; LAMMPS file); main MLMD object: the PB(100)/water slab, 3×3 test
   config ready (ADR-0015; nanocube dropped); Na grid error confirmed by translation test v2
-  (`results/na-translation-test-v2/`); Na protocol q1 at 700/70 (ADR-0016), on the condition
-  of the q1 check (`docs/na-relabel.md`: v1 inconclusive, rule v2 fixed; `runs/na-q1-check`
-  at `46ca661`, jobs 4418–4420 running since 2026-11-27 18:40, 4417 done); ID-3 MLMD on
-  SDumont since 2026-11-21 (11754110–12); ID-1, ID-2, ID-3 pending; V7 in
-  `pb-mace-store/manuscript/`. No final claims.
+  (`results/na-translation-test-v2/`); q1 check v2 inconclusive (8 valid < 9; q1 off by
+  D 166.7 meV; ADR-0016 decision pending); full relabel at q9 2000/70 ~139–165k core-h;
+  Na model check ID-4 ready (`docs/na-model-check.md`, bundle
+  `data/na-model-check-bundle.tar`); ID-3 MLMD on SDumont since 2026-11-21 (11754110–12);
+  ID-1–ID-4 pending; V7 in `pb-mace-store/manuscript/`. No final claims.
 - Now (neumann):
-  - q1 check: when 4418 (q9-c2000), 4419 (q1-c700) and 4420 (q1-c2000) end, `cost_ledger.py add`, then `python3 src/na_q1_check.py runs/na-q1-check` (rule v2).
-  - q1 check: register (ask which files, with `q9-seed-diag`), apply the verdict to ADR-0016; if q1 SCF failures (f03, f06 so far) leave < 9 valid frames, propose the next step on q1 SCF robustness.
+  - q1 check: register (ask which files; proposal `analysis/*`, `run_info.json`, `q9-seed-diag/run_info.json`).
+  - After ID-4: if "no", propose a subset relabel (~10–20 % of the Na frames) + MACE fine-tuning, its rule first; GAPW feasibility test on f01/f10 (DFT+U Mulliken): design and cost first.
 - Now (SDumont):
+  - Na model check (ID-4): the owner copies `na-model-check-bundle.tar` to SDumont `~/`; follow its brief (extract to `data/`, `prep_mace_eval.py` on `sequana_gpu_dev`, ask, `src/na_model_check.py`, register, apply the rule).
   - ID-3 MLMD: jobs 11754110 (cubo-puro), 11754111 (cubo222), 11754112 (interface-1) in `runs/mlmd-v2-*-r2`; DONE/UNSTABLE/FAIL per replica; resubmit node or wall-time failures only.
   - MLMD RDFs (`configs/rdf/mlmd_pb_mace_v2.json`), `src/rdf_compare.py`, register, apply the ID-3 rule.
   - Slab test: `prep_mlmd.py configs/mlmd/slab100_test.json --check` (ask), then the NVT (2 replicas; nsteps after the check's speed; ask).
 - Later:
-  - Relabel phase 1 after a "yes" (537 non-event Na frames, ~8.4k core-h): its prep, and the retrained model's reading rule before training; then phase 2 (813 event frames).
+  - Na relabel: depends on ID-4 and the q1 decision; a subset + fine-tuning is preferred to the full relabel (journal 2026-11-29).
   - Slab for a paper: thicker water, slab-thickness and lateral convergence, a Na reference other than the 400/60 AIMD (ADR-0015).
   - ID-1, ID-2: test metrics in `runs/pb_mace_v{1,2}-test/` (written 2026-11-20, unlogged), register both, apply their rules; V7 `[PENDING]`s.
   - Next model: early stopping (40) < scheduler patience (50) kept the LR at 2e-4 for 400 epochs; LR decay only if the RDFs fail.
@@ -165,12 +166,13 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - `sdumont.yaml`: GROMACS modules exist; login node has 2 V100 (diff first).
   - `template` remote on SDumont once lab-template is on GitHub (ADR-0012).
 - Waiting on owner:
+  - Na: reject q1 and supersede ADR-0016 (agent's proposal 2026-11-29: ~6 kT error on event frames, SCF fails on 3 of 12).
   - Slab paper: the 2–3 central questions (agent's proposal 2026-11-25: water structure, Na⁺ distribution and desolvation, rare-event free energies vs the AIMD/PMF).
   - ID-1/ID-2: which files to register; add the Na grid-error limit to both (diff first).
   - SDumont: cost unit (ADR-0005), `/scratch` purge rule, Slurm e-mail at job end.
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): dataset generation is out of scope now.
-- Last sync — neumann: 2026-11-27, end-of-session commit on top of `10f3511`
+- Last sync — neumann: 2026-11-29, end-of-session commit on top of `28702cc`
 - Last sync — sdumont: 2026-11-21, end-of-session commit on top of `7fc9fb5`
 <!-- END STATUS -->

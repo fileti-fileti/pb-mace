@@ -169,4 +169,24 @@ as the converged semicore reference, Na q9 at 2000/70?
 - Jobs: ask first. The q1 seed job runs before the others.
 
 ### Results
-- v1: inconclusive (Result v1). v2: pending.
+- v1: inconclusive (Result v1).
+- v2 (2026-11-29, `python3 src/na_q1_check.py runs/na-q1-check`; jobs 4417–4420): **inconclusive,
+  8 valid frames < 9**. The owner decides from the reported numbers. Registration pending.
+  - Checks passed. q1 seed: total spin 40.0, high-spin Fe within 0.0018, low-spin within
+    0.0223. Reproduction max |ΔF|: f01 0.02, f10 0.00 meV/Å.
+  - Invalid frames, all from q1. q9-c2000 converged and passed on all 12.
+    - f03: SCF not converged at 700 and at 2000 Ry.
+    - f06: SCF not converged at 700 Ry.
+    - f05 and f07: a low-spin Fe(II) moved by 0.054 and 0.165.
+  - Reported, over the 8 valid frames:
+    - D(q1-c700, q9-c2000) = 166.7 meV;
+    - D(q1-c2000, q9-c2000) = 172.1 meV, above the 2 kT "no" threshold. The verdict is
+      still inconclusive, because of the frame count;
+    - D(q1-c700, q1-c2000) = 5.4 meV.
+    - Per stratum, D(q1-c700, q9-c2000): EQ 0.6 meV (2 frames), W4 77.6 (2), TS 119.4 (3).
+      N3 has 1 valid frame, so its D is 0 by construction.
+    - Force RMS, q1-c700 vs q9-c2000: Na 83.7, Fe 43.1, N 40.6, O 39.6, C 31.3,
+      H 1.8 meV/Å.
+  - Agent's reading: q1 removes the Na grid error but shifts the relative energies of the
+    event frames by about 6 kT, and its SCF fails on 3 of 12 frames. Proposal to the owner:
+    reject q1 and supersede ADR-0016. Next step: `docs/na-model-check.md`.

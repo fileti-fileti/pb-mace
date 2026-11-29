@@ -18,11 +18,13 @@ One line per term.
 - **Fine-tuning**: training a model starting from the weights of a foundation model.
 - **First-shell quantities**: r1 (position of the first peak of g(r)), g1 (its height) and n1 (coordination number at the AIMD's first minimum); the RDF reading rule judges r1 and n1 (`src/rdf_compare.py`).
 - **Foundation model**: a MACE model pre-trained on a broad dataset; here MACE-MP-0 small (`data/foundation/`).
+- **GAPW**: Gaussian and augmented plane waves, a CP2K method that treats the density near the nuclei on atom-centred grids. In the literature it suppresses the GPW egg-box error at lower cutoff (`docs/na-model-check.md`). Not tested here; whether it works with this project's DFT+U (Mulliken) is unknown.
 - **Job chain**: a training job cut by its wall time that resubmits itself and continues from the latest checkpoint (`restart_latest`; `scripts/prep_mace_train.py`).
 - **Ledger**: `results/cost_ledger_<machine>.csv`, one row per ended job.
 - **MACE**: the equivariant message-passing MLFF architecture trained in this project.
 - **MLFF**: machine-learned force field; maps a structure to its energy and forces.
 - **MLMD**: molecular dynamics driven by an MLFF.
+- **Na model check**: claim ID-4: are the `pb_mace_v2` Na forces closer to the converged Na q9 2000/70 labels than to the legacy 700/70 labels it was trained on (`docs/na-model-check.md`)?
 - **Nanocube**: the owner's water-passivated Prussian-blue cube of 5×5×5 Fe sites (corners removed, hydrated Fe(CN)₆ vacancy at the centre, interior Na⁺), neumann `~/prussian-blue/cubo/dataset/nanocubo/nanocubo_vac.pdb`; dropped as the main MLMD object by ADR-0015 (2026-11-25).
 - **Net force**: |ΣF|, the norm of the summed reference forces of a frame; zero for exact forces in a periodic cell, so its size measures label error (large in the Na frames, `docs/na-label-grid-error.md`).
 - **Parity plot**: model prediction against reference label, per frame (energy) or per force component; `src/plot_parity.py`.
