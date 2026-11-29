@@ -13,6 +13,7 @@ One line per term.
 - **Egg-box error**: in grid-based DFT (CP2K GPW) the energy of an atom oscillates as it moves between real-space grid points (period = grid spacing), so its forces get a spurious term that does not sum to zero; large on Na in the qz labels (`docs/rdf-mlmd-vs-aimd.md`, limit 7).
 - **E0s**: per-element isolated-atom energies that MACE subtracts from the total energy; here fitted by least squares (`E0s: average`), so only their sums over the training compositions are meaningful.
 - **EMA**: exponential moving average of the model weights during training (decay 0.99); MACE validates and saves the averaged weights.
+- **Extrapolation hole**: a region of configuration space with no training data, where an MLFF has learned no repulsion; MD that reaches it collapses (e.g. N–N < 2.38 Å at the Fe56 site of interface-1, journal 2026-11-21).
 - **Fe2 / Fe3**: CP2K kind labels of the two iron sites, C-bound (Fe2) and N-bound (Fe3, with U in qz); MACE has one Fe element, so the MLMD assigns them from geometry (Fe with a C within 2.4 Å = Fe2; `scripts/prep_mlmd.py`).
 - **Fe motif**: the first shell of an Fe as (nC, nN, nO) within 2.6 Å, e.g. (0, 5, 1) = Fe(III) with 5 N and 1 water O; used to compare a structure's environments with the training set's.
 - **Fine-tuning**: training a model starting from the weights of a foundation model.
@@ -48,4 +49,6 @@ One line per term.
 - **Stitching**: joining the pieces of a restarted CP2K trajectory; the last branch through a step wins (`src/rdf.py`).
 - **Status block**: the part of `CLAUDE.md` between the STATUS markers; current state only.
 - **Teach-back**: the owner explains a research decision in their own words before it is adopted; not used in this project (ADR-0013).
+- **Training NN range**: per element pair, the shortest nearest-neighbour distance in the train + valid labels; a trajectory below it is outside the training domain (domain check, journal 2026-11-21).
 - **Translation test**: a whole frame shifted rigidly by fractions of the DFT grid spacing; exact forces do not change, so the spread of the CP2K forces over the shifts measures the grid (egg-box) error without a model (`docs/na-label-grid-error.md`).
+- **ZBL**: Ziegler–Biersack–Littmark screened-nuclear repulsion; added to an MLFF at short range as a barrier against extrapolation holes (proposed for v3, not decided).

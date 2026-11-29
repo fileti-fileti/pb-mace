@@ -209,6 +209,84 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
   - SDumont: ID-3 jobs; slab test `prep_mlmd.py configs/mlmd/slab100_test.json --check`
     (ask), then the NVT.
 
+## 2026-11-21 — sdumont — Nanocube box checked; interface-1 MLMD unstable at one Fe site
+- Recorded late (2026-11-29, SDumont): the end-of-session commit of this session was not
+  made (the commit + push call was aborted); the entry is as written on 2026-11-21.
+- Goal: check the owner's nanocube files and the Packmol box; revise the solvation; diagnose
+  the unstable interface-1 replicas of the ID-3 MLMD.
+- Done:
+  - `/start-session`: in sync at `98f5a76`, tree clean; 11754110–12 RUNNING.
+  - `data/nanocubo/` (owner's copy, 06:37; cube files rewritten 06:57 with the same sha256):
+    `nanocubo.pdb` `445e8889…`, `nanocubo_vac.pdb` `af00b363…`, `nanocubo.xyz` `7b56b2c8…`,
+    `transplanta_vacancia.py` `0b143498…` (full sha256 in the 2026-11-21 chat; owner: no
+    comparison with neumann). Checks (scratchpad scripts): 1124 atoms in each structure;
+    xyz = ideal pdb (≤ 0.001 Å); `nanocubo_vac` vs `nanocubo`: 42 atoms moved (14 O, 28 H),
+    max 3.271 Å; Fe 116, C 324, N 324, Na 30, O 110, H 220; Fe span 20.340 Å, all-atom extent
+    26.46 Å, centre (28, 28, 28); Fe motifs (nC,nN,nO) (6,0,0) 54, (0,3,3) 24, (0,5,1) 30,
+    (0,6,0) 8; 54 terminal N; 102 Fe-bound + 8 free waters; every Na 2.594 Å from its nearest
+    N; formal charge 0; shortest intermolecular contacts H···O 1.627, O–O 2.477 Å.
+  - Water count: training water 0.03330 Å⁻³ (`agua_350K`, 0.996 g/cm³) × free volume (0.4 Å
+    grid, minus the Fe box and a sphere of radius r around each cube atom). L 46.46 Å (20 Å
+    between images): 2598/2528/2464 waters for r 2.5/2.8/3.1 Å (16 Å: 1810/1740/1676; 24 Å:
+    3535/3465/3401). Proposed `pack.inp`: tolerance 2.0, cube COM at 23.25, water inside box
+    1.0–45.5, outside box 13.05–33.45.
+  - `nanocubo_agua.pdb` (owner, Packmol, 06:57): 8708 atoms, 2528 waters first, cube last;
+    cube rigidly translated by (−4.755, −4.749, −4.758) Å (rms 0.0000); waters in [1.0, 45.5];
+    0 water atoms in the Fe box; under PBC with L = 46.5 Å (assumed, no CRYST1) no contact
+    < 2.0 Å with the cube and 49 water–water pairs at 1.999–2.0 Å, none across the boundary;
+    O–H 0.949–0.959 Å.
+  - Interface-1 instability diagnosis (owner: "Ok, segue o diagnostico"; scratchpad
+    scripts, not kept): Results.
+  - Ledger: 2 rows added (11754110 COMPLETED 1616 s, 11754112 FAILED 2240 s); 0 jobs outside
+    the project skipped. Glossary: Extrapolation hole, Training NN range, ZBL.
+- Results (monitoring, not claims):
+  - 11754110 cubo-puro COMPLETED, 5/5 DONE. 11754112 interface-1 FAILED 1:0: rep1, rep4
+    DONE; rep2, rep3, rep5 UNSTABLE, `ERROR: Lost atoms: original 267 current 265` (rep2,
+    step 4940), `current 227` (rep3, step 1040), `current 243` (rep5, step 2170), after T
+    rose to 3000–11400 K in 20–50 steps. 11754111 cubo222 RUNNING, rep1–3 DONE at the end.
+  - Training NN range (train + valid): N–N 2.382, Na–N 2.172, Fe–N 1.807, Fe–C 1.701, C–N
+    1.114, Na–O 2.041 Å. First large excursion is in the framework, Na pairs later: rep3 N–N
+    1.584 Å at step 740 (300 steps before the end), rep2 Fe–N 1.22 Å at 4770 (170), rep5
+    Fe–N 1.64 Å at 2130 (40). Stable replicas (interface-1 rep1/rep4, cubo-puro 1–5,
+    cubo222 rep1/rep2): at most ~0.05 Å below a training minimum (Fe–O, Fe–Na, Na–O, C–Na).
+  - All three at one site: Fe56 (Fe(III), N6, interior layer at z ≈ 9 Å; ligands N13,
+    N64–N68), with 5 of the 8 Na next to its N (Na262–266). Sequence: two ligand N collapse
+    (N–N ~2.7 → ~1.0 Å in 10–30 steps), a Na at 1.2–1.9 Å from a ligand N, Fe56–N 2.6–3.8 Å.
+  - The site in the labels: `interface_longa` (105 frames) Fe56–N max 2.14–2.59 Å (median
+    2.29), closest Na to its N 2.28 Å (median 2.47); `interface_aimd` (29) Fe56–N max
+    2.01–2.25 Å. In the stable MLMD replicas v2 goes further: Fe56–N up to 2.81 Å (rep1), Na–N
+    down to 2.09 Å (rep4).
+  - Agent's reading (inference, not a test): an extrapolation hole at N–N < 2.38 Å, reached
+    from a soft, Na-crowded site; the softness is consistent with the poorly learned Na
+    forces (slope 0.18), not proven. By the ID-3 rule (fixed before the runs) an unstable
+    replica makes its system "no" in every group: interface-1 "no", applied at registration.
+- Decisions (owner):
+  - "nao, vamos por outro caminho hoje": nanocube work instead of the dump fix (already done
+    in the morning session, `7fc9fb5`); "ignore 1": no sha256 comparison with neumann.
+  - "Ok, segue o diagnostico": the instability diagnosis.
+  - Open: the agent's proposal to replace the classical GROMACS NPT (no topology exists;
+    owner: "nao sei se seria facil ou vantajoso") by packing at the training-water density
+    plus a density-profile check after the first MACE NVT. The owner built the box with that
+    count; no "ok" yet.
+  - Agent's recommendation, not decided: no nanocube MD with v2; v3 with corrected Na labels
+    and a short-range repulsion (ZBL; protocol choice, ADR).
+- Problems:
+  - interface-1: 3 of 5 replicas unstable (above); not a node or wall-time failure, so no
+    resubmission.
+  - The SDumont session of 2026-11-20 evening (read-only: failure diagnosis, an alert-hook
+    proposal) ended without `/end-session`; the hook was not applied.
+  - `nanocubo_agua.pdb` has no CRYST1 (box assumed 46.5 Å); `pack.inp`, `water.pdb` and the
+    Packmol version are not in `data/nanocubo/`.
+  - The agent's first box check took the cube's 110 waters (resname SOL) for Packmol waters;
+    redone by position (Packmol waters first, cube last).
+- Next:
+  - SDumont: 11754111 (cubo222 rep4–5), then the MLMD RDFs, `src/rdf_compare.py`, register,
+    ID-3 rule (interface-1 "no" by instability).
+  - Owner: "ok" or not on packing without GROMACS; `pack.inp` (L, seed), `water.pdb`,
+    Packmol version into `data/nanocubo/`; the model route for the nanocube (v3: Na relabel
+    + ZBL?); committee; the MLMD question and temperature.
+  - neumann: translation test v2 (jobs 4392–4397) as in its Now.
+
 ## 2026-11-21 — sdumont — ID-3 MLMD fixed and resubmitted; nanocube proposed
 - Goal: read the MLMD production jobs 11753217–19 and get the ID-3 MLMD running; assess the
   owner's nanocube (`nanocubo_vac.pdb`, neumann) as the main MLMD object.

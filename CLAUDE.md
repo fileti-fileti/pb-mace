@@ -137,23 +137,24 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-11-29 — neumann
+- Updated: 2026-11-29 — sdumont
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub; `pb_mace_v2` is the MLMD model
   (validation-loss rule; LAMMPS file); main MLMD object: the PB(100)/water slab, 3×3 test
   config ready (ADR-0015; nanocube dropped); Na grid error confirmed by translation test v2
   (`results/na-translation-test-v2/`); q1 check v2 inconclusive (8 valid < 9; q1 off by
   D 166.7 meV; ADR-0016 decision pending); full relabel at q9 2000/70 ~139–165k core-h;
   Na model check ID-4 ready (`docs/na-model-check.md`, bundle
-  `data/na-model-check-bundle.tar`); ID-3 MLMD on SDumont since 2026-11-21 (11754110–12);
+  `data/na-model-check-bundle.tar`); ID-3 MLMD ended 2026-11-21: 4 of 15 replicas lost atoms
+  (interface-1 3/5 at one Fe(III) site, cubo222 1/5; journal 2026-11-21), RDFs pending;
   ID-1–ID-4 pending; V7 in `pb-mace-store/manuscript/`. No final claims.
 - Now (neumann):
   - q1 check: register (ask which files; proposal `analysis/*`, `run_info.json`, `q9-seed-diag/run_info.json`).
   - After ID-4: if "no", propose a subset relabel (~10–20 % of the Na frames) + MACE fine-tuning, its rule first; GAPW feasibility test on f01/f10 (DFT+U Mulliken): design and cost first.
 - Now (SDumont):
-  - Na model check (ID-4): the owner copies `na-model-check-bundle.tar` to SDumont `~/`; follow its brief (extract to `data/`, `prep_mace_eval.py` on `sequana_gpu_dev`, ask, `src/na_model_check.py`, register, apply the rule).
-  - ID-3 MLMD: jobs 11754110 (cubo-puro), 11754111 (cubo222), 11754112 (interface-1) in `runs/mlmd-v2-*-r2`; DONE/UNSTABLE/FAIL per replica; resubmit node or wall-time failures only.
-  - MLMD RDFs (`configs/rdf/mlmd_pb_mace_v2.json`), `src/rdf_compare.py`, register, apply the ID-3 rule.
-  - Slab test: `prep_mlmd.py configs/mlmd/slab100_test.json --check` (ask), then the NVT (2 replicas; nsteps after the check's speed; ask).
+  - Na model check (ID-4): bundle in `data/na-model-check/`, verified 2026-11-29 (sha256, commit `28702cc`, model); next `prep_mace_eval.py` on `sequana_gpu_dev` (ask before submitting), `src/na_model_check.py`, register, apply the rule.
+  - ID-3 MLMD ended: 11754110 cubo-puro COMPLETED 5/5; 11754111 cubo222 FAILED (rep4 UNSTABLE); 11754112 interface-1 FAILED (rep2, rep3, rep5 UNSTABLE); all `Lost atoms`.
+  - MLMD RDFs (`configs/rdf/mlmd_pb_mace_v2.json`), `src/rdf_compare.py --unstable cubo222_r4,interface-1_r2,interface-1_r3,interface-1_r5`, register, apply the ID-3 rule.
+  - Slab test: on hold, the owner decides: the 3×3 slab is 9 copies of the interface-1 cell, where v2 lost atoms in 3 of 5 replicas (journal 2026-11-21); then `prep_mlmd.py configs/mlmd/slab100_test.json --check` (ask).
 - Later:
   - Na relabel: depends on ID-4 and the q1 decision; a subset + fine-tuning is preferred to the full relabel (journal 2026-11-29).
   - Slab for a paper: thicker water, slab-thickness and lateral convergence, a Na reference other than the 400/60 AIMD (ADR-0015).
@@ -161,11 +162,12 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Next model: early stopping (40) < scheduler patience (50) kept the LR at 2e-4 for 400 epochs; LR decay only if the RDFs fail.
   - Na doc "Not known" items from journal 2026-11-20 (diff first); prep `grid_points()` gives 250, CP2K 256 at 1600 Ry: fix before reuse.
   - `configs/na_relabel/q1_check.json`: `seed_job_time` 02:00:00 is too short (4405 TIMEOUT; 4415 took 28:49 alone on n12): fix before reuse (diff first).
-  - Into `src/` with tests: the Fe-motif coverage check (scratchpad script not kept).
+  - Into `src/` with tests: the Fe-motif coverage check, the training NN range and the Fe56 site check (scratchpad scripts not kept; journal 2026-11-21).
   - `prep_mlmd.py --check` parses only IN_CHECK: also run the production input briefly (2026-11-21 failure).
   - `sdumont.yaml`: GROMACS modules exist; login node has 2 V100 (diff first).
   - `template` remote on SDumont once lab-template is on GitHub (ADR-0012).
 - Waiting on owner:
+  - MLMD stability of v2 (ID-3: extrapolation hole at N–N < 2.38 Å): agent's proposal for the next model, short-range repulsion (ZBL) and/or short-range data; separate from the Na labels (ID-4).
   - Na: reject q1 and supersede ADR-0016 (agent's proposal 2026-11-29: ~6 kT error on event frames, SCF fails on 3 of 12).
   - Slab paper: the 2–3 central questions (agent's proposal 2026-11-25: water structure, Na⁺ distribution and desolvation, rare-event free energies vs the AIMD/PMF).
   - ID-1/ID-2: which files to register; add the Na grid-error limit to both (diff first).
