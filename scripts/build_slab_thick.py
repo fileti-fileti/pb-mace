@@ -30,6 +30,7 @@ import argparse
 import datetime
 import json
 import math
+import os
 import random
 import socket
 import sys
@@ -237,7 +238,8 @@ def xyz_text(sym, pos, cell, info):
 
 
 def prepare(repo, start, out, slab_type, water_type, per_side, seed, now=None):
-    repo, start, out = Path(repo), Path(start).resolve(), Path(out)
+    # absolute but not resolved: a data/ symlink keeps its checksum list beside it
+    repo, start, out = Path(repo), Path(os.path.abspath(str(start))), Path(out)
     if pm.git(repo, "status", "--porcelain").strip():
         raise pm.PrepError("work tree not clean: commit first (the build records its commit)")
     commit = pm.git(repo, "rev-parse", "HEAD").strip()
