@@ -1,8 +1,8 @@
 # MACE v3: a stable MLMD model for the interface and slab systems
 
 **Status: draft, 2026-11-29 (SDumont).** Owner, 2026-11-29: "Vamos fazer tudo como
-recomendado" (C1–C5, the rules and the sequence below, as proposed). Items still open are
-marked.
+recomendado" (C1–C5, the rules and the sequence below, as proposed); "sim" to C1-b
+(`num_samples_pt` 10000). Items still open are marked.
 - Source: `sdumont_brief_v3_training.md` (neumann, 2026-11-29).
 - ADR draft: [0018](decisions/0018-v3-training-protocol.md) (Proposed).
 - The claims are proposals (ID-6). They enter `docs/claims.md` only after the owner's "ok",
@@ -97,7 +97,42 @@ the PB(100) slab (ADR-0015, ID-5).
   into `$XDG_CACHE_HOME/mace` (`multihead_tools.py:151`, `tools/utils.py:170`). A local
   path is read directly (`run_train.py` `check_path_ase_read` branch).
 - **FPS needs `fpsample`, which is not installed in `mace_env`** (`ModuleNotFoundError`).
-  So `--subselect_pt random` (the default), unless the owner approves an install.
+  With 10000 samples it is not reached (padding, below).
+- **Replay keys and route.** For `--pt_train_file mp`, `prepare_pt_head`
+  (`multihead_tools.py`) reads the replay with `energy` / `forces` / `stress`, sets the
+  pt_head E0s to `foundation`, and `assemble_replay_data` filters and subsamples it.
+  - For a file path instead, the pt_head uses a copy of our key specification
+    (`run_train.py:239`): `REF_energy` / `REF_forces`, which the replay file does not have.
+    The file is also read whole, with no filter and no subsampling.
+  - So v3 uses `--pt_train_file mp`, offline: the verified file is placed in
+    `$XDG_CACHE_HOME/mace/` under the name the code builds, `mp_traj_combinedxyz` (the file
+    name with only alphanumerics and `_` kept). The job sets `XDG_CACHE_HOME` to a
+    project dir.
+  - The filter needs `--atomic_numbers` (`assemble_replay_data` passes it as
+    `filter_atomic_numbers_pt`).
+- **Replay content** (`data/replay/mp_traj_combined.xyz`, counted 2026-11-29): 145,923
+  configurations, keys `energy`, `forces`, `stress`, `magmoms`.
+  - 1066 configurations (34,724 atoms) contain only H, C, N, O, Na and Fe.
+  - `combinations` keeps exactly those (`fine_tuning_select.py`, `filter_atoms`).
+  - With `num_samples_pt` 10000 > 1066, the selection keeps all 1066 and pads with 8934
+    random configurations from the rest (`fine_tuning_select.py`, ~line 448), with
+    seed = `--seed`. FPS is not reached on this path.
+  - The replay then holds ~0.33 M atoms against 491,772 in our training split (~+67% per
+    epoch), before the medium model's own cost.
+- **Files on SDumont** (owner's download and scp, 2026-11-29; `sha256sum -c` against the
+  laptop's `shasum -a 256`: OK). Each sits with its `SHA256SUMS` and `SOURCE.txt`:
+  - `data/foundation/v3/mace-mp-0b3-medium.model`, sha256
+    `2f2be696351ac9e94fbe01cdfb6f017679acdbd2db7645209ef55fec9826b012`;
+  - `data/replay/mp_traj_combined.xyz`, sha256
+    `f4b49a2b67fd265518bc394c6ad3c47428fe9cf24969988c869cd095d51334a2`.
+- **MP-0b3 medium, loaded on CPU:**
+  - `ScaleShiftMACE`, with `pair_repulsion_fn` = `ZBLBasis`, so
+    `extract_config_mace_model` gives `pair_repulsion` True;
+  - hidden irreps `128x0e+128x1o`, max_ell 3, correlation 3, 2 interactions, r_max 6.0;
+  - Bessel radial basis with the Agnesi distance transform, float64, head `default`;
+  - 9,063,204 parameters, 89 elements including H, C, N, O, Na and Fe;
+  - foundation E0s (eV): H −1.1173, C −1.2617, N −3.1244, O −1.5484, Na −0.2288,
+    Fe −3.5200.
 - **Release pages** (read 2026-11-29; no sha256 digest is shown for any asset):
   - `mace-mp-0b3-medium.model`, 75.8 MB, MIT. README: the second-generation release uses
     "core repulsion", and "we recommend using the second generation models for
@@ -124,8 +159,8 @@ the PB(100) slab (ADR-0015, ID-5).
 
 | # | Decision | Proposal | Why |
 |---|---|---|---|
-| C1 | Fine-tuning mode | multihead replay: `--multiheads_finetuning True`, `--pt_train_file`, `--num_samples_pt`, `--subselect_pt`, `--filter_type_pt`, `--weight_pt_head` | The docs (via Tompa et al.) report the least MD-stability failure with replay, and replay suppresses holes. Cost: 3–15× naive (docs). Needs the replay data: `mp` (internet), files brought by the owner, or pseudo-label replay. TODO(owner) |
-| C2 | Foundation | `mace-mp-0b3-medium.model` (second generation, MIT, core repulsion per the README); accepted only if the file has `pair_repulsion_fn` | v3 inherits the term (`scripts_utils.py:315`), and the docs recommend the second generation for fine-tuning. Caveat (Warford et al. 2026): MP's selective +U; no foundation matches our +U convention anyway. To verify in the file: elements, architecture, licence |
+| C1 | Fine-tuning mode | multihead replay: `--multiheads_finetuning True --pt_train_file mp` (offline cache, Facts) `--num_samples_pt 10000 --filter_type_pt combinations --atomic_numbers "[1, 6, 7, 8, 11, 26]" --weight_pt_head 1.0` (C1-b, owner "sim") | The docs (via Tompa et al.) report the least MD-stability failure with replay, and replay suppresses holes. Cost: 3–15× naive (docs). Needs the replay data: `mp` (internet), files brought by the owner, or pseudo-label replay. TODO(owner) |
+| C2 | Foundation | `data/foundation/v3/mace-mp-0b3-medium.model` (second generation, MIT); **closed 2026-11-29**: the file has `pair_repulsion_fn` (`ZBLBasis`) and covers our elements | v3 inherits the term (`scripts_utils.py:315`), and the docs recommend the second generation for fine-tuning. Caveat (Warford et al. 2026): MP's selective +U; no foundation matches our +U convention anyway. To verify in the file: elements, architecture, licence |
 | C3 | E0s | explicit isolated-atom energies at qz (6 CP2K single atoms on neumann; Fe with or without U and the spin states are protocol questions), else `estimated` | The docs' first choice, and it removes the rank-3 ambiguity. `estimated` is cheap and keeps the null space at the foundation E0s |
 | C4 | LR schedule | `scheduler_patience` below `patience`, e.g. 10 against 40 (values for the owner) | v1/v2 never decayed the LR (status, Later) |
 | C5 | Model size | decide after the smoke MD speed | 4×4 slab, v2-size model: ~0.39 steps/s estimated from 2.58 katom-step/s, so 100 ps ≈ 71 h per replica. This is an estimate; the slab `--check` measures it. A medium model is slower |

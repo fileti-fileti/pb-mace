@@ -14,6 +14,56 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 ```
 
 <!-- NEW ENTRIES BELOW -->
+## 2026-11-29 — sdumont — v3 files verified; C2 closed; replay route fixed; E0s brief
+- Goal: receive and check the v3 foundation and replay files; close C2; record the facts
+  (step 1); write the isolated-atom E0 brief for neumann.
+- Done:
+  - Owner's download on the laptop and `scp` to `/scratch/acmes/eudes.fileti3/` (10:24–10:31).
+    `sha256sum -c` against the laptop's `SHA256SUMS`: OK for both. Copied (originals kept)
+    to `data/foundation/v3/mace-mp-0b3-medium.model` and `data/replay/mp_traj_combined.xyz`,
+    each with its own `SHA256SUMS` (re-checked OK) and `SOURCE.txt`.
+  - MP-0b3 inspected on CPU; replay file counted; MACE source read for the replay route
+    (Results).
+  - Step 1 (owner: "sim. segue com o passo 1"): `docs/mace-v3.md` (Facts, C1, C2) and
+    ADR-0018 (approval and check) updated; still Proposed (C3 open).
+  - `data/neumann_brief_v3_e0s.md` (outside git): the isolated-atom E0 calculations for
+    neumann, the checks fixed before the runs, and what comes back.
+  - Ledger: 0 rows (no job). Glossary: Isolated-atom E0s, Replay cache.
+- Results:
+  - sha256: `mace-mp-0b3-medium.model` `2f2be696…b012`, `mp_traj_combined.xyz`
+    `f4b49a2b…34a2`.
+  - MP-0b3 medium: `ScaleShiftMACE`, `pair_repulsion_fn` = `ZBLBasis`, so
+    `pair_repulsion` True in a fine-tuned model. Hidden irreps `128x0e+128x1o`, max_ell 3,
+    correlation 3, 2 interactions, r_max 6.0, Agnesi transform, float64, 9,063,204
+    parameters. It covers H, C, N, O, Na and Fe (89 elements).
+  - Replay: 145,923 configurations. 1066 (34,724 atoms) contain only our six elements,
+    which is what `combinations` keeps. With `num_samples_pt` 10000, the selection pads with
+    8934 random configurations; FPS is not reached.
+  - Replay route: a file path makes the pt_head read our `REF_*` keys (`run_train.py:239`),
+    which the replay lacks, and skips filter and padding. `--pt_train_file mp` reads
+    `energy` / `forces` and filters, and works offline from the replay cache
+    (`$XDG_CACHE_HOME/mace/mp_traj_combinedxyz`). The filter needs `--atomic_numbers`.
+- Decisions (owner):
+  - "sim" to C1-b, `num_samples_pt` 10000 with `filter_type_pt combinations` (agent's
+    proposal: all 1066 own-element configurations plus 8934 random ones, ~+67% atoms per
+    epoch).
+  - C2 closed on the file check: `mace-mp-0b3-medium.model`.
+  - Open (C3): U on the isolated Fe (agent: none; U is tied to the Fe(III) site and MACE
+    has one Fe E0), the box sizes, and the multiplicity scan (brief).
+- Problems:
+  - The replay-path pitfall above: it was not visible from the docs and was found in the
+    source before any config was written.
+  - The originals of the v3 files remain in `/scratch/acmes/eudes.fileti3/` (~640 MB
+    duplicate); deleting them is the owner's call.
+- Next:
+  - Owner: carry `data/neumann_brief_v3_e0s.md` to neumann (scp in the chat); fix U and
+    the boxes.
+  - neumann: the isolated-atom E0s per the brief (ask before the jobs); send back
+    `data/v3-e0s/`.
+  - SDumont: G1 reference (register the v2 validation errors; ask which files);
+    `prep_mace_train.py` support for the replay cache and the E0s dict, with a test; the v3
+    config; claim ID-6 (diff first); smoke runs (ask).
+
 ## 2026-11-29 — sdumont — v3 protocol drafted (ADR-0018 proposed); files to bring identified
 - Goal: the v3 brief (Tasks A–C); find the foundation and replay files the owner brings.
 - Done:

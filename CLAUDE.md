@@ -143,12 +143,13 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   `data/slab100-thick/` (ID-5 rule fixed, `docs/slab-thick.md`); Na labels: legacy kept, q1
   rejected, no relabel (ADR-0017; ID-4 final yes; `results/na-q1-check/`); ID-3 MLMD: 4 of 15
   replicas lost atoms (journal 2026-11-21), RDFs pending; v3 protocol approved by the owner
-  (`docs/mace-v3.md`, ADR-0018 Proposed), its files on the way; ID-1–ID-3, ID-5 pending; V7 in
+  (`docs/mace-v3.md`, ADR-0018 Proposed: C2 MP-0b3 medium with ZBL closed, C3 E0s open), its
+  foundation and replay files verified on SDumont; ID-1–ID-3, ID-5 pending; V7 in
   `pb-mace-store/manuscript/`.
 - Now (neumann):
-  - v3 E0s (C3): isolated-atom CP2K energies at qz for H, C, N, O, Na, Fe, once the owner fixes U on Fe and the spin states; else `estimated`.
+  - v3 E0s (C3): isolated-atom CP2K energies at qz per `data/neumann_brief_v3_e0s.md` (the owner carries it), after the owner fixes U on Fe and the boxes; send back `data/v3-e0s/`.
 - Now (SDumont):
-  - v3 files: `sha256sum -c` of `mace-mp-0b3-medium.model` and `mp_traj_combined.xyz` (owner's scp), place in `data/foundation/v3/` and `data/replay/`, check `pair_repulsion_fn`; then G1 reference, `prep_mace_train.py` + test, v3 config, claim ID-6 (diff), smoke runs (ask).
+  - v3 setup: G1 reference (register the v2 validation errors; ask which files); `prep_mace_train.py` support for the replay cache (`XDG_CACHE_HOME`, `--pt_train_file mp`) and the E0s dict, with a test; v3 config; claim ID-6 (diff first); smoke runs (ask).
   - Slab `--check`: `runs/slab100-thick-check-v2` prepared at `63286da`, submit after the owner's ok (`sequana_gpu_dev`, 20 min); report `check.tsv` and timesteps/s; no production.
   - ID-3: MLMD RDFs (`configs/rdf/mlmd_pb_mace_v2.json`), `src/rdf_compare.py --unstable cubo222_r4,interface-1_r2,interface-1_r3,interface-1_r5`, register, apply the rule (where to run: owner).
 - Later:
@@ -161,7 +162,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - `sdumont.yaml`: GROMACS modules exist; login node has 2 V100 (diff first).
   - `template` remote on SDumont once lab-template is on GitHub (ADR-0012).
 - Waiting on owner:
-  - v3: download `mace-mp-0b3-medium.model` and `mp_traj_combined.xyz` on the laptop and scp them (chat 2026-11-29); `--subselect_pt random` or an `fpsample` install; C3 settings (U on Fe, spins); brief sha256 mismatch; (a) targeted DFT data "vamos discutir mais".
+  - v3: C3 settings (U on the isolated Fe, agent: none; box sizes); carry the E0s brief to neumann; v3 brief sha256 mismatch; the duplicate v3 files in `/scratch/acmes/eudes.fileti3/` (delete?); (a) targeted DFT data "vamos discutir mais".
   - Slab: submit the `--check`; production start frame (frame 1352 holds the Fe56 site); `configs/mlmd/slab100_test.json` (3×3) still needed?
   - Slab paper: the 2–3 central questions (agent's proposal 2026-11-25).
   - ID-1/ID-2: which files to register; add the Na grid-error limit to both (diff first).
@@ -170,5 +171,5 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): dataset generation is out of scope now.
 - Last sync — neumann: 2026-11-29, end-of-session commit on top of `024b518`
-- Last sync — sdumont: 2026-11-29, end-of-session commit on top of `d9d8060`
+- Last sync — sdumont: 2026-11-29, end-of-session commit on top of `60b7ae6`
 <!-- END STATUS -->

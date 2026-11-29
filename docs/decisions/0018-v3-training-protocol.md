@@ -38,16 +38,19 @@ training (`docs/mace-v3.md`). The protocol is not an ablation.
 ## Owner's approval and agent's check
 - Owner, 2026-11-29: "Vamos fazer tudo como recomendado. Consulte a pagina e traga os
   arquivos necessários, primeiro pro meu laptop depois para o SD."
-- The status stays Proposed until the files are checked:
-  - C2 = `mace-mp-0b3-medium.model` (the README favours it over MPA-0 for fine-tuning),
-    if the file has `pair_repulsion_fn`;
-  - replay = `mp_traj_combined.xyz`, `--subselect_pt random` (`fpsample` is missing);
-  - C3 explicit E0s need the qz isolated-atom settings (Fe U, spin states).
+- C2 closed, 2026-11-29: `mace-mp-0b3-medium.model` (sha256 `2f2be696…b012`) has
+  `pair_repulsion_fn` (`ZBLBasis`) and covers H, C, N, O, Na and Fe (`docs/mace-v3.md`,
+  Facts).
+- C1-b, owner "sim": `num_samples_pt` 10000 with `filter_type_pt combinations`, i.e. all
+  1066 replay configurations made only of our elements, padded with 8934 random ones.
+  Replay through `--pt_train_file mp` from the offline cache (a file path would be read
+  with our `REF_*` keys).
+- The status stays Proposed until C3 is settled: explicit E0s need the qz isolated-atom
+  settings (U on Fe, spin states); the fallback is `estimated`.
 - The agent's justification for each item is in `docs/mace-v3.md`, Design.
-- Open facts:
-  - internet on SDumont;
-  - the source of the replay data and of the new foundation file;
-  - the release of the current foundation file.
+- Open facts: internet on SDumont (the files came through the owner's laptop); the exact
+  release of the current v1/v2 foundation file (MACE-MP-0 small, first generation, by size
+  and architecture).
 
 ## Consequences
 - **Downloads** (foundation, replay data) need the owner's "ok", or the files come through

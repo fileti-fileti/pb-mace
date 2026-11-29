@@ -15,6 +15,7 @@ One line per term.
 - **Deploy key**: an ssh key with access to one GitHub repo only; one per (repo, machine) (ADR-0012).
 - **Egg-box error**: in grid-based DFT (CP2K GPW) the energy of an atom oscillates as it moves between real-space grid points (period = grid spacing), so its forces get a spurious term that does not sum to zero; large on Na in the qz labels (`docs/rdf-mlmd-vs-aimd.md`, limit 7).
 - **E0s**: per-element isolated-atom energies that MACE subtracts from the total energy; here fitted by least squares (`E0s: average`), so only their sums over the training compositions are meaningful.
+- **Isolated-atom E0s**: E0s from single-point energies of each element's lone atom at the label level (qz), spin-polarised; v3's choice C3 (ADR-0018), computed on neumann (`data/neumann_brief_v3_e0s.md`); fallback `estimated`.
 - **EMA**: exponential moving average of the model weights during training (decay 0.99); MACE validates and saves the averaged weights.
 - **Extrapolation hole**: a region of configuration space with no training data, where an MLFF has learned no repulsion; MD that reaches it collapses (e.g. N–N < 2.38 Å at the Fe56 site of interface-1, journal 2026-11-21).
 - **Fe2 / Fe3**: CP2K kind labels of the two iron sites, C-bound (Fe2) and N-bound (Fe3, with U in qz); MACE has one Fe element, so the MLMD assigns them from geometry (Fe with a C within 2.4 Å = Fe2; `scripts/prep_mlmd.py`).
@@ -40,6 +41,7 @@ One line per term.
 - **qz**: the owner's CP2K labelling protocol: UKS PBE-D3(BJ), U 6 eV on Fe(III) only, cutoff 700/70, EPS 1e-6.
 - **Reading rule**: question, metric, threshold and what counts as yes/no, fixed before a run.
 - **Receptive field**: the distance within which other atoms affect a MACE atom's energy, r_max × interaction layers; `pb_mace_v2`: 6 Å × 2 = 12 Å (LAMMPS log).
+- **Replay cache**: the verified `mp_traj_combined.xyz` placed in `$XDG_CACHE_HOME/mace/` as `mp_traj_combinedxyz`, so `--pt_train_file mp` works offline with the replay keys, filter and padding (`docs/mace-v3.md`).
 - **Replica**: an independent MLMD run of the same system and length with new velocities (seed); the spread over replicas is the uncertainty of the RDF comparison (`scripts/prep_mlmd.py`).
 - **Registered result**: verbatim copy under `results/<name>/` with `PROVENANCE.json` checksums.
 - **REL_CUTOFF**: CP2K `&MGRID` keyword: the cutoff used for a Gaussian of exponent 1, which sets the multigrid level each Gaussian is mapped to; qz uses 70 Ry, the AIMD 60 Ry.
