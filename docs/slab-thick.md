@@ -99,4 +99,14 @@ criterion.
    `nsteps` set from the check's speed.
 
 ## Results
-- Build: pending (it needs a commit).
+- Build, 2026-11-29 on neumann, commit `a3a9f33`:
+  `python3 scripts/build_slab_thick.py data/consolidado/train.xyz --out data/slab100-thick`.
+  - On neumann, `data/consolidado` is a symlink to the legacy dataset dir; `train.xyz`
+    matches `data/consolidado.sha256`.
+  - Output: `slab.xyz` (sha256 `054cf880aec870539cd1a494496a4aae55dc77ed1ef0daf7cb79634758cfd55a`), with `info.json` and `SHA256SUMS`.
+  - Contents: 411 atoms, cell 10.087 × 10.087 × 50.295 Å, 97 waters (49 from the frame,
+    29 from the block, 19 random), Fe2/Fe3 8/8.
+  - Minimum contacts as listed in Design.
+  - `prep_mlmd.system_files` passes on `slab100-thick-1x1` (411 atoms) and
+    `slab100-thick-4x4` (6576 atoms, 40.348 × 40.348 × 50.295 Å, Fe2/Fe3 128/128
+    recomputed = copies).
