@@ -14,6 +14,79 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 ```
 
 <!-- NEW ENTRIES BELOW -->
+## 2026-11-29 — neumann — ADR-0017; thick-water slab built; MACE guidance on MD stability
+- Goal: act on ID-4's "yes"; build the slab for the MLMD tests; find what in the MACE
+  training can cause the v2 instability.
+- Done:
+  - `/start-session` (08:02): fast-forward pull of `de60cb6` and `9b96e38` (SDumont: the late
+    2026-11-21 log; ID-4 run, registered, final yes).
+  - `bcce440` (owner "Ok para A e B"):
+    - ADR-0017 supersedes ADR-0016 and the Na relabelling clause of ADR-0015. Status lines
+      of 0015 and 0016, the index and the `CLAUDE.md` Project line updated (diff shown).
+    - Registered `results/na-q1-check/` (`analysis/*`, `run_info.json`,
+      `q9-seed-diag/run_info.json`; 5 files; `--check` OK).
+  - `ada174d`: `scripts/build_slab_thick.py` + 6 tests, `configs/mlmd/slab100_thick.json`
+    (water-bulk, slab100-train-1x1, slab100-thick-1x1, slab100-thick-4x4),
+    `docs/slab-thick.md` and claim ID-5 (pending, rule fixed before any MLMD).
+    Suite 184 OK.
+  - `a3a9f33`: the builder keeps the start path unresolved, so a data/ symlink keeps its
+    checksum list beside it.
+  - `data/consolidado` on neumann: a symlink to the legacy consolidado dir (agent), so
+    `data/consolidado.sha256` checks it as on SDumont.
+  - Build at `a3a9f33` into `data/slab100-thick/` (`slab.xyz` sha256 `054cf880…`); `63286da`
+    records it in the doc; pushed `9b96e38..63286da`.
+  - `data/slab-thick-bundle.tar` (sha256 `62f8547c…a617`) and the brief
+    `sdumont_brief_slab_thick.md`. The SDumont session used them (`024b518`).
+  - `data/sdumont_brief_v3_training.md` (sha256 `c7c1a8c7…3ac7`): the MACE findings and
+    a v3 preparation plan for the SDumont agent (Tasks A–C, no jobs). Updated at the end
+    with the facts the SDumont session found.
+  - End of session: fast-forward pull of `024b518` (SDumont end-of-session).
+- Results:
+  - Thick slab (`docs/slab-thick.md`, Results):
+    - 1×1: 10.087 × 10.087 × 50.295 Å, 411 atoms, 97 waters (49 from the frame, 29 from
+      the block, 19 random, seed 20261129), Fe2/Fe3 8/8;
+    - 4×4: 6576 atoms, Fe2/Fe3 128/128;
+    - minimum contacts no shorter than in the source frames (H–H 1.703, O–O 2.455 Å).
+  - MACE 0.3.15 source (agent, raw GitHub files):
+    - the ZBL acts only below the sum of the two covalent radii (N–N 1.42 Å), so it does not
+      cover the v2 hole at N–N 1.42–2.38 Å;
+    - with `--foundation_model` and no multihead fine-tuning, the architecture is copied
+      from the foundation and `--pair_repulsion` is ignored.
+  - MACE docs (agent, via web fetches; quotes in the v3 brief):
+    - MD-stability failure is worst for naive fine-tuning and least for multihead replay,
+      which suppresses holes; ZBL "does not prevent these many-body holes" (Tompa et al.,
+      arXiv:2606.12704, cited by the docs);
+    - `E0s: average` is to be avoided;
+    - second-generation MP models add core repulsion and are recommended for fine-tuning.
+  - Papers (agent's reading, not in `references.bib`): Hart et al. 2026 (holes with ZBL);
+    Warford et al. 2026 (MP's selective +U inconsistency); Batatia et al. 2025 (forgetting
+    ratios). No published MLFF for Prussian blue found.
+- Decisions:
+  - Owner, "Ok para A e B":
+    - A = ADR-0017.
+    - B = a v3 with ZBL. The agent withdrew this plan after reading the MACE source: ZBL
+      would be ignored in fine-tuning and does not cover the hole.
+  - Owner: no LAMMPS repulsive wall ("seria mais difícil de argumentar no artigo").
+  - Owner, slab: "uma célula com uma única fatia de PB ao centro ... 35 Å de bulk, 17,5 Å de
+    cada lado"; 4×4 lateral; "(b) pode seguir em frente e gerar a slab" (the bulk rule of
+    ID-5 was part of that proposal).
+  - Owner: (a) targeted DFT data for the hole, "vamos discutir mais"; (c) the order of the
+    work, "vamos aguardar".
+- Problems:
+  - The agent's plan B (v3 = v2 + ZBL) was flawed. It was caught before any file was
+    written, by reading the MACE source.
+  - The agent stated that v1/v2 started from a first-generation MP model without checking.
+    That is not verified; the v3 brief now leaves it open (Task A, item 4).
+  - The agent said q1's SCF failed on 3 of 12 frames. It was 2 frames (3 single points);
+    ADR-0017 has it right.
+  - First build run: "no checksum list" for the legacy consolidado dir. Fixed with the
+    data/ symlink and `a3a9f33`.
+  - `CLAUDE.md` above ~160 lines.
+- Next:
+  - SDumont: submit the slab `--check` (owner's ok); the v3 brief (Tasks A–C).
+  - Owner: the v3 protocol (C1–C5 in the brief: replay, foundation, E0s, LR schedule,
+    size), (a) and (c).
+
 ## 2026-11-29 — sdumont — Slab bundle verified, slab check prepared, MACE facts for v3
 - Goal: pull the neumann work; verify the slab bundle; Task 1 (prep the slab `--check`) and
   Task 2 (read-only MACE facts) of `sdumont_brief_slab_thick.md`. The owner asked to

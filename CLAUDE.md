@@ -137,16 +137,18 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-11-29 — sdumont
+- Updated: 2026-11-29 — neumann
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub; `pb_mace_v2` is the current model;
   main MLMD object: the PB(100)/water slab (ADR-0015), thick-water build in
   `data/slab100-thick/` (ID-5 rule fixed, `docs/slab-thick.md`); Na labels: legacy kept, q1
   rejected, no relabel (ADR-0017; ID-4 final yes; `results/na-q1-check/`); ID-3 MLMD: 4 of 15
-  replicas lost atoms (journal 2026-11-21), RDFs pending; model for the slab MLMD undecided;
-  ID-1–ID-3, ID-5 pending; V7 in `pb-mace-store/manuscript/`.
+  replicas lost atoms (journal 2026-11-21), RDFs pending; model for the slab MLMD undecided
+  (v3 brief `data/sdumont_brief_v3_training.md`); ID-1–ID-3, ID-5 pending; V7 in
+  `pb-mace-store/manuscript/`.
 - Now (neumann):
-  - Journal entry and status for the 2026-11-29 work after `9b96e38` (ADR-0017, thick slab): none yet.
+  - None: waiting on the owner's v3 decisions (explicit isolated-atom E0s at qz would run here, if chosen).
 - Now (SDumont):
+  - v3 preparation: the owner carries `sdumont_brief_v3_training.md`; Tasks A–C (MACE facts, draft `docs/mace-v3.md` + ADR, report); no jobs.
   - Slab `--check`: `runs/slab100-thick-check-v2` prepared at `63286da`, submit after the owner's ok (`sequana_gpu_dev`, 20 min); report `check.tsv` and timesteps/s; no production.
   - ID-3: MLMD RDFs (`configs/rdf/mlmd_pb_mace_v2.json`), `src/rdf_compare.py --unstable cubo222_r4,interface-1_r2,interface-1_r3,interface-1_r5`, register, apply the rule (where to run: owner).
 - Later:
@@ -160,7 +162,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - `sdumont.yaml`: GROMACS modules exist; login node has 2 V100 (diff first).
   - `template` remote on SDumont once lab-template is on GitHub (ADR-0012).
 - Waiting on owner:
-  - Model for the slab MLMD (v3), agent's proposal 2026-11-29 (journal): multihead replay fine-tuning, foundation (2nd-gen MP or MP-0 small), E0s (isolated atoms at qz or `estimated`), acceptance rule before training; replay data and foundation download need an ok; targeted DFT data: "vamos discutir mais".
+  - Model for the slab MLMD (v3): decisions C1–C5 of the v3 brief (replay, foundation, E0s, LR schedule, size), acceptance rule before training; replay data and foundation download need an ok; (a) targeted DFT data "vamos discutir mais"; (c) order "vamos aguardar".
   - Slab: submit the `--check`; production start frame (frame 1352 holds the Fe56 site); `configs/mlmd/slab100_test.json` (3×3) still needed?
   - Slab paper: the 2–3 central questions (agent's proposal 2026-11-25).
   - ID-1/ID-2: which files to register; add the Na grid-error limit to both (diff first).
@@ -168,6 +170,6 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): dataset generation is out of scope now.
-- Last sync — neumann: 2026-11-29, end-of-session commit on top of `28702cc`
+- Last sync — neumann: 2026-11-29, end-of-session commit on top of `024b518`
 - Last sync — sdumont: 2026-11-29, end-of-session commit on top of `63286da`
 <!-- END STATUS -->

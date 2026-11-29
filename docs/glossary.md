@@ -7,6 +7,7 @@ One line per term.
 - **Bare repo**: a git repo with no working tree; `origin` of the neumann repos created before ADR-0012.
 - **Block error**: standard error from contiguous blocks of frames; a lower bound when blocks are shorter than the correlation time.
 - **Brief**: a handoff file for the other machine's session (instructions or a result), carried by the owner outside git, e.g. `data/sdumont_brief_na_model_check.md` and `data/neumann_brief_na_model_check_result.md`.
+- **Bulk distance D**: in the thick slab, the distance from the outermost Fe plane beyond which the water density and orientation match bulk water (claim ID-5, `docs/slab-thick.md`).
 - **C2K / REF labels**: in the Na model check, C2K = converged labels of the same frames (Na q9 at 2000/70), REF = the legacy 700/70 training labels (`docs/na-model-check.md`).
 - **Claim**: a statement in `docs/claims.md` with a reading rule fixed before the result.
 - **Committee**: models trained on the same data with the same protocol but different seeds; their disagreement on a configuration estimates the model's uncertainty there (proposed for the nanocube edges, not decided).
@@ -49,6 +50,7 @@ One line per term.
 - **Slab**: the interface-1 cell, a periodic PB(100) slab of 4 Fe planes with water on both faces (two interfaces per cell); its lateral supercells (`replicate` in `scripts/prep_mlmd.py`) are the main MLMD object (ADR-0015).
 - **Smoke run**: a short toy job that checks a run's setup end to end (data, env, GPU memory, time per epoch) before the real job; exempt from the reading rule.
 - **State test**: in the q1 check (rule v2) and the Na relabelling, the test that a label is in its legacy run's electronic state: converged SCF, Mulliken total spin = MULTIPLICITY − 1, high-spin Fe(III) within 0.01 and low-spin Fe(II) within 0.05 of the legacy label's spins (`docs/na-relabel.md`).
+- **Thick slab**: one PB(100) slab centred in the cell with 17.5 Å of water on each side of the outermost Fe plane, built from training frames by `scripts/build_slab_thick.py` (`data/slab100-thick/`; 1×1 411 atoms, 4×4 6576 atoms).
 - **Stitching**: joining the pieces of a restarted CP2K trajectory; the last branch through a step wins (`src/rdf.py`).
 - **Status block**: the part of `CLAUDE.md` between the STATUS markers; current state only.
 - **Teach-back**: the owner explains a research decision in their own words before it is adopted; not used in this project (ADR-0013).
