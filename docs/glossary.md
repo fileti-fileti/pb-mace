@@ -27,6 +27,7 @@ One line per term.
 - **MACE**: the equivariant message-passing MLFF architecture trained in this project.
 - **MLFF**: machine-learned force field; maps a structure to its energy and forces.
 - **MLMD**: molecular dynamics driven by an MLFF.
+- **Multihead replay**: MACE fine-tuning that keeps a second head trained on a replay subset of the foundation's training data (`--multiheads_finetuning True`, `--pt_train_file`, `--num_samples_pt`, `--weight_pt_head`); v1 and v2 used plain fine-tuning (`False`). Proposed for v3, not decided.
 - **Na model check**: claim ID-4: are the `pb_mace_v2` Na forces closer to the converged Na q9 2000/70 labels than to the legacy 700/70 labels it was trained on (`docs/na-model-check.md`)?
 - **Nanocube**: the owner's water-passivated Prussian-blue cube of 5×5×5 Fe sites (corners removed, hydrated Fe(CN)₆ vacancy at the centre, interior Na⁺), neumann `~/prussian-blue/cubo/dataset/nanocubo/nanocubo_vac.pdb`; dropped as the main MLMD object by ADR-0015 (2026-11-25).
 - **Net force**: |ΣF|, the norm of the summed reference forces of a frame; zero for exact forces in a periodic cell, so its size measures label error (large in the Na frames, `docs/na-label-grid-error.md`).

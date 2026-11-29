@@ -14,6 +14,54 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 ```
 
 <!-- NEW ENTRIES BELOW -->
+## 2026-11-29 — sdumont — Slab bundle verified, slab check prepared, MACE facts for v3
+- Goal: pull the neumann work; verify the slab bundle; Task 1 (prep the slab `--check`) and
+  Task 2 (read-only MACE facts) of `sdumont_brief_slab_thick.md`. The owner asked to
+  "prepare o novo treino".
+- Done:
+  - `/start-session`: clean, 4 behind; `git pull --ff-only` `9b96e38..63286da` (`bcce440`
+    ADR-0017 and the q1 check registered; `ada174d`, `a3a9f33`, `63286da` thick slab).
+  - Bundle `slab-thick-bundle.tar` (owner, scp to `/scratch/acmes/eudes.fileti3/`), sha256
+    `62f8547c…a617`; copied to `data/`; only `slab100-thick/` extracted (`--keep-old-files`):
+    `sha256sum -c SHA256SUMS` OK, `slab.xyz` `054cf880…`, `info.json` commit `a3a9f33`.
+    Suite 184 tests OK.
+  - Task 2, read-only with `mace_env`: Results.
+  - Task 1: `scripts/prep_mlmd.py configs/mlmd/slab100_thick.json --check --name
+    slab100-thick-check-v2 --partition sequana_gpu_dev --exclude sdumont8042` at `63286da`:
+    `runs/slab100-thick-check-v2` with 4 systems (water-bulk 384, slab100-train-1x1 267,
+    slab100-thick-1x1 411, slab100-thick-4x4 6576 atoms; `kinds.inc` of the 4×4 Fe2/Fe3
+    128/128); each runs `run 0` and `run 200`; 20 min, 1 GPU, 6 CPUs. Not submitted.
+  - Ledger: 0 rows (no job). Glossary: Multihead replay.
+- Results:
+  - MACE `0.3.15`. `mace_run_train --help`: `--multiheads_finetuning` (default True),
+    `--pt_train_file`, `--num_samples_pt` (10000), `--subselect_pt` {fps, random} (random),
+    `--filter_type_pt` {none, combinations, inclusive, exclusive} (none), `--pair_repulsion`
+    ("use pair repulsion term with ZBL potential", False), `--E0s` (dict, None),
+    `--foundation_model`; `--weight_pt` absent, `--weight_pt_head` (1.0) present. v1 and v2
+    configs: `multiheads_finetuning: False`, `E0s: "average"`,
+    `data/foundation/mace_mp_small.model`.
+  - `data/foundation/`: `mace_mp_small.model` `2ddb079c…` (`SHA256SUMS` OK), `SOURCE.txt`
+    `273f5356…`, `SHA256SUMS` `5f24df51…`. Loaded on CPU: class
+    `mace.modules.models.ScaleShiftMACE`; no attribute `pair_repulsion` nor
+    `pair_repulsion_fn`; r_max 6.0, 2 interactions, 89 elements.
+  - Slab check time, agent's estimate (v2's 2.58 katom-step/s on cubo222, not measured):
+    4×4 ~9 min for 200 steps, job ~12–15 min of the 20; GPU memory of 6576 atoms in float64
+    unknown.
+- Decisions: none from the owner. Agent's proposal for v3, not decided: multihead replay
+  fine-tuning; a second-generation MP foundation or MP-0 small (one change at a time keeps
+  the cause readable); E0s from isolated atoms at qz or `estimated`; no reliance on ZBL; an
+  acceptance rule fixed before training (no lost atoms in the ID-3 protocol, validation
+  errors vs v2, ID-4 repeated). No training run prepared: the brief holds no training plan
+  and the model is undecided (said to the owner before acting).
+- Problems:
+  - No neumann journal entry nor status update for `bcce440..63286da`.
+  - The thick slab starts from `interface_longa` frame 1352, the frame of the Fe56 site of
+    the ID-3 blow-ups; the 4×4 holds 16 copies (agent's flag for the production start).
+  - `CLAUDE.md` above ~160 lines. Status trimmed: the `q1_check.json` seed-time item left
+    (q1 rejected, ADR-0017); decided items left Waiting on owner (ADR-0017).
+- Next: owner: submit the slab `--check`; the v3 decisions (replay data and foundation
+  download need an ok); where to run the ID-3 RDFs (login node or `salloc` on `*_dev`).
+
 ## 2026-11-29 — sdumont — Git reconciled; Na model check (ID-4): yes
 - Goal: reconcile the SDumont clone with `origin`; run the Na model check (claim ID-4) from
   the neumann brief.

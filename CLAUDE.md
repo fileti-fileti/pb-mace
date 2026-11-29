@@ -138,43 +138,36 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 ## Status
 <!-- BEGIN STATUS -->
 - Updated: 2026-11-29 — sdumont
-- State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub; `pb_mace_v2` is the MLMD model
-  (validation-loss rule; LAMMPS file); main MLMD object: the PB(100)/water slab, 3×3 test
-  config ready (ADR-0015; nanocube dropped); Na grid error confirmed by translation test v2
-  (`results/na-translation-test-v2/`); q1 check v2 inconclusive (8 valid < 9; q1 off by
-  D 166.7 meV; ADR-0016 decision pending); full relabel at q9 2000/70 ~139–165k core-h;
-  ID-4 final, yes: v2 Na forces near the converged labels (r_Na 0.169,
-  `results/na-model-check-v2/`); ID-3 MLMD ended 2026-11-21: 4 of 15 replicas lost atoms
-  (interface-1 3/5 at one Fe(III) site, cubo222 1/5; journal 2026-11-21), RDFs pending;
-  ID-1–ID-3 pending; V7 in `pb-mace-store/manuscript/`.
+- State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub; `pb_mace_v2` is the current model;
+  main MLMD object: the PB(100)/water slab (ADR-0015), thick-water build in
+  `data/slab100-thick/` (ID-5 rule fixed, `docs/slab-thick.md`); Na labels: legacy kept, q1
+  rejected, no relabel (ADR-0017; ID-4 final yes; `results/na-q1-check/`); ID-3 MLMD: 4 of 15
+  replicas lost atoms (journal 2026-11-21), RDFs pending; model for the slab MLMD undecided;
+  ID-1–ID-3, ID-5 pending; V7 in `pb-mace-store/manuscript/`.
 - Now (neumann):
-  - q1 check: register (ask which files; proposal `analysis/*`, `run_info.json`, `q9-seed-diag/run_info.json`).
-  - ID-4 is yes: read `data/neumann_brief_na_model_check_result.md` (the owner copies it from SDumont); GAPW feasibility test on f01/f10 only if the owner still wants it (design and cost first).
+  - Journal entry and status for the 2026-11-29 work after `9b96e38` (ADR-0017, thick slab): none yet.
 - Now (SDumont):
-  - ID-3 MLMD ended: 11754110 cubo-puro COMPLETED 5/5; 11754111 cubo222 FAILED (rep4 UNSTABLE); 11754112 interface-1 FAILED (rep2, rep3, rep5 UNSTABLE); all `Lost atoms`.
-  - MLMD RDFs (`configs/rdf/mlmd_pb_mace_v2.json`), `src/rdf_compare.py --unstable cubo222_r4,interface-1_r2,interface-1_r3,interface-1_r5`, register, apply the ID-3 rule.
-  - Slab test: on hold, the owner decides: the 3×3 slab is 9 copies of the interface-1 cell, where v2 lost atoms in 3 of 5 replicas (journal 2026-11-21); then `prep_mlmd.py configs/mlmd/slab100_test.json --check` (ask).
+  - Slab `--check`: `runs/slab100-thick-check-v2` prepared at `63286da`, submit after the owner's ok (`sequana_gpu_dev`, 20 min); report `check.tsv` and timesteps/s; no production.
+  - ID-3: MLMD RDFs (`configs/rdf/mlmd_pb_mace_v2.json`), `src/rdf_compare.py --unstable cubo222_r4,interface-1_r2,interface-1_r3,interface-1_r5`, register, apply the rule (where to run: owner).
 - Later:
-  - Na relabel: ID-4 yes, the doc's plan is no full relabel for the Na forces (owner decides); a subset + fine-tuning only if needed (journal 2026-11-29).
-  - Slab for a paper: thicker water, slab-thickness and lateral convergence, a Na reference other than the 400/60 AIMD (ADR-0015).
+  - ID-5 analysis script with tests, before any slab production (`docs/slab-thick.md`, TODO(agent)).
+  - Slab for a paper: slab-thickness and lateral convergence, a Na reference other than the 400/60 AIMD (ADR-0015).
   - ID-1, ID-2: test metrics in `runs/pb_mace_v{1,2}-test/` (written 2026-11-20, unlogged), register both, apply their rules; V7 `[PENDING]`s.
-  - Next model: early stopping (40) < scheduler patience (50) kept the LR at 2e-4 for 400 epochs; LR decay only if the RDFs fail.
-  - Na doc "Not known" items from journal 2026-11-20 (diff first); prep `grid_points()` gives 250, CP2K 256 at 1600 Ry: fix before reuse.
-  - `configs/na_relabel/q1_check.json`: `seed_job_time` 02:00:00 is too short (4405 TIMEOUT; 4415 took 28:49 alone on n12): fix before reuse (diff first).
-  - Into `src/` with tests: the Fe-motif coverage check, the training NN range and the Fe56 site check (scratchpad scripts not kept; journal 2026-11-21); then diagnose cubo222 rep4 the same way.
+  - Into `src/` with tests: Fe-motif coverage, training NN range, Fe56 site check (journal 2026-11-21); then diagnose cubo222 rep4.
   - `prep_mlmd.py --check` parses only IN_CHECK: also run the production input briefly (2026-11-21 failure).
+  - v3 hyperparameters: early stopping (40) < scheduler patience (50) kept the LR at 2e-4 for 400 epochs in v1/v2; set both in the v3 config.
+  - Na doc "Not known" items (journal 2026-11-20; diff first); prep `grid_points()` gives 250, CP2K 256 at 1600 Ry: fix before reuse.
   - `sdumont.yaml`: GROMACS modules exist; login node has 2 V100 (diff first).
   - `template` remote on SDumont once lab-template is on GitHub (ADR-0012).
 - Waiting on owner:
-  - What follows ID-4's yes (doc plan: no full relabel for the Na forces).
-  - MLMD stability of v2 (ID-3: extrapolation hole at N–N < 2.38 Å): agent's proposal for the next model, short-range repulsion (ZBL) and/or short-range data; separate from the Na labels (ID-4).
-  - Na: reject q1 and supersede ADR-0016 (agent's proposal 2026-11-29: ~6 kT error on event frames, SCF fails on 3 of 12).
-  - Slab paper: the 2–3 central questions (agent's proposal 2026-11-25: water structure, Na⁺ distribution and desolvation, rare-event free energies vs the AIMD/PMF).
+  - Model for the slab MLMD (v3), agent's proposal 2026-11-29 (journal): multihead replay fine-tuning, foundation (2nd-gen MP or MP-0 small), E0s (isolated atoms at qz or `estimated`), acceptance rule before training; replay data and foundation download need an ok; targeted DFT data: "vamos discutir mais".
+  - Slab: submit the `--check`; production start frame (frame 1352 holds the Fe56 site); `configs/mlmd/slab100_test.json` (3×3) still needed?
+  - Slab paper: the 2–3 central questions (agent's proposal 2026-11-25).
   - ID-1/ID-2: which files to register; add the Na grid-error limit to both (diff first).
   - SDumont: cost unit (ADR-0005), `/scratch` purge rule, Slurm e-mail at job end.
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): dataset generation is out of scope now.
 - Last sync — neumann: 2026-11-29, end-of-session commit on top of `28702cc`
-- Last sync — sdumont: 2026-11-29, end-of-session commit on top of `de60cb6`
+- Last sync — sdumont: 2026-11-29, end-of-session commit on top of `63286da`
 <!-- END STATUS -->
