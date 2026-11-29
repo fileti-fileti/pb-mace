@@ -52,6 +52,12 @@ training (`docs/mace-v3.md`). The protocol is not an ablation.
   reported only, boxes 15 and 18 Å, the multiplicities and checks of the brief.
   `docs/mace-v3.md`, "C3 on neumann", has the runs and the checks. The status stays
   Proposed until the E0s pass, or the owner falls back to `estimated`.
+- C3 by measurement, 2026-11-29 on neumann. Owner: "vamos de 2", answering the agent's
+  analysis of U.
+  - E0s change no force, and the free E0 directions change no energy difference between
+    our systems. Their effect is through training.
+  - Two smoke runs, explicit isolated-atom E0s and `estimated`, are compared by the rule in
+    `docs/mace-v3.md` ("C3 decided by measurement"), fixed before any smoke run.
 - The agent's justification for each item is in `docs/mace-v3.md`, Design.
 - Open facts: internet on SDumont (the files came through the owner's laptop); the exact
   release of the current v1/v2 foundation file (MACE-MP-0 small, first generation, by size

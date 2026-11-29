@@ -209,6 +209,39 @@ Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
   orbital populations.
 - **Back to SDumont:** `data/v3-e0s/` (`E0s.json`, `info.json`, `SHA256SUMS`), through the
   owner's laptop.
+- **U on the lone Fe, agent's analysis (2026-11-29):**
+  - E0s add a constant per atom, so they change no force.
+  - Every composition used here, the thick slab included, obeys C = N, H = 2·O and
+    7·C = 18·Fe + 6·Na. So the free E0 directions change no energy difference between our
+    systems.
+  - E0s matter through training: a large initial mismatch with the foundation drives large
+    early updates.
+  - No U is consistent with the labels' Fe2 (no U) and with the foundation's PBE E0s; the
+    U energy of the Fe3 site stays in E_int.
+  - The labels' Mulliken +U already gives negative U energies ("DFT+U energy contribution
+    is negative"), so U on a lone atom would add ambiguity.
+  - The Fe+U point measures the size of the choice: δ = E0(U) − E0(no U), a constant per
+    Fe.
+- **C3 decided by measurement.** Owner, 2026-11-29, "vamos de 2". The rule is fixed before
+  any smoke run:
+  - **Variants.** Two smoke runs on SDumont, identical except the E0s of our head:
+    - (A) explicit: `data/v3-e0s/E0s.json`, only if all six elements pass the checks,
+      otherwise A is not run;
+    - (B) `E0s="estimated"`.
+    - Everything else is the full v3 configuration: same data, seed, replay, foundation,
+      hardware and number of epochs (2).
+  - **Metrics.** Our head on `valid.xyz` only, as logged by MACE:
+    1. the energy RMSE per atom of the initial evaluation, before training;
+    2. the validation loss at the last smoke epoch.
+  - **Choice.**
+    - A variant is admissible if its initial energy RMSE per atom is below 0.4 eV/atom,
+      the docs' E0-mismatch alarm.
+    - Of the admissible ones, the lower final validation loss wins.
+    - If the two are within 5% of each other, A wins: the docs' first choice, the owner's
+      original C3.
+    - If neither is admissible, stop and report to the owner.
+  - **Reported only:** δ (Fe+U point), the force RMSE and the per-element energy errors
+    of both variants.
 
 ## Smoke runs (toy jobs; ask before each)
 - One per candidate configuration, 2 epochs.
