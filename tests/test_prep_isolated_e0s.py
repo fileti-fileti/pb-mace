@@ -161,6 +161,29 @@ class PrepareTest(unittest.TestCase):
         self.assertIn("Na {:.10f} 7.5000000000".format(7.5 + 15.0 / 480),
                       (out2 / pt["dir"] / "pool.xyz").read_text())
 
+    def test_restart_from_a_previous_stage(self):
+        cfg = json.loads((self.t.repo / "configs" / "e0.json").read_text())
+        for name, box in (("a", 15.0), ("b", 18.0)):
+            c = dict(cfg, boxes_A=[box])
+            (self.t.repo / "configs" / (name + ".json")).write_text(json.dumps(c))
+        run(["git", "add", "-A"], self.t.repo)
+        run(["git", "commit", "-q", "-m", "stages"], self.t.repo)
+        src, _ = p.prepare(self.t.repo, "configs/a.json", "A", machine="neumann", mcfg=self.mcfg)
+        for d in ("Na-m2-L15", "Fe-m5-L15", "Fe-m3-L15"):
+            (src / d / "relabel.out").write_text("x\n **** PROGRAM ENDED ****\n")
+            (src / d / "rqz-RESTART.wfn").write_bytes(d.encode())
+        out, info = p.prepare(self.t.repo, "configs/b.json", "B", machine="neumann",
+                              mcfg=self.mcfg, restart_from=str(src))
+        inp = (out / "Fe-m3-L18" / "relabel.inp").read_text()
+        self.assertIn("    WFN_RESTART_FILE_NAME seed.wfn", inp)
+        self.assertIn("      SCF_GUESS RESTART", inp)
+        self.assertEqual((out / "Fe-m3-L18" / "seed.wfn").read_bytes(), b"Fe-m3-L15")
+        self.assertIn("restart_from", info["points"][0])
+        (src / "Na-m2-L15" / "rqz-RESTART.wfn").unlink()
+        with self.assertRaisesRegex(pm.PrepError, "missing or empty"):
+            p.prepare(self.t.repo, "configs/b.json", "B2", machine="neumann", mcfg=self.mcfg,
+                      restart_from=str(src))
+
     def test_template_checksum(self):
         cfg = json.loads((self.t.repo / "configs" / "e0.json").read_text())
         cfg["template_sha256"] = "0" * 64

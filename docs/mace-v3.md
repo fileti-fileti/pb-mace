@@ -209,6 +209,33 @@ Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
   orbital populations.
 - **Back to SDumont:** `data/v3-e0s/` (`E0s.json`, `info.json`, `SHA256SUMS`), through the
   owner's laptop.
+- **SCF of the atoms.** The labels' OT settings failed on the isolated atoms, so the SCF
+  method was changed; cutoff, basis, pseudopotentials, D3 and integer occupations were kept.
+  - **First run** (job 4429, cancelled; `runs/v3-e0s`): H converged, but the C triplet
+    stalled at gradient ~2e-6 against EPS_SCF 1e-6, then fell 6.4 eV in an unstable
+    stretch. That was a numerical artefact, not a state.
+  - **SCF test 1** (jobs 4430, 4431; OT CG, FULL_KINETIC, 2PNT/3PNT; `runs/v3-e0s-scf-*`):
+    - C and O converged, with the two line searches agreeing to ~2e-9 Ha;
+    - 3PNT never raised the energy;
+    - Fe crept down (gradient ~2e-5 at 1 h, TIMEOUT).
+  - **SCF test 2** (job 4432; CG, 3PNT, FULL_ALL with ENERGY_GAP 0.001):
+    - C and O converged again to the same energies;
+    - Fe reached a gradient of 5.7e-6 at best and E = −123.3805074 Ha at the TIMEOUT;
+    - at its first gradient below 1e-5, the Fe energy was 0.069 meV above that value (C
+      0.023 meV, O ~0).
+  - **Final settings** (owner "ok. vamos com 1e-5"): CG, `LINESEARCH 3PNT`, `FULL_ALL` with
+    `ENERGY_GAP 0.001`, inner `MAX_SCF 3000`, outer `MAX_SCF 1`, `EPS_SCF 1.0E-5` (inner and
+    outer); `configs/v3_e0s/final_L15.json` and `final_L18.json`.
+  - **Two stages.**
+    - Stage A: the 11 points at 15 Å from the atomic guess.
+    - Stage B: the 11 points at 18 Å, each from the converged 15 Å wavefunction
+      (`--restart-from`). The Gaussian basis is atom-centred, so it does not depend on the
+      box.
+    - Then the Na half-grid shift.
+  - **Reference check, added before the final runs** (`configs/v3_e0s/reference_energies.json`):
+    - C m3, O m3 and Fe m5 at 15 Å must be usable and at most 0.1 meV above the lowest
+      energy of the tests (the method is variational);
+    - a failure fails the element.
 - **U on the lone Fe, agent's analysis (2026-11-29):**
   - E0s add a constant per atom, so they change no force.
   - Every composition used here, the thick slab included, obeys C = N, H = 2·O and

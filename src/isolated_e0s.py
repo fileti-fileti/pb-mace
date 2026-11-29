@@ -2,7 +2,7 @@
 """Isolated-atom E0s of the v3 model from the runs of scripts/prep_isolated_e0s.py
 (C3, ADR-0018, docs/mace-v3.md; brief data/neumann_brief_v3_e0s.md, section 3).
 
-Usage: python3 src/isolated_e0s.py RUN_DIR [SHIFT_RUN_DIR] --out DIR
+Usage: python3 src/isolated_e0s.py RUN_DIR [RUN_DIR ...] --out DIR [--references FILE]
 Writes DIR/E0s.json ({"Z": E0 in eV} for the elements that pass), DIR/info.json (every
 point, the checks, the choice) and DIR/SHA256SUMS. DIR must not exist.
 
@@ -15,6 +15,11 @@ Checks (fixed 2026-11-29 before the runs; inputs to training, not a claim):
   usable, the same multiplicity at the smallest box is usable and within 1 meV of it,
   and it is also the lowest usable multiplicity at the smallest box.
 - E0 = its energy at the largest box x 27.211386245988 eV/Ha (the labels' factor).
+- References (--references; added 2026-11-29 before the final runs, owner "ok. vamos com
+  1e-5"): each listed point dir must be usable with E - E_ref <= tolerance (0.1 meV): the
+  lowest energies of the SCF tests at 15 A (the method is variational). A failed or missing
+  reference point fails its element. The SCF criterion is the one in the inputs (final
+  runs: EPS_SCF 1e-5, docs/mace-v3.md, C3 on neumann).
 - Reported only: every point's energy, spin, SCF steps and time; Fe with U; the Na shift
   (energy of the x-shifted Na minus the centred one, same box, meV); the Fe Mulliken
   block with the orbital populations (PRINT_GOP), verbatim.
@@ -73,8 +78,26 @@ def read_run(run_dir):
     return info, pts
 
 
-def choose(points):
+def reference_checks(points, refs):
+    """-> {dir: {"ok", "dE_meV", "E_ref_Ha", "source"}} for the points named in refs."""
+    tol = refs["tolerance_meV"]
+    by_dir = {p["dir"]: p for p in points if not p["shift_x_A"]}
+    out = {}
+    for d, r in sorted(refs["points"].items()):
+        p = by_dir.get(d)
+        if p is None or not p["usable"]:
+            out[d] = {"ok": False, "dE_meV": None, "E_ref_Ha": r["energy_Ha"],
+                      "source": r["source"], "why": "missing or not usable"}
+            continue
+        de = (p["energy_Ha"] - r["energy_Ha"]) * HA_TO_EV * 1000.0
+        out[d] = {"ok": de <= tol, "dE_meV": de, "E_ref_Ha": r["energy_Ha"],
+                  "source": r["source"], "atom": p["atom"]}
+    return out
+
+
+def choose(points, refs=None):
     """-> {atom: {"ok", "why", "chosen", "box_check_meV", ...}}."""
+    rc = reference_checks(points, refs) if refs else {}
     out = {}
     for atom in sorted({p["atom"] for p in points}):
         ps = [p for p in points if p["atom"] == atom and not p["shift_x_A"]]
@@ -111,6 +134,9 @@ def choose(points):
                 res.update(ok=False, why="lowest multiplicity differs between boxes")
             else:
                 res.update(ok=True, why="passed")
+        bad = [d for d, r in rc.items() if r.get("atom", d.split("-m")[0]) == atom and not r["ok"]]
+        if res["ok"] and bad:
+            res.update(ok=False, why="reference check failed: {}".format(bad))
         res["E0_eV"] = best["energy_eV"] if res["ok"] else None
         out[atom] = res
     return out
@@ -138,7 +164,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("run_dirs", nargs="+")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--references")
     a = ap.parse_args(argv)
+    refs = json.loads(Path(a.references).read_text()) if a.references else None
     out = Path(a.out)
     if out.exists():
         print("error: {} exists".format(out), file=sys.stderr)
@@ -149,14 +177,15 @@ def main(argv=None):
         runs.append({"run": rd, "commit": info["commit"], "template": info["template"],
                      "template_sha256": info["template_sha256"], "module": info["module"]})
         points += pts
-    choice = choose(points)
+    choice = choose(points, refs)
     e0 = {str(Z[c["element"]]): c["E0_eV"] for c in choice.values()
           if not c["report_only"] and c["ok"]}
     out.mkdir(parents=True)
     (out / "E0s.json").write_text(json.dumps(e0, indent=1, sort_keys=True) + "\n")
     (out / "info.json").write_text(json.dumps(
         {"rule": "src/isolated_e0s.py docstring (fixed 2026-11-29)", "Ha_to_eV": HA_TO_EV,
-         "runs": runs, "choice": choice, "na_shift": na_shift(points), "points": points},
+         "runs": runs, "choice": choice, "na_shift": na_shift(points), "points": points,
+         "references": refs, "reference_checks": reference_checks(points, refs) if refs else {}},
         indent=1, sort_keys=True) + "\n")
     (out / "SHA256SUMS").write_text("".join(
         "{}  {}\n".format(sha(out / n), n) for n in ("E0s.json", "info.json")))

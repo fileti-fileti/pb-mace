@@ -118,6 +118,22 @@ class E0Test(unittest.TestCase):
         e02 = json.loads((self.d / "out2" / "E0s.json").read_text())
         self.assertNotIn("1", e02)
 
+    def test_reference_check(self):
+        r = Run(self.d / "run", base()).write()
+        refs = self.d / "refs.json"
+        tol_ha = 0.1 / (e.HA_TO_EV * 1000)
+        refs.write_text(json.dumps({"tolerance_meV": 0.1, "points": {
+            "Fe-m5-L15": {"energy_Ha": -120.0 - 0.5 * tol_ha, "source": "t"},   # 0.05 meV above: ok
+            "Na-m2-L15": {"energy_Ha": -47.0 - 2 * tol_ha, "source": "t"}}}))     # 0.2 meV above: fail
+        with redirect_stdout(io.StringIO()):
+            e.main([str(r), "--out", str(self.d / "out"), "--references", str(refs)])
+        e0 = json.loads((self.d / "out" / "E0s.json").read_text())
+        info = json.loads((self.d / "out" / "info.json").read_text())
+        self.assertIn("26", e0)
+        self.assertNotIn("11", e0)
+        self.assertIn("reference check failed", info["choice"]["Na"]["why"])
+        self.assertAlmostEqual(info["reference_checks"]["Fe-m5-L15"]["dE_meV"], 0.05, places=6)
+
     def test_refuses_an_existing_out_dir(self):
         r = Run(self.d / "run", base()).write()
         (self.d / "out").mkdir()

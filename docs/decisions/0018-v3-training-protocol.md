@@ -58,6 +58,11 @@ training (`docs/mace-v3.md`). The protocol is not an ablation.
     our systems. Their effect is through training.
   - Two smoke runs, explicit isolated-atom E0s and `estimated`, are compared by the rule in
     `docs/mace-v3.md` ("C3 decided by measurement"), fixed before any smoke run.
+- C3 SCF of the atoms, 2026-11-29 on neumann. Owner: "ok. vamos com 1e-5".
+  - OT CG with 3PNT, FULL_ALL with ENERGY_GAP 0.001, EPS_SCF 1e-5.
+  - A reference check against the SCF tests.
+  - The 18 Å points restart from the 15 Å wavefunctions.
+  - Details in `docs/mace-v3.md`, C3 on neumann.
 - The agent's justification for each item is in `docs/mace-v3.md`, Design.
 - Open facts: internet on SDumont (the files came through the owner's laptop); the exact
   release of the current v1/v2 foundation file (MACE-MP-0 small, first generation, by size

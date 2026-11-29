@@ -21,6 +21,10 @@ atoms: journal 2026-11-29). CHARGE 0 is checked.
 Every input is checked against the template: the lines that differ must be exactly these.
 --na-shift-from: one more point, the Na of that point dir moved along x by half a grid
 spacing, h = box / points of grid 1 read from its relabel.out (written in a new run dir).
+--restart-from RUN: each point starts from the converged wavefunction of the same atom and
+multiplicity in RUN (its <PROJECT>-RESTART.wfn, copied as seed.wfn; the Gaussian basis is
+atom-centred, so it does not depend on the box): WFN_RESTART_FILE_NAME seed.wfn and the
+template's SCF_GUESS RESTART are kept instead of the atomic guess.
 Writes runs/RUN/: data files (from the template dir), one dir per point, job.sh,
 run_info.json. Checks: machine, CP2K module and partition in its YAML; clean tree;
 template sha256; run dir new.
@@ -75,13 +79,19 @@ def sub1(text, pattern, repl, where):
     return new
 
 
-def atom_input(tpl, kind, mult, box, pos, where, scf=()):
+def atom_input(tpl, kind, mult, box, pos, where, scf=(), restart=False):
     """Template -> the input of one atom (see the module docstring); scf: (old line, new
-    text) pairs, each old line must occur exactly once (SCF method of the atoms)."""
+    text) pairs, each old line must occur exactly once (SCF method of the atoms); restart:
+    start from seed.wfn instead of the atomic guess."""
     if not re.search(r"^    CHARGE 0$", tpl, re.M):
         raise PrepError("{}: template has no 'CHARGE 0'".format(where))
-    t = sub1(tpl, r"^    WFN_RESTART_FILE_NAME .*\n", "", where)
-    t = sub1(t, r"^      SCF_GUESS RESTART$", "      SCF_GUESS ATOMIC", where)
+    if restart:
+        t = sub1(tpl, r"^    WFN_RESTART_FILE_NAME .*$", "    WFN_RESTART_FILE_NAME seed.wfn", where)
+        if not re.search(r"^      SCF_GUESS RESTART$", t, re.M):
+            raise PrepError("{}: template has no 'SCF_GUESS RESTART'".format(where))
+    else:
+        t = sub1(tpl, r"^    WFN_RESTART_FILE_NAME .*\n", "", where)
+        t = sub1(t, r"^      SCF_GUESS RESTART$", "      SCF_GUESS ATOMIC", where)
     t = sub1(t, r"^    MULTIPLICITY \d+$", "    MULTIPLICITY {}".format(mult), where)
     t = sub1(t, r"^      &MULLIKEN ON$", "      &MULLIKEN ON\n        PRINT_GOP T", where)
     t = sub1(t, r"^      ABC .*$", "      ABC {0} {0} {0}".format(box), where)
@@ -119,7 +129,7 @@ def check_changes(tpl, new, kind, where, scf=()):
     rem, add = changed_lines(tpl, new)
     planned_rem = re.compile(r"^\s+(WFN_RESTART_FILE_NAME|SCF_GUESS RESTART|MULTIPLICITY|ABC|"
                              r"@INCLUDE COORD\.inc|STEPS|LAST_SNAPSHOT|TRAJ_FILE_NAME)\b")
-    planned_add = re.compile(r"^\s+(SCF_GUESS ATOMIC|MULTIPLICITY|PRINT_GOP T|ABC|STEPS|"
+    planned_add = re.compile(r"^\s+(SCF_GUESS ATOMIC|WFN_RESTART_FILE_NAME seed\.wfn$|MULTIPLICITY|PRINT_GOP T|ABC|STEPS|"
                              r"LAST_SNAPSHOT|TRAJ_FILE_NAME|{} )\b".format(re.escape(kind)))
     rem_left = list(rem)
     for l in other_lines:
@@ -150,7 +160,29 @@ def points(cfg):
     return out
 
 
-def prepare(repo, cfg_path, name, na_shift_from=None, machine=None, mcfg=None, now=None):
+def restart_sources(src_run, pts):
+    """For each point, the point of src_run with the same atom and multiplicity -> its wfn."""
+    info = json.loads((src_run / "run_info.json").read_text())
+    proj = "rqz"
+    out = {}
+    for p in pts:
+        m = [s for s in info["points"] if s["atom"] == p["atom"] and
+             s["multiplicity"] == p["multiplicity"] and not s["shift_x_A"]]
+        if len(m) != 1:
+            raise PrepError("{}: {} points for {} m{} (expected 1)".format(
+                src_run, len(m), p["atom"], p["multiplicity"]))
+        d = src_run / m[0]["dir"]
+        if "PROGRAM ENDED" not in ((d / "relabel.out").read_text() if (d / "relabel.out").is_file() else ""):
+            raise PrepError("{}: relabel.out did not end".format(d))
+        w = d / "{}-RESTART.wfn".format(proj)
+        if not w.is_file() or w.stat().st_size == 0:
+            raise PrepError("{}: missing or empty".format(w))
+        out[p["dir"]] = w
+    return out
+
+
+def prepare(repo, cfg_path, name, na_shift_from=None, machine=None, mcfg=None, now=None,
+            restart_from=None):
     repo = Path(repo).resolve()
     cfg_path = Path(cfg_path)
     cfg_path = (cfg_path if cfg_path.is_absolute() else repo / cfg_path).resolve()
@@ -193,6 +225,10 @@ def prepare(repo, cfg_path, name, na_shift_from=None, machine=None, mcfg=None, n
         pts = [p0]
     else:
         pts = points(cfg)
+    wfns = {}
+    if restart_from:
+        src = Path(restart_from)
+        wfns = restart_sources(src if src.is_absolute() else repo / src, pts)
 
     files = {}
     out.mkdir(parents=True)
@@ -205,11 +241,15 @@ def prepare(repo, cfg_path, name, na_shift_from=None, machine=None, mcfg=None, n
         pos = (c + p["shift_x_A"], c, c)
         where = "{} ({})".format(p["dir"], tpl_path)
         scf = [tuple(r) for r in cfg.get("scf_line_replacements", [])]
-        text = atom_input(tpl, p["kind"], p["multiplicity"], p["box_A"], pos, where, scf)
+        text = atom_input(tpl, p["kind"], p["multiplicity"], p["box_A"], pos, where, scf,
+                          restart=p["dir"] in wfns)
         rem, add = check_changes(tpl, text, p["kind"], where, scf)
         p["changed"] = {"removed": rem, "added": add}
         d = out / p["dir"]
         d.mkdir()
+        if p["dir"] in wfns:
+            (d / "seed.wfn").write_bytes(wfns[p["dir"]].read_bytes())
+            p["restart_from"] = {"wfn": str(wfns[p["dir"]]), "sha256": pm.sha256(d / "seed.wfn")}
         (d / "relabel.inp").write_text(text)
         (d / "pool.xyz").write_text(pool(p["element"], pos))
         for f in DATA_FILES:
@@ -238,9 +278,10 @@ def main(argv=None):
     ap.add_argument("config")
     ap.add_argument("--name", required=True)
     ap.add_argument("--na-shift-from")
+    ap.add_argument("--restart-from")
     a = ap.parse_args(argv)
     try:
-        out, info = prepare(a.repo, a.config, a.name, a.na_shift_from)
+        out, info = prepare(a.repo, a.config, a.name, a.na_shift_from, restart_from=a.restart_from)
     except (PrepError, OSError, KeyError, ValueError) as e:
         print("error: {}".format(e), file=sys.stderr)
         return 1
