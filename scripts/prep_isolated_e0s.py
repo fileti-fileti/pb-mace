@@ -15,7 +15,9 @@ changes only in: WFN_RESTART_FILE_NAME removed; SCF_GUESS RESTART -> ATOMIC (no
 wavefunction exists for a lone atom); MULTIPLICITY; Mulliken PRINT_GOP T (printing only:
 orbital populations); ABC; the COORD include -> the one atom; the KIND blocks -> the
 atom's kind only (verbatim; Fe without U = the labels' Fe2 kind, Fe with U = Fe3);
-STEPS, LAST_SNAPSHOT and TRAJ_FILE_NAME for the one-frame pool. CHARGE 0 is checked.
+STEPS, LAST_SNAPSHOT and TRAJ_FILE_NAME for the one-frame pool; plus, if the config has
+scf_line_replacements, those exact SCF lines (the labels' OT settings stall on open-shell
+atoms: journal 2026-11-29). CHARGE 0 is checked.
 Every input is checked against the template: the lines that differ must be exactly these.
 --na-shift-from: one more point, the Na of that point dir moved along x by half a grid
 spacing, h = box / points of grid 1 read from its relabel.out (written in a new run dir).
@@ -44,6 +46,7 @@ import na_translation as nt  # noqa: E402  (parse_out: grid points)
 PrepError = pm.PrepError
 DATA_FILES = ("BASIS_MOLOPT", "POTENTIAL", "dftd3.dat")
 TOP_KEYS = {"description", "template", "template_sha256", "boxes_A", "atoms", "slurm", "time"}
+OPTIONAL_KEYS = {"scf_line_replacements"}
 ATOM_KEYS = {"element", "kind", "multiplicities", "report_only"}
 KIND_RE = re.compile(r"^    &KIND (\S+)\n.*?^    &END KIND\n", re.M | re.S)
 BODY = "for d in {dirs}; do cp2k_in $d; done"
@@ -51,8 +54,12 @@ BODY = "for d in {dirs}; do cp2k_in $d; done"
 
 def load_config(path):
     cfg = json.loads(Path(path).read_text())
-    if set(cfg) != TOP_KEYS:
-        raise PrepError("{}: keys must be {}".format(path, sorted(TOP_KEYS)))
+    if not TOP_KEYS <= set(cfg) <= TOP_KEYS | OPTIONAL_KEYS:
+        raise PrepError("{}: keys must be {} (optional {})".format(
+            path, sorted(TOP_KEYS), sorted(OPTIONAL_KEYS)))
+    for r in cfg.get("scf_line_replacements", []):
+        if len(r) != 2 or not all(isinstance(x, str) and x.strip() for x in r):
+            raise PrepError("{}: scf_line_replacements: pairs of lines".format(path))
     if not cfg["boxes_A"] or any(b <= 0 for b in cfg["boxes_A"]):
         raise PrepError("{}: bad boxes_A".format(path))
     for name, a in cfg["atoms"].items():
@@ -68,8 +75,9 @@ def sub1(text, pattern, repl, where):
     return new
 
 
-def atom_input(tpl, kind, mult, box, pos, where):
-    """Template -> the input of one atom (see the module docstring)."""
+def atom_input(tpl, kind, mult, box, pos, where, scf=()):
+    """Template -> the input of one atom (see the module docstring); scf: (old line, new
+    text) pairs, each old line must occur exactly once (SCF method of the atoms)."""
     if not re.search(r"^    CHARGE 0$", tpl, re.M):
         raise PrepError("{}: template has no 'CHARGE 0'".format(where))
     t = sub1(tpl, r"^    WFN_RESTART_FILE_NAME .*\n", "", where)
@@ -86,6 +94,8 @@ def atom_input(tpl, kind, mult, box, pos, where):
     t = sub1(t, r"^    STEPS \d+$", "    STEPS 1", where)
     t = sub1(t, r"^      LAST_SNAPSHOT \d+$", "      LAST_SNAPSHOT 1", where)
     t = sub1(t, r"^      TRAJ_FILE_NAME \S+$", "      TRAJ_FILE_NAME pool.xyz", where)
+    for old, new in scf:
+        t = sub1(t, "^" + re.escape(old) + "$", new.replace("\\", "\\\\"), where)
     return t
 
 
@@ -102,8 +112,8 @@ def changed_lines(tpl, new):
     return rem, add
 
 
-def check_changes(tpl, new, kind, where):
-    """Only the planned lines may differ."""
+def check_changes(tpl, new, kind, where, scf=()):
+    """Only the planned lines may differ (plus the SCF replacements, if any)."""
     other = "".join(m.group(0) for m in KIND_RE.finditer(tpl) if m.group(1) != kind)
     other_lines = [l for l in other.splitlines() if l.strip()]
     rem, add = changed_lines(tpl, new)
@@ -115,8 +125,10 @@ def check_changes(tpl, new, kind, where):
     for l in other_lines:
         if l in rem_left:
             rem_left.remove(l)
-    bad = [l for l in rem_left if not planned_rem.match(l)] + \
-          [l for l in add if not planned_add.match(l)]
+    scf_old = {o for o, _ in scf}
+    scf_new = {l for _, n in scf for l in n.splitlines()}
+    bad = [l for l in rem_left if not planned_rem.match(l) and l not in scf_old] + \
+          [l for l in add if not planned_add.match(l) and l not in scf_new]
     if bad:
         raise PrepError("{}: unplanned changes: {}".format(where, bad))
     return rem_left, add
@@ -192,8 +204,9 @@ def prepare(repo, cfg_path, name, na_shift_from=None, machine=None, mcfg=None, n
         c = p["box_A"] / 2.0
         pos = (c + p["shift_x_A"], c, c)
         where = "{} ({})".format(p["dir"], tpl_path)
-        text = atom_input(tpl, p["kind"], p["multiplicity"], p["box_A"], pos, where)
-        rem, add = check_changes(tpl, text, p["kind"], where)
+        scf = [tuple(r) for r in cfg.get("scf_line_replacements", [])]
+        text = atom_input(tpl, p["kind"], p["multiplicity"], p["box_A"], pos, where, scf)
+        rem, add = check_changes(tpl, text, p["kind"], where, scf)
         p["changed"] = {"removed": rem, "added": add}
         d = out / p["dir"]
         d.mkdir()
@@ -213,6 +226,7 @@ def prepare(repo, cfg_path, name, na_shift_from=None, machine=None, mcfg=None, n
             "config": str(cfg_path), "config_sha256": pm.sha256(cfg_path),
             "template": str(tpl_path), "template_sha256": cfg["template_sha256"],
             "data_files": files, "module": module, "slurm": sl, "time": cfg["time"],
+            "scf_line_replacements": cfg.get("scf_line_replacements", []),
             "forces_file": "rqz-frc-1.xyz", "points": pts}
     (out / "run_info.json").write_text(json.dumps(info, indent=1) + "\n")
     return out, info

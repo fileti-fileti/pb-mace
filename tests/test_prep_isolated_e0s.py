@@ -84,6 +84,18 @@ class InputTest(unittest.TestCase):
         with self.assertRaisesRegex(pm.PrepError, "unplanned"):
             p.check_changes(TPL, t.replace("EPS_SCF 1.0E-6", "EPS_SCF 1.0E-5"), "Na", "x")
 
+    def test_scf_replacements(self):
+        tpl = TPL.replace("      EPS_SCF 1.0E-6\n", "      EPS_SCF 1.0E-6\n      &OT\n        MINIMIZER DIIS\n      &END OT\n")
+        scf = [("        MINIMIZER DIIS", "        MINIMIZER CG\n        LINESEARCH 3PNT")]
+        t = p.atom_input(tpl, "Na", 2, 15.0, (7.5, 7.5, 7.5), "x", scf)
+        self.assertIn("        MINIMIZER CG\n        LINESEARCH 3PNT\n", t)
+        rem, add = p.check_changes(tpl, t, "Na", "x", scf)
+        self.assertIn("        LINESEARCH 3PNT", add)
+        with self.assertRaisesRegex(pm.PrepError, "unplanned"):
+            p.check_changes(tpl, t, "Na", "x")                  # without the pairs: refused
+        with self.assertRaisesRegex(pm.PrepError, "0 matches"):
+            p.atom_input(tpl, "Na", 2, 15.0, (7.5, 7.5, 7.5), "x", [("  NOPE", "  X")])
+
     def test_missing_kind_or_line(self):
         with self.assertRaisesRegex(pm.PrepError, "no &KIND"):
             p.atom_input(TPL, "O", 3, 15.0, (7.5, 7.5, 7.5), "x")
