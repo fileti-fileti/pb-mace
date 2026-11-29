@@ -14,6 +14,67 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 ```
 
 <!-- NEW ENTRIES BELOW -->
+## 2026-11-29 — sdumont — v3 protocol drafted (ADR-0018 proposed); files to bring identified
+- Goal: the v3 brief (Tasks A–C); find the foundation and replay files the owner brings.
+- Done:
+  - `/start-session`: clean, 1 commit behind; `git pull --ff-only` to `d9d8060` (neumann
+    journal and status). The brief on SDumont (`/scratch/acmes/eudes.fileti3/sdumont_brief_v3_training.md`,
+    09:56) has sha256 `e4ac38e5…45ce8`; the neumann journal records `c7c1a8c7…3ac7`.
+    Not resolved.
+  - Task A (read-only, `mace_env`; the installed source and `mace_run_train --help`): facts
+    in `docs/mace-v3.md`, Facts.
+  - Task B: `docs/mace-v3.md` (experiment doc, draft) and
+    `docs/decisions/0018-v3-training-protocol.md` (Proposed); ADR index row.
+  - Release pages of ACEsuit/mace-mp and mace-foundations read through a web fetch (names,
+    sizes, licences; no sha256 digest shown for any asset).
+  - Download and scp commands for the owner's laptop given in the chat (`curl -fL` of the two
+    URLs in the installed MACE, `shasum -a 256`, scp to `/scratch/acmes/eudes.fileti3/`). The
+    files had not arrived at the session end.
+  - Ledger: 0 rows (no job). Glossary: pt_head.
+- Results:
+  - Installed MACE: `0.3.15`, source tree at `v0.3.15-46-g667eee4` (2026-03-01).
+    `--weight_pt` is absent (`--weight_pt_head`, 1.0); `--scheduler_patience` 50,
+    `--lr_factor` 0.8, `--patience` 2048 by default.
+  - A fine-tuned model inherits the foundation's pair repulsion
+    (`mace/tools/scripts_utils.py:315`, `model_script_utils.py:328–329`).
+  - `estimated` E0s correct the foundation's by min-norm least squares; with the dataset's
+    composition rank 3 they keep three directions at the foundation's values. `average` is
+    rejected by multihead fine-tuning (assert in `run_train.py`).
+  - A foundation given as a path and no `--pt_train_file` turns multihead fine-tuning off
+    with a warning only (`run_train.py:191–199`).
+  - `fpsample`, needed by `--subselect_pt fps`, is not installed.
+  - LAMMPS export of a multihead model needs `--head`; without it, the default is the last
+    head.
+  - Current foundation: `ScaleShiftMACE`, `128x0e`, max_ell 3, correlation 3, 2 interactions,
+    r_max 6.0, no `pair_repulsion_fn`, 32,581,838 bytes. Consistent with the MACE-MP-0 small
+    assets (31.1 MB); the exact asset is unknown.
+  - Release pages: `mace-mp-0b3-medium.model` 75.8 MB, MIT (README: second generation,
+    "core repulsion", recommended for fine-tuning); `mace-mpa-0-medium.model` 75.8 MB, MIT
+    (no statement on repulsion or fine-tuning); `mp_traj_combined.xyz` 567 MB.
+- Decisions (owner):
+  - "Vamos fazer tudo como recomendado. Consulte a pagina e traga os arquivos necessários,
+    primeiro pro meu laptop depois para o SD." This approves:
+    - C1, multihead replay;
+    - C2, a second-generation foundation with repulsion. The agent picked
+      `mace-mp-0b3-medium.model` from the README, to be accepted after the file check;
+    - C3, explicit isolated-atom E0s at qz, else `estimated`;
+    - C4, `scheduler_patience` 10 < `patience` 40;
+    - C5, the size after the smoke MD speed;
+    - rules ID-6, G1 and G2 as drafted, and the order of the steps.
+  - Open: `--subselect_pt random` (agent) vs an `fpsample` install; for C3, U on the
+    isolated Fe and the atomic spin states.
+- Problems:
+  - The brief's sha256 does not match the neumann journal (above).
+  - The docs' replay example uses `--weight_pt`, which this MACE does not have.
+  - `scripts/prep_mace_train.py` handles no `pt_train_file` or E0s file (`PATH_KEYS`).
+- Next:
+  - Owner: download and scp (chat); decide random vs `fpsample`, and the C3 settings.
+  - SDumont, when the files arrive: `sha256sum -c`; place them in `data/foundation/v3/` and
+    `data/replay/` with manifests; inspect the 0b3 file (`pair_repulsion_fn`, elements); then
+    register the v2 validation errors (ask which files), extend `prep_mace_train.py` with a
+    test, write the v3 config, add claim ID-6 (diff first), and prepare the smoke runs (ask).
+  - neumann: the isolated-atom E0s, if the owner fixes the settings.
+
 ## 2026-11-29 — neumann — ADR-0017; thick-water slab built; MACE guidance on MD stability
 - Goal: act on ID-4's "yes"; build the slab for the MLMD tests; find what in the MACE
   training can cause the v2 instability.

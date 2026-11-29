@@ -28,12 +28,13 @@ One line per term.
 - **MACE**: the equivariant message-passing MLFF architecture trained in this project.
 - **MLFF**: machine-learned force field; maps a structure to its energy and forces.
 - **MLMD**: molecular dynamics driven by an MLFF.
-- **Multihead replay**: MACE fine-tuning that keeps a second head trained on a replay subset of the foundation's training data (`--multiheads_finetuning True`, `--pt_train_file`, `--num_samples_pt`, `--weight_pt_head`); v1 and v2 used plain fine-tuning (`False`). Proposed for v3, not decided.
+- **Multihead replay**: MACE fine-tuning that keeps a second head trained on a replay subset of the foundation's training data (`--multiheads_finetuning True`, `--pt_train_file`, `--num_samples_pt`, `--weight_pt_head`); v1 and v2 used plain fine-tuning (`False`). Chosen for v3 (owner, 2026-11-29; ADR-0018 Proposed).
 - **Na model check**: claim ID-4: are the `pb_mace_v2` Na forces closer to the converged Na q9 2000/70 labels than to the legacy 700/70 labels it was trained on (`docs/na-model-check.md`)?
 - **Nanocube**: the owner's water-passivated Prussian-blue cube of 5×5×5 Fe sites (corners removed, hydrated Fe(CN)₆ vacancy at the centre, interior Na⁺), neumann `~/prussian-blue/cubo/dataset/nanocubo/nanocubo_vac.pdb`; dropped as the main MLMD object by ADR-0015 (2026-11-25).
 - **Net force**: |ΣF|, the norm of the summed reference forces of a frame; zero for exact forces in a periodic cell, so its size measures label error (large in the Na frames, `docs/na-label-grid-error.md`).
 - **Parity plot**: model prediction against reference label, per frame (energy) or per force component; `src/plot_parity.py`.
 - **Patience**: epochs without a validation-loss improvement before MACE stops training (`patience`, 40) or lowers the learning rate (`scheduler_patience`, 50).
+- **pt_head**: in MACE multihead fine-tuning, the head trained on the replay data; its E0s are the foundation's (`run_train.py`); our head is exported to LAMMPS with `mace_create_lammps_model --head <ours>`.
 - **RDF**: radial distribution function g(r) of an atom pair.
 - **q1 check**: test of the Na q1 labelling protocol against Na q9 at 2000 Ry on 12 interface frames (relative energies, kT threshold); rule in `docs/na-relabel.md`, condition of ADR-0016.
 - **qz**: the owner's CP2K labelling protocol: UKS PBE-D3(BJ), U 6 eV on Fe(III) only, cutoff 700/70, EPS 1e-6.

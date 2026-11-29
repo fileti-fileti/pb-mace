@@ -1,0 +1,59 @@
+# 0018. Training protocol of the v3 model: multihead replay fine-tuning against MLMD instability
+- Status: Proposed (draft, 2026-11-29, SDumont; not accepted).
+- Date: 2026-11-29. Decided by: owner (pending), proposed by the agent. Process: training
+  protocol (ADR-0013).
+
+## Context
+- **The failure.** `pb_mace_v2` lost atoms in 4 of 15 ID-3 MLMD replicas (1.0–5.1 ps;
+  interface-1 3/5 and cubo222 1/5).
+  - The interface-1 blow-ups start at one site, Fe56, with N–N below the training NN range
+    (journal SDumont 2026-11-21, 2026-11-29).
+  - The Na label noise is excluded: ID-4 is final, yes, and ADR-0017 keeps the labels.
+  - A LAMMPS repulsive wall is rejected by the owner.
+- **The v1 and v2 protocol**: naive fine-tuning (`multiheads_finetuning: False`) of
+  `data/foundation/mace_mp_small.model` (no pair-repulsion term), `E0s: "average"`, and an
+  LR that never decayed (`patience` 40 < `scheduler_patience` 50).
+- **MACE docs** (neumann, 2026-11-29; quotes in the v3 brief):
+  - naive fine-tuning has the worst MD stability and multihead replay the least failure;
+  - ZBL "does not prevent these many-body holes";
+  - `average` E0s are to be avoided;
+  - second-generation MP foundations add core repulsion.
+- **Installed MACE** (`v0.3.15-46-g667eee4`; `docs/mace-v3.md`, Facts):
+  - a fine-tuned model inherits the foundation's pair repulsion and ignores
+    `--pair_repulsion`;
+  - `estimated` E0s correct the foundation's E0s by least squares;
+  - the dataset's composition rank is 3, so `average` leaves three E0 directions arbitrary.
+
+## Decision (proposed; each item needs the owner's "ok")
+Train a new model, v3, on the same data and split as v2. It changes only:
+- **C1** multihead replay fine-tuning;
+- **C2** a second-generation foundation with a pair-repulsion term;
+- **C3** explicit isolated-atom E0s at the qz level, else `estimated`;
+- **C4** a scheduler patience below the early-stopping patience;
+- **C5** the model size, chosen after the smoke MD speed.
+
+v3 is judged by its own stability rule (ID-6) and by two accuracy guards fixed before
+training (`docs/mace-v3.md`). The protocol is not an ablation.
+
+## Owner's approval and agent's check
+- Owner, 2026-11-29: "Vamos fazer tudo como recomendado. Consulte a pagina e traga os
+  arquivos necessários, primeiro pro meu laptop depois para o SD."
+- The status stays Proposed until the files are checked:
+  - C2 = `mace-mp-0b3-medium.model` (the README favours it over MPA-0 for fine-tuning),
+    if the file has `pair_repulsion_fn`;
+  - replay = `mp_traj_combined.xyz`, `--subselect_pt random` (`fpsample` is missing);
+  - C3 explicit E0s need the qz isolated-atom settings (Fe U, spin states).
+- The agent's justification for each item is in `docs/mace-v3.md`, Design.
+- Open facts:
+  - internet on SDumont;
+  - the source of the replay data and of the new foundation file;
+  - the release of the current foundation file.
+
+## Consequences
+- **Downloads** (foundation, replay data) need the owner's "ok", or the files come through
+  the owner's laptop.
+- **Cost:** replay costs 3–15× naive per epoch (docs), plus any change of model size;
+  smoke runs measure it first.
+- **Tooling:** `scripts/prep_mace_train.py` must handle `pt_train_file` and an E0s file.
+- **Comparisons:** v2 stays the reference for the accuracy guards.
+- **Slab:** the slab MLMD (ID-5) waits for v3 to pass ID-6.

@@ -1,0 +1,184 @@
+# MACE v3: a stable MLMD model for the interface and slab systems
+
+**Status: draft, 2026-11-29 (SDumont).** Owner, 2026-11-29: "Vamos fazer tudo como
+recomendado" (C1–C5, the rules and the sequence below, as proposed). Items still open are
+marked.
+- Source: `sdumont_brief_v3_training.md` (neumann, 2026-11-29).
+- ADR draft: [0018](decisions/0018-v3-training-protocol.md) (Proposed).
+- The claims are proposals (ID-6). They enter `docs/claims.md` only after the owner's "ok",
+  and before any v3 training.
+
+## Question
+Does a MACE model trained with a changed fine-tuning protocol (v3) run stable MLMD on the
+ID-3 systems, without losing accuracy against `pb_mace_v2`? Only if it does is it used for
+the PB(100) slab (ADR-0015, ID-5).
+
+## Why
+- **The failure.** ID-3 MLMD with v2 lost atoms in 4 of 15 replicas, between 1.0 and 5.1 ps:
+  interface-1 rep2, rep3 and rep5, and cubo222 rep4.
+  - The three interface-1 blow-ups start at the Fe56 site, with N–N below the training NN
+    range (2.382 Å; journal SDumont 2026-11-21 and 2026-11-29).
+  - cubo222 rep4 is not diagnosed.
+- **Not the Na label noise.** Claim ID-4 is final, yes (`results/na-model-check-v2/`), and
+  ADR-0017 keeps the labels.
+- **v2's protocol** (`configs/mace/pb_mace_v2.yaml`):
+  - naive fine-tuning (`multiheads_finetuning: False`);
+  - `E0s: "average"`;
+  - foundation `data/foundation/mace_mp_small.model`, which has no pair-repulsion term;
+  - `patience: 40` with the scheduler defaults (`scheduler_patience` 50, `lr_factor` 0.8),
+    so the LR never decayed.
+  The MACE docs name these choices as MD-stability risks (brief, section 3).
+
+## Facts in the installed MACE (Task A, 2026-11-29, SDumont, `mace_env`)
+- **Version.** `mace.__version__` is `0.3.15`. The installed code is the source tree
+  `/scratch/acmes/eudes.fileti3/projects/shared/source/mace_source` at
+  `v0.3.15-46-g667eee4` (2026-03-01), 46 commits after the tag that was read on neumann.
+- **Flags** (`mace_run_train --help`):
+  - present:
+    - `--multiheads_finetuning` (default True);
+    - `--pt_train_file` (None);
+    - `--num_samples_pt` (10000);
+    - `--weight_pt_head` (1.0);
+    - `--subselect_pt` {fps, random} (random);
+    - `--filter_type_pt` {none, combinations, inclusive, exclusive} (none);
+    - `--force_mh_ft_lr` (False);
+    - `--pair_repulsion` (store_true, False);
+    - `--E0s` ("Dictionary of isolated atom energies", None);
+    - `--foundation_model`;
+    - `--scheduler_patience` (50; its help text reads "Learning rate factor");
+    - `--patience` (2048);
+    - `--heads` (dict, None);
+    - also `--foundation_head`, `--foundation_model_elements` (False),
+      `--foundation_filter_elements` (True), `--real_pt_data_ratio_threshold` (0.1),
+      `--lr_factor` (0.8), `--scheduler` (ReduceLROnPlateau);
+  - **absent:** `--weight_pt`. The docs' example uses it; in this version the flag is
+    `--weight_pt_head`.
+- **Pair repulsion in fine-tuning.**
+  - `extract_config_mace_model` sets `"pair_repulsion": hasattr(model, "pair_repulsion_fn")`
+    (`mace/tools/scripts_utils.py:315`).
+  - For `FoundationMACE`, `configure_model` returns
+    `modules.ScaleShiftMACE(**model_config_foundation)`
+    (`mace/tools/model_script_utils.py:328–329`).
+  - So a fine-tuned model has the ZBL term exactly when its foundation has one;
+    `--pair_repulsion` is not used on that path.
+- **E0s.**
+  - `average`: `get_atomic_energies` → `data.compute_average_E0s`
+    (`mace/tools/scripts_utils.py:583`; `mace/data/utils.py:361`). It is a least-squares fit
+    (`np.linalg.lstsq(A, B, rcond=None)`) of total energies on atom counts.
+  - `estimated` (`mace/cli/run_train.py:474`): `data.estimate_e0s_from_foundation`
+    (`mace/data/utils.py:391`). It runs the foundation on the training configurations and
+    solves `A @ corrections = b`, with b the reference minus the foundation prediction, by
+    `np.linalg.lstsq` (min-norm).
+  - **This dataset** has composition rank 3 (C = N, H = 2·O, 7·C = 18·Fe + 6·Na;
+    `docs/mace-training.md`), so both fits are rank-deficient:
+    - `average` leaves three directions of the six E0s set only by the min-norm choice;
+    - `estimated` leaves them at the foundation's E0s (zero correction there);
+    - explicit isolated-atom E0s at our level fix all six.
+- **Multihead E0s.** `pt_head` gets the foundation's E0s (`mace/cli/run_train.py`, the
+  "Atomic energies for multiheads finetuning" block). Our head uses its own `E0s` setting.
+  The heads are sorted with `pt_head` first.
+- **LAMMPS export.** `mace_create_lammps_model` takes `--head`. Without it, it asks
+  interactively and defaults to the last head (`mace/cli/create_lammps_model.py`,
+  `select_head`). In a job, pass our head explicitly.
+- **Foundation file.** `data/foundation/mace_mp_small.model`, sha256
+  `2ddb079cee0e131eaaf6912ba581b394551ead283e95c99cfe78c605d10b5736`.
+  - Loaded on CPU: `ScaleShiftMACE`; hidden irreps `128x0e`, max_ell 3, correlation 3, 2
+    interactions, r_max 6.0, Bessel radial basis, float64, one head `default`; no
+    `pair_repulsion_fn`.
+  - Foundation E0s (eV): H −3.6672, C −8.4056, N −7.3601, O −7.2846, Na −2.7594,
+    Fe −7.0490.
+  - Release: unknown. It was not compared with the mace-foundations release page. The
+    missing pair-repulsion term fits a first-generation file, but this is not proven.
+- **Internet on SDumont:** TODO(owner). The owner brings the files through the laptop.
+- **Replay data in the code.** With a foundation given as a path and no `--pt_train_file`,
+  `run_train.py:191–199` logs a warning and sets `multiheads_finetuning = False`, so the
+  replay file is mandatory. `--pt_train_file mp` downloads
+  `https://github.com/ACEsuit/mace-foundations/releases/download/mace_mp_0b/mp_traj_combined.xyz`
+  into `$XDG_CACHE_HOME/mace` (`multihead_tools.py:151`, `tools/utils.py:170`). A local
+  path is read directly (`run_train.py` `check_path_ase_read` branch).
+- **FPS needs `fpsample`, which is not installed in `mace_env`** (`ModuleNotFoundError`).
+  So `--subselect_pt random` (the default), unless the owner approves an install.
+- **Release pages** (read 2026-11-29; no sha256 digest is shown for any asset):
+  - `mace-mp-0b3-medium.model`, 75.8 MB, MIT. README: the second-generation release uses
+    "core repulsion", and "we recommend using the second generation models for
+    fine-tuning". Needs MACE >= v0.3.9.
+  - `mace-mpa-0-medium.model`, 75.8 MB, MIT. The README does not say whether it has core
+    repulsion, and does not name it for fine-tuning. Needs MACE >= v0.3.10.
+  - `mp_traj_combined.xyz`, 567 MB (release `mace_mp_0b`).
+  - MACE-MP-0 small assets `2023-12-10-mace-128-L0_energy_epoch-249.model` and
+    `2023-12-10-mace-128-L0_epoch-199.model` are both 31.1 MB. Ours is 32,581,838 bytes
+    (31.07 MiB) with hidden irreps `128x0e`: consistent with a MACE-MP-0 small (first
+    generation) file, but the exact asset is unknown.
+- **Tooling.** `scripts/prep_mace_train.py` checks and absolutises only `foundation_model`,
+  `train_file`, `valid_file` and `test_file` (`PATH_KEYS`). A replay file
+  (`pt_train_file`) or an E0s file would need that list extended, with a test, before a v3
+  run. TODO(agent).
+
+## Design (proposal; the owner decides C1–C5)
+**Kept from v2:**
+- data and split: `data/consolidado` train/valid, `REF_energy` / `REF_forces`;
+- loss `weighted` (energy 1.0, forces 100.0, stress 0.0);
+- lr 2e-4, batch 2, amsgrad, EMA 0.99, float64, seed 1;
+- r_max 6.0, from the foundation;
+- model selection: the lowest validation loss of our head.
+
+| # | Decision | Proposal | Why |
+|---|---|---|---|
+| C1 | Fine-tuning mode | multihead replay: `--multiheads_finetuning True`, `--pt_train_file`, `--num_samples_pt`, `--subselect_pt`, `--filter_type_pt`, `--weight_pt_head` | The docs (via Tompa et al.) report the least MD-stability failure with replay, and replay suppresses holes. Cost: 3–15× naive (docs). Needs the replay data: `mp` (internet), files brought by the owner, or pseudo-label replay. TODO(owner) |
+| C2 | Foundation | `mace-mp-0b3-medium.model` (second generation, MIT, core repulsion per the README); accepted only if the file has `pair_repulsion_fn` | v3 inherits the term (`scripts_utils.py:315`), and the docs recommend the second generation for fine-tuning. Caveat (Warford et al. 2026): MP's selective +U; no foundation matches our +U convention anyway. To verify in the file: elements, architecture, licence |
+| C3 | E0s | explicit isolated-atom energies at qz (6 CP2K single atoms on neumann; Fe with or without U and the spin states are protocol questions), else `estimated` | The docs' first choice, and it removes the rank-3 ambiguity. `estimated` is cheap and keeps the null space at the foundation E0s |
+| C4 | LR schedule | `scheduler_patience` below `patience`, e.g. 10 against 40 (values for the owner) | v1/v2 never decayed the LR (status, Later) |
+| C5 | Model size | decide after the smoke MD speed | 4×4 slab, v2-size model: ~0.39 steps/s estimated from 2.58 katom-step/s, so 100 ps ≈ 71 h per replica. This is an estimate; the slab `--check` measures it. A medium model is slower |
+
+- **Fair comparison.** v3 changes several factors at once. It is a new model judged by its
+  own rule, not an ablation. The cheapest control is naive fine-tuning with the same new
+  foundation and E0s (one more training), if the owner wants to know which change matters.
+- **Hole data**, decision (a): not now (owner: "vamos discutir mais"). Proposed staging: add
+  it only if v3 fails ID-6.
+
+## Smoke runs (toy jobs; ask before each)
+- One per candidate configuration, 2 epochs.
+  - `sequana_gpu_dev` (20 min) only if 2 epochs fit. v2 took 223 s per epoch (naive, small),
+    and replay with 10000 pretraining samples may not fit. Otherwise `sequana_gpu` with a
+    short `--time`, asked first.
+- Each must show:
+  1. it starts, and the heads and E0s appear in the log;
+  2. the initial error per atom (an E0 mismatch shows above ~0.4 eV/atom);
+  3. the time per epoch, from which the full cost follows;
+  4. whether the saved model has `pair_repulsion_fn`;
+  5. `mace_create_lammps_model --head <ours>`, then `prep_mlmd.py --check` on the ID-3 start
+     frames (LAMMPS = MACE eval);
+  6. MD timesteps/s on interface-1 and on the 4×4 thick slab.
+
+## Reading rules (proposed; fixed before any v3 training)
+- **ID-6, stability.**
+  - The ID-3 MLMD protocol with the v3 LAMMPS file: the same three systems, 5 replicas,
+    seeds 1001–1005, the same lengths and thermostat (`configs/mlmd/pb_mace_v2_rdf.json`
+    with only the model changed).
+  - **yes:** 0 of 15 replicas lose atoms or give non-finite values;
+  - **no:** 2 or more;
+  - **inconclusive:** exactly 1.
+  - Reported only: per element pair, the fraction of frames below the training NN range,
+    and the minimum distances at the Fe56 site.
+- **Accuracy guards** (validation split only; the test split is never used):
+  - **G1:** force RMSE on `valid.xyz` ≤ 1.1 × v2's. v2's value is in
+    `runs/pb_mace_v2-valid/errors/errors.tsv`, which is not registered: register it first
+    (ask which files).
+  - **G2:** the Na model check (ID-4 method, `data/na-model-check/`) with v3 gives
+    r_Na ≤ 0.5.
+- **Use in the slab:** only if ID-6 is yes and G1 and G2 pass. Then ID-5 production with v3.
+
+## Cost
+- To be filled from the smoke runs: time per epoch × epochs, and the MD speeds.
+
+## How to run
+- After the decisions, the ADR and the claim:
+  1. a v3 config in `configs/mace/`;
+  2. `prep_mace_train.py` (extended for the replay and E0s files);
+  3. the smoke runs (ask);
+  4. the training (ask);
+  5. LAMMPS export with `--head`;
+  6. ID-6, G1 and G2.
+
+## Results
+- None.
