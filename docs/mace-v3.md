@@ -171,6 +171,45 @@ the PB(100) slab (ADR-0015, ID-5).
 - **Hole data**, decision (a): not now (owner: "vamos discutir mais"). Proposed staging: add
   it only if v3 fails ID-6.
 
+### C3 on neumann: isolated-atom E0s (settings fixed 2026-11-29, before the runs)
+Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
+- **Owner**, 2026-11-29: "me ajude com tudo que o agente do sd sugere". This accepts the
+  brief's recommendations:
+  - no U on the lone Fe;
+  - Fe with U computed and reported only;
+  - boxes 15 and 18 Å;
+  - the multiplicities and checks below.
+- **Template.** The qz label input of `interface-1np-new/longa/rotulos/b02/relabel.inp`
+  (sha256 `ca6ad845…1203`, the base input of the q1 check), computed as the labels:
+  REFTRAJ over a one-frame pool, CP2K 2024.1, same DFT, XC, D3(BJ), SCF, OT and grid.
+  - It changes only in: `WFN_RESTART_FILE_NAME` removed; `SCF_GUESS ATOMIC`;
+    `MULTIPLICITY`; `PRINT_GOP T` (printing only); `ABC`; one atom at the box centre; the
+    atom's KIND only, verbatim (lone Fe = the labels' `Fe2` kind, without U; Fe with U =
+    `Fe3`); `STEPS`, `LAST_SNAPSHOT` and `TRAJ_FILE_NAME`.
+  - `scripts/prep_isolated_e0s.py` checks every input against the template, and CP2K
+    2024.1 `--check` parses them.
+  - The template keeps `IGNORE_CONVERGENCE_FAILURE T`, so convergence is checked in the
+    output.
+- **Points.** Boxes 15 and 18 Å, each with:
+  - H m2; C m3, m1; N m4, m2; O m3, m1; Na m2; Fe m5, m3; Fe+U m5.
+  - That makes 22 single points (`configs/v3_e0s/isolated_atoms.json`).
+- **Na shift.** Then one Na at 15 Å moved along x by half a grid spacing, h = box / the
+  points of grid 1 in the centred run's output.
+- **Layout.** 96 MPI × 1 on n12, as the legacy interface labels and the q1 check.
+- **Checks** (`src/isolated_e0s.py`; inputs to training, not a claim):
+  - a point is usable if its SCF converged and its Mulliken total spin is within 0.01 of
+    MULTIPLICITY − 1;
+  - per element, the state is the lowest usable multiplicity at 18 Å;
+  - the element passes if the same multiplicity at 15 Å is usable, within 1 meV, and also
+    the lowest there;
+  - **E0 = its energy at 18 Å** × 27.211386245988 eV/Ha. The brief left open which box to
+    use; this is the agent's choice, the larger one;
+  - a failing element is not passed on, and the owner decides the fallback (`estimated`).
+- **Reported:** every point; Fe with U; the Na shift ΔE; the Fe Mulliken block with
+  orbital populations.
+- **Back to SDumont:** `data/v3-e0s/` (`E0s.json`, `info.json`, `SHA256SUMS`), through the
+  owner's laptop.
+
 ## Smoke runs (toy jobs; ask before each)
 - One per candidate configuration, 2 epochs.
   - `sequana_gpu_dev` (20 min) only if 2 epochs fit. v2 took 223 s per epoch (naive, small),

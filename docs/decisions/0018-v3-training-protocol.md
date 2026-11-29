@@ -47,6 +47,11 @@ training (`docs/mace-v3.md`). The protocol is not an ablation.
   with our `REF_*` keys).
 - The status stays Proposed until C3 is settled: explicit E0s need the qz isolated-atom
   settings (U on Fe, spin states); the fallback is `estimated`.
+- C3 settings, 2026-11-29 on neumann. Owner: "me ajude com tudo que o agente do sd
+  sugere", accepting the E0 brief's recommendations: no U on the lone Fe, Fe with U
+  reported only, boxes 15 and 18 Å, the multiplicities and checks of the brief.
+  `docs/mace-v3.md`, "C3 on neumann", has the runs and the checks. The status stays
+  Proposed until the E0s pass, or the owner falls back to `estimated`.
 - The agent's justification for each item is in `docs/mace-v3.md`, Design.
 - Open facts: internet on SDumont (the files came through the owner's laptop); the exact
   release of the current v1/v2 foundation file (MACE-MP-0 small, first generation, by size
