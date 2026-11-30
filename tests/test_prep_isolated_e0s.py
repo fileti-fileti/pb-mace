@@ -184,6 +184,21 @@ class PrepareTest(unittest.TestCase):
             p.prepare(self.t.repo, "configs/b.json", "B2", machine="neumann", mcfg=self.mcfg,
                       restart_from=str(src))
 
+    def test_na_shift_grid_from_a_probe(self):
+        out, info = self.prep("e0")
+        (out / "Na-m2-L15" / "relabel.out").write_text("no grid at PRINT_LEVEL LOW\n")
+        with self.assertRaisesRegex(pm.PrepError, "no grid points"):
+            self.prep("e0-s1", shift=str(out / "Na-m2-L15"))
+        probe = self.t.ext / "probe.out"
+        probe.write_text(
+            " PW_GRID| Information for grid number                                     1\n"
+            " PW_GRID|   Bounds   1           -120       119                Points:   240\n")
+        out2, info2 = p.prepare(self.t.repo, "configs/e0.json", "e0-s2",
+                                na_shift_from=str(out / "Na-m2-L15"), grid_from=str(probe),
+                                machine="neumann", mcfg=self.mcfg)
+        self.assertEqual(info2["points"][0]["grid_points"], 240)
+        self.assertTrue((out2 / "grid_probe.out").is_file())
+
     def test_template_checksum(self):
         cfg = json.loads((self.t.repo / "configs" / "e0.json").read_text())
         cfg["template_sha256"] = "0" * 64

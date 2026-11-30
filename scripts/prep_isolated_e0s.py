@@ -20,7 +20,9 @@ scf_line_replacements, those exact SCF lines (the labels' OT settings stall on o
 atoms: journal 2026-11-29). CHARGE 0 is checked.
 Every input is checked against the template: the lines that differ must be exactly these.
 --na-shift-from: one more point, the Na of that point dir moved along x by half a grid
-spacing, h = box / points of grid 1 read from its relabel.out (written in a new run dir).
+spacing, h = box / points of grid 1 read from its relabel.out, or from --grid-from (a CP2K
+output that prints PW_GRID, e.g. a RUN_TYPE NONE probe at PRINT_LEVEL MEDIUM: the labels'
+PRINT_LEVEL LOW does not print it; the file is copied into the run dir as grid_probe.out).
 --restart-from RUN: each point starts from the converged wavefunction of the same atom and
 multiplicity in RUN (its <PROJECT>-RESTART.wfn, copied as seed.wfn; the Gaussian basis is
 atom-centred, so it does not depend on the box): WFN_RESTART_FILE_NAME seed.wfn and the
@@ -182,7 +184,7 @@ def restart_sources(src_run, pts):
 
 
 def prepare(repo, cfg_path, name, na_shift_from=None, machine=None, mcfg=None, now=None,
-            restart_from=None):
+            restart_from=None, grid_from=None):
     repo = Path(repo).resolve()
     cfg_path = Path(cfg_path)
     cfg_path = (cfg_path if cfg_path.is_absolute() else repo / cfg_path).resolve()
@@ -215,11 +217,13 @@ def prepare(repo, cfg_path, name, na_shift_from=None, machine=None, mcfg=None, n
         if not p0 or p0[0]["element"] != "Na":
             raise PrepError("{}: not a Na point of its run_info.json".format(src))
         p0 = dict(p0[0])
-        grid_n = nt.parse_out((src / "relabel.out").read_text())["grid_n"]
+        gsrc = Path(grid_from) if grid_from else src / "relabel.out"
+        grid_n = nt.parse_out(gsrc.read_text())["grid_n"]
         if not grid_n:
-            raise PrepError("{}: no grid points in relabel.out".format(src))
+            raise PrepError("{}: no grid points (PW_GRID) in it".format(gsrc))
         p0["shift_x_A"] = p0["box_A"] / grid_n / 2.0
         p0["grid_points"] = grid_n
+        p0["grid_from"] = str(gsrc)
         p0["shift_of"] = str(src)
         p0["dir"] = p0["dir"] + "-xshift"
         pts = [p0]
@@ -232,6 +236,8 @@ def prepare(repo, cfg_path, name, na_shift_from=None, machine=None, mcfg=None, n
 
     files = {}
     out.mkdir(parents=True)
+    if na_shift_from and grid_from:
+        (out / "grid_probe.out").write_bytes(Path(grid_from).read_bytes())
     for f in DATA_FILES:
         s = (tpl_path.parent / f).resolve()
         (out / f).write_bytes(s.read_bytes())
@@ -279,9 +285,11 @@ def main(argv=None):
     ap.add_argument("--name", required=True)
     ap.add_argument("--na-shift-from")
     ap.add_argument("--restart-from")
+    ap.add_argument("--grid-from")
     a = ap.parse_args(argv)
     try:
-        out, info = prepare(a.repo, a.config, a.name, a.na_shift_from, restart_from=a.restart_from)
+        out, info = prepare(a.repo, a.config, a.name, a.na_shift_from, restart_from=a.restart_from,
+                            grid_from=a.grid_from)
     except (PrepError, OSError, KeyError, ValueError) as e:
         print("error: {}".format(e), file=sys.stderr)
         return 1
