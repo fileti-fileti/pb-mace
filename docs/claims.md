@@ -105,3 +105,28 @@ result and never changed afterwards; a changed rule makes a new claim.
   20261129); 2 replicas.
 - Evidence: pending
 - Method: `docs/slab-thick.md`. Jobs: pending. Cost: pending
+
+### ID-6. Does MLMD with the v3 model stay stable on the ID-3 systems? (pending)
+- Rule, fixed before any v3 training (2026-11-30, `docs/mace-v3.md`, Reading rules; owner:
+  "Vamos fazer tudo como recomendado", 2026-11-29):
+  - Systems and protocol: the ID-3 MLMD protocol, with only the model changed to the LAMMPS
+    file of our v3 head (`configs/mlmd/pb_mace_v2_rdf.json`): cubo-puro, cubo222 and
+    interface-1, 5 replicas each, seeds 1001–1005, the same lengths, timesteps and thermostat.
+  - Verdict: **yes** if 0 of 15 replicas lose atoms or give non-finite values; **no** if 2
+    or more do; **inconclusive** if exactly 1.
+  - Reported only: per element pair, the fraction of frames below the training NN range;
+    the minimum distances at the Fe56 site.
+- Guards for using v3 in the slab (validation split only; not part of the verdict):
+  - G1: force RMSE on `valid.xyz` ≤ 80.82 meV/Å, i.e. 1.1 × v2's 73.476
+    (`results/pb-mace-v2-valid/`).
+  - G2: the Na model check (ID-4 method) gives r_Na ≤ 0.5.
+- Numbers: pending
+- Reading: pending
+- Limits:
+  - one seed;
+  - the v3 variant (E0s A or B) is chosen by the C3 smoke-run rule of `docs/mace-v3.md`
+    before the full training;
+  - reproduction systems (the AIMD runs behind training frames), not the slab;
+  - stability within the ID-3 lengths only (5.5–13 ps per replica).
+- Evidence: pending
+- Method: `docs/mace-v3.md`, ADR-0018. Jobs: pending. Cost: pending

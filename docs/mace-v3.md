@@ -297,6 +297,24 @@ Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
   - **Reported only:** δ (Fe+U point), the force RMSE and the per-element energy errors
     of both variants.
 
+## Configs and smoke runs (2026-11-30, SDumont)
+- **Configs** (new): `configs/mace/pb_mace_v3a.yaml` (A, `E0s: data/v3-e0s/E0s.json`) and
+  `configs/mace/pb_mace_v3b.yaml` (B, `E0s: "estimated"`). They differ only in `E0s`.
+  - Against v2 they change: the foundation (C2), multihead replay (C1, C1-b; offline
+    `replay_cache_file`), the E0s (C3), `scheduler_patience` 10 (C4) and
+    `max_num_epochs` 400 (the v1 + v2 total).
+  - MACE's own parser reads both (`build_default_arg_parser` and `check_args`, no notes).
+- **`force_mh_ft_lr: True`** keeps the approved lr 2e-4 and EMA 0.99. Without it, multihead
+  mode silently sets lr 1e-4, `ema` True and `ema_decay` 0.99999 (`mace/cli/run_train.py`,
+  the `multiheads_finetuning` block).
+  - With decay 0.99999, the EMA weights that MACE validates would still be ~89% the
+    initial ones after a 2-epoch smoke run (agent's estimate, ~12k steps). The C3 rule's
+    final validation loss would then measure little of the training.
+- **Smoke runs**, with `prep_mace_train.py` from those configs and `--epochs 2`:
+  - names `pb_mace_v3a-smoke` and `pb_mace_v3b-smoke`;
+  - `--exclude sdumont8042`;
+  - partition and time from the cost estimate below (ask first).
+
 ## Smoke runs (toy jobs; ask before each)
 - One per candidate configuration, 2 epochs.
   - `sequana_gpu_dev` (20 min) only if 2 epochs fit. v2 took 223 s per epoch (naive, small),
@@ -322,9 +340,12 @@ Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
   - Reported only: per element pair, the fraction of frames below the training NN range,
     and the minimum distances at the Fe56 site.
 - **Accuracy guards** (validation split only; the test split is never used):
-  - **G1:** force RMSE on `valid.xyz` ≤ 1.1 × v2's. v2's value is in
-    `runs/pb_mace_v2-valid/errors/errors.tsv`, which is not registered: register it first
-    (ask which files).
+  - **G1:** force RMSE on `valid.xyz` (all atoms) ≤ 1.1 × v2's.
+    - v2's value is 73.476 meV/Å over 320 frames and 66,729 atoms
+      (`results/pb-mace-v2-valid/errors/errors.tsv`, row `all`, registered 2026-11-30), so
+      the threshold is 80.82 meV/Å.
+    - v3 is evaluated the same way: `mace_eval_configs` on `valid.xyz`, then
+      `src/mace_errors.py`, with `--head` set to our head.
   - **G2:** the Na model check (ID-4 method, `data/na-model-check/`) with v3 gives
     r_Na ≤ 0.5.
 - **Use in the slab:** only if ID-6 is yes and G1 and G2 pass. Then ID-5 production with v3.

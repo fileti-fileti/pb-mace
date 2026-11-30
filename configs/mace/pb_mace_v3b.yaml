@@ -1,0 +1,50 @@
+# pb_mace_v3b: v3 protocol (ADR-0018, docs/mace-v3.md), C3 variant (B) E0s "estimated" (least-squares correction of the foundation E0s).
+# The two variants differ only in E0s; C3 is chosen by the smoke-run rule fixed in docs/mace-v3.md.
+# Kept from v2 (configs/mace/pb_mace_v2.yaml): data, split, keys, loss and weights, lr, batch,
+# EMA, amsgrad, dtype, seed, r_max. Changed: foundation (C2), multihead replay (C1, C1-b),
+# E0s (C3), scheduler_patience (C4). force_mh_ft_lr True keeps lr 2e-4 and EMA 0.99: without it,
+# multihead mode sets lr 1e-4 and ema_decay 0.99999 (mace/cli/run_train.py, 0.3.15-46-g667eee4).
+# replay_cache_file is read by scripts/prep_mace_train.py (offline cache), not by MACE.
+# Paths under data/ are relative to the repo root; prep_mace_train.py writes absolute paths
+# into runs/<name>/config.yaml. Do not run mace_run_train on this file.
+model: "MACE"
+name: "pb_mace_v3b"
+foundation_model: data/foundation/v3/mace-mp-0b3-medium.model
+train_file: data/consolidado/train.xyz
+valid_file: data/consolidado/valid.xyz
+energy_key: "REF_energy"
+forces_key: "REF_forces"
+E0s: "estimated"
+multiheads_finetuning: True
+pt_train_file: "mp"
+replay_cache_file: data/replay/mp_traj_combined.xyz
+num_samples_pt: 10000
+filter_type_pt: "combinations"
+subselect_pt: "random"
+atomic_numbers: "[1, 6, 7, 8, 11, 26]"
+weight_pt_head: 1.0
+force_mh_ft_lr: True
+loss: "weighted"
+energy_weight: 1.0
+forces_weight: 100.0
+stress_weight: 0.0
+lr: 0.0002
+batch_size: 2
+valid_batch_size: 2
+max_num_epochs: 400
+patience: 40
+scheduler_patience: 10
+seed: 1
+r_max: 6.0
+ema: true
+ema_decay: 0.99
+amsgrad: true
+default_dtype: float64
+device: cuda
+enable_cueq: False
+model_dir: MACE_models
+log_dir: MACE_models
+results_dir: MACE_models
+checkpoints_dir: MACE_models
+save_all_checkpoints: False
+restart_latest: true
