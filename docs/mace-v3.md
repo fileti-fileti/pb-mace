@@ -236,6 +236,33 @@ Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
     - C m3, O m3 and Fe m5 at 15 Å must be usable and at most 0.1 meV above the lowest
       energy of the tests (the method is variational);
     - a failure fails the element.
+- **Results, 2026-11-29 on neumann.** Jobs:
+  - 4433, stage A, 1:43:39;
+  - 4434, stage B, 14:12;
+  - 4435, Na shift, 1:39.
+
+  All 23 points converged with the expected total spin.
+  - **E0s**, 18 Å box, eV (`data/v3-e0s/E0s.json`, `src/isolated_e0s.py` with
+    `--references`):
+
+    | Element | E0 (eV) |
+    |---|---|
+    | H | −12.626140908284086 |
+    | C | −146.37444651591252 |
+    | N | −265.9252376891125 |
+    | O | −431.6016419980006 |
+    | Na | −1283.64475450639 |
+    | Fe | −3357.354511907243 |
+
+  - **Checks passed.**
+    - The lowest multiplicity is C m3, N m4, O m3, Fe m5 (Fe m3 is +1.04 eV).
+    - Box dependence, 15 vs 18 Å: at most 0.075 meV (Na; Fe 0.061 meV).
+    - References: C +0.023, O +0.0001, Fe +0.069 meV.
+  - **Reported only.**
+    - δU = E(Fe with U) − E(Fe), 18 Å: −99.3 meV.
+    - Na moved by half a grid spacing (0.03125 Å; grid 240³ at 15 Å): +18.7 meV.
+    - Fe Mulliken, m5 at 18 Å: d 6.46, s 3.54. The first s function (the 3s semicore) holds
+      ~2.0, so 4s is ~1.5: between 3d⁶4s² and 3d⁷4s¹. With U: d 6.00, s 4.00 (3d⁶4s²).
 - **U on the lone Fe, agent's analysis (2026-11-29):**
   - E0s add a constant per atom, so they change no force.
   - Every composition used here, the thick slab included, obeys C = N, H = 2·O and
