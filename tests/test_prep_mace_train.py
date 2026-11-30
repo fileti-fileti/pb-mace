@@ -10,7 +10,10 @@ from helpers import TempRepo, run
 CFG = ("# test config\nmodel: \"MACE\"\nname: \"m1\"\nfoundation_model: data/f/f.model\n"
        "train_file: data/ds/train.xyz\nvalid_file: data/ds/valid.xyz\nmax_num_epochs: 200\n"
        "model_dir: MACE_models\nrestart_latest: true\n")
-FILES = {"ds/train.xyz": "t", "ds/valid.xyz": "v", "ds/test.xyz": "x", "f/f.model": "m"}
+FILES = {"ds/train.xyz": "t", "ds/valid.xyz": "v", "ds/test.xyz": "x", "f/f.model": "m",
+         "e0/E0s.json": '{"1": -1.0}', "rp/mp_traj_combined.xyz": "r"}
+V3 = ('E0s: "data/e0/E0s.json"\npt_train_file: "mp"\n'
+      'replay_cache_file: data/rp/mp_traj_combined.xyz\n')
 
 
 def sha(text):
@@ -56,6 +59,12 @@ class PrepareTest(unittest.TestCase):
             CFG.replace("restart_latest: true\n", ""))
         cont = CFG.replace('"m1"', '"m2"') + "seed: 1\ncheckpoints_dir: MACE_models\n"
         (r / "configs" / "mace" / "cont.yaml").write_text(cont)
+        mc = r / "configs" / "mace"
+        (mc / "v3.yaml").write_text(CFG + V3)
+        (mc / "v3_est.yaml").write_text(CFG + 'E0s: "estimated"\n' + V3.split("\n", 1)[1])
+        (mc / "v3_norc.yaml").write_text(CFG + 'pt_train_file: "mp"\n')
+        (mc / "v3_nopt.yaml").write_text(CFG + "replay_cache_file: data/rp/mp_traj_combined.xyz\n")
+        (mc / "v3_ptpath.yaml").write_text(CFG + "pt_train_file: data/rp/mp_traj_combined.xyz\n")
         (r / "configs" / "mace" / "cont_norestart.yaml").write_text(
             cont.replace("restart_latest: true\n", ""))
         (r / "configs" / "mace" / "cont_nodir.yaml").write_text(
@@ -63,7 +72,7 @@ class PrepareTest(unittest.TestCase):
         run(["git", "add", "-A"], r)
         run(["git", "commit", "-qm", "init"], r)
         self.store = self.t.ext / "store"
-        for d in ("data/ds", "data/f", "runs"):
+        for d in ("data/ds", "data/f", "data/e0", "data/rp", "runs"):
             (self.store / d).mkdir(parents=True)
         (r / "data").symlink_to(self.store / "data")      # like the store links (gitignored)
         (r / "runs").symlink_to(self.store / "runs")
@@ -72,6 +81,9 @@ class PrepareTest(unittest.TestCase):
         (self.store / "data" / "ds.sha256").write_text("".join(
             "{}  {}\n".format(sha(FILES["ds/" + n]), n) for n in ("train.xyz", "valid.xyz", "test.xyz")))
         (self.store / "data" / "f" / "SHA256SUMS").write_text("{}  f.model\n".format(sha("m")))
+        for d, n in (("e0", "E0s.json"), ("rp", "mp_traj_combined.xyz")):
+            (self.store / "data" / d / "SHA256SUMS").write_text(
+                "{}  {}\n".format(sha(FILES[d + "/" + n]), n))
         conda = self.t.ext / "conda.sh"
         conda.write_text("")
         self.mcfg = {"partitions": ["gpu", "gpu_dev"],
@@ -114,6 +126,8 @@ class PrepareTest(unittest.TestCase):
         self.assertIn("JOBSEC=86400", job)
         self.assertIn("MARGIN=900", job)
         self.assertIn("max_num_epochs: 200\n", (rd / "config.yaml").read_text())
+        self.assertNotIn("XDG_CACHE_HOME", job)
+        self.assertIsNone(json.loads((rd / "run_info.json").read_text())["replay"])
 
     def test_bad_options_refused(self):
         self.refused(partition="cpu")
@@ -175,6 +189,45 @@ class PrepareTest(unittest.TestCase):
                      init_checkpoint=self.ckpt())
         self.refused(config="configs/mace/cont_nodir.yaml", init_checkpoint=self.ckpt())
         self.assertFalse((self.store / "runs" / "m2").exists())   # nothing written
+
+    # v3: E0s from a checked JSON file; offline multihead replay through a run-local cache.
+    def test_e0s_json_and_replay_cache(self):
+        rd = self.prep(config="configs/mace/v3.yaml", name="v3a")
+        cfg = (rd / "config.yaml").read_text()
+        e0 = (self.store / "data/e0/E0s.json").resolve()
+        rp = (self.store / "data/rp/mp_traj_combined.xyz").resolve()
+        self.assertIn('E0s: "{}"\n'.format(e0), cfg)
+        self.assertIn('pt_train_file: "mp"\n', cfg)
+        self.assertNotIn("replay_cache_file", cfg)            # not a MACE option
+        link = rd / "cache" / "mace" / "mp_traj_combinedxyz"   # the name MACE looks for
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(link.resolve(), rp)
+        self.assertEqual(link.read_text(), "r")
+        job = (rd / "job.sbatch").read_text()
+        self.assertIn('export XDG_CACHE_HOME="$RUN/cache"\n', job)
+        self.assertLess(job.index("XDG_CACHE_HOME"), job.index("mace_run_train --config"))
+        info = json.loads((rd / "run_info.json").read_text())
+        self.assertEqual(info["data"]["E0s"]["sha256"], sha('{"1": -1.0}'))
+        self.assertEqual(info["replay"], {
+            "path": str(rp), "sha256": sha("r"), "list": str(self.store / "data/rp/SHA256SUMS"),
+            "pt_train_file": "mp", "cache": "cache/mace/mp_traj_combinedxyz"})
+
+    def test_estimated_e0s_left_as_is(self):
+        rd = self.prep(config="configs/mace/v3_est.yaml", name="v3b")
+        self.assertIn('E0s: "estimated"\n', (rd / "config.yaml").read_text())
+        self.assertNotIn("E0s", json.loads((rd / "run_info.json").read_text())["data"])
+
+    def test_v3_refusals(self):
+        self.refused(config="configs/mace/v3_norc.yaml", name="x1")    # mp without the file
+        self.refused(config="configs/mace/v3_nopt.yaml", name="x2")    # file without mp
+        self.refused(config="configs/mace/v3_ptpath.yaml", name="x3")  # replay as a path
+        (self.store / "data/rp/mp_traj_combined.xyz").write_text("changed")
+        self.refused(config="configs/mace/v3.yaml", name="x4")
+        (self.store / "data/rp/mp_traj_combined.xyz").write_text("r")
+        (self.store / "data/e0/E0s.json").write_text("{}")
+        self.refused(config="configs/mace/v3.yaml", name="x5")
+        for n in ("x1", "x2", "x3", "x4", "x5"):
+            self.assertFalse((self.store / "runs" / n).exists())
 
 
 if __name__ == "__main__":
