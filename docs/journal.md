@@ -14,6 +14,93 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 ```
 
 <!-- NEW ENTRIES BELOW -->
+## 2026-11-30 — sdumont — v3 E0s received; prep and configs; smoke A cut on dev (A inadmissible); smokes queued
+- Goal: bring in the v3 E0s, finish the v3 setup (G1 reference, prep script, configs, claim
+  ID-6) and run the C3 smoke runs.
+- Done:
+  - `/start-session`: clean, 8 behind; `git pull --ff-only` to `aaad003` (neumann E0 work,
+    `187a649..aaad003`; no neumann journal entry or status update for it).
+  - `v3-e0s-bundle.tar` (owner, scp 05:39), sha256 `09e40d58…b81e`. Copied to `data/` and
+    `v3-e0s/` extracted with `--keep-old-files`; `sha256sum -c` OK; the brief read from the
+    tar.
+  - G1 reference (owner: "segue com o pass1, tal como sugerido"): registered
+    `results/pb-mace-v2-valid/` (`errors/*`, `run_info.json`; `--check` OK); `docs/mace-v3.md`
+    points G1 to it.
+  - `1cb32a6` `scripts/prep_mace_train.py`:
+    - an `E0s` JSON value is a checked data file;
+    - offline replay: `replay_cache_file` is linked as `<run>/cache/mace/mp_traj_combinedxyz`,
+      and the job exports `XDG_CACHE_HOME`;
+    - it refuses any other `pt_train_file` and a missing pair.
+    - Tests: the new ones fail on the old script (3) and pass on the new. Suite 201 OK
+      (`mace_env`), and 201 OK with 18 skipped under `/usr/bin/python3` 3.6.8.
+    - Built in a scratchpad sandbox and the diff shown first (owner: "aplicar e roda tudo").
+  - `eb72b78`:
+    - `configs/mace/pb_mace_v3a.yaml` (A, E0s JSON) and `pb_mace_v3b.yaml` (B, `estimated`);
+    - claim ID-6 (pending) in `docs/claims.md`;
+    - `docs/mace-v3.md`, configs and smoke runs.
+    - MACE's `build_default_arg_parser` and `check_args` read both configs with no notes.
+  - Smoke A on dev (owner: "submete"): job 11763956, `runs/pb_mace_v3a-smoke`
+    (`sequana_gpu_dev`, 20 min, `--max-chain 0`, `--epochs 2`). It was cut by `timeout` after
+    15:01 (`rc=124`, FAIL marker).
+  - Smokes on `sequana_gpu` (owner: "sim, submeta. nao, prefiro que repita A"), at `eb72b78`,
+    01:30:00, `--max-chain 0`, `--epochs 2`: 11763961 `runs/pb_mace_v3b-smoke` and 11763962
+    `runs/pb_mace_v3a-smoke2`. PENDING (Priority) at the session end.
+  - Ledger: +1 row (11763956 FAILED, 901 s). Glossary: force_mh_ft_lr.
+- Results:
+  - E0s (eV, `data/v3-e0s/E0s.json`): H −12.6261, C −146.3744, N −265.9252, O −431.6016,
+    Na −1283.6448, Fe −3357.3545.
+    - Sanity check on `train.xyz`, (E − Σ E0)/N per config_type, medians: water −4.08,
+      interfaces −4.93, vacancy −5.14, cubo222 −5.72, cubo-puro −6.00 eV/atom (spread
+      ~0.01 within a type).
+    - Water at −4.08 eV/atom means ~12.2 eV per molecule. Agent's hypothesis, not a test:
+      the SR bases describe the lone atoms worse, which inflates E_int.
+  - G1 threshold: 80.82 meV/Å = 1.1 × 73.476 (v2, all 320 valid frames).
+  - Smoke A, 11763956 (sdumont8046):
+    - heads `Default` and `pt_head`; our E0s from the JSON; pt_head E0s from the foundation;
+    - replay of 1066 filtered + 8934 random configurations, split 9000 / 1000;
+    - lr 0.0002 and EMA 0.99 applied (the log's "setting learning rate to 0.0001" line is
+      printed unconditionally);
+    - 11554 updates for 2 epochs;
+    - start-up 5.5 min (replay read and filter ~1.2 min), initial evaluations ~1.5 min;
+    - 2346 steps at 0.197 s mean, so ~20.5 min per epoch (estimate);
+    - GPU memory 23.7 GB; `sacct` MaxRSS 9.26 GB; TotalCPU 23:34 in 15:01.
+  - **C3 metric 1, variant A** (initial evaluation on `valid.xyz`, head `Default`):
+    RMSE_E_per_atom 430.06 meV, RMSE_F 357.69 meV/Å (pt_head: 90.85 meV, 96.09 meV/Å).
+    - By the fixed rule (admissible below 0.4 eV/atom), **A is not admissible**.
+    - The C3 verdict waits for B.
+  - Queue (`sinfo`, `sprio`):
+    - `sequana_gpu` has 83 nodes: 49 alloc, 19 mix, 15 drain or down; 133 jobs pending;
+    - 17 mix nodes have all 4 GPUs busy; `sdumont8071` and `sdumont8094` each have 2 free
+      GPUs but only 4 free CPUs;
+    - our priority is 14785.
+  - Full v3 cost, agent's estimate: ~20.5 min per epoch, ~5.5× v2's 223 s, so up to ~137 h
+    for 400 epochs before early stopping.
+- Decisions (owner):
+  - "ok, vamos testar assim, senao retornamos ao seu plano original": the ID-6 and doc
+    diffs, `force_mh_ft_lr: True`, `max_num_epochs: 400`, and the dev attempt first.
+  - "submete" (dev). "sim, submeta. nao, prefiro que repita A" (B and A again on
+    `sequana_gpu`).
+  - "nao, deixa como está. esperando na fila até que entrem": no cancel, and no
+    `scontrol update` to 4 CPUs (which would fit the 2 free GPUs).
+- Problems:
+  - Found in the MACE source before any run:
+    - a replay given as a file path is read with our `REF_*` keys (avoided by the cache
+      route);
+    - multihead without `force_mh_ft_lr` silently sets lr 1e-4 and EMA 0.99999.
+  - One epoch (~20.5 min) is longer than the 15 min usable in a dev job. Chaining dev jobs
+    cannot work: MaxSubmitJobs is 1, and checkpoints are written once per epoch.
+  - The owner's shell aliases `cp` to `cp -i`: a sandbox copy waited on a prompt (task
+    stopped; `command cp -f` used).
+  - Running `tests/test_prep_mace_train.py` alone fails on its import order (it already did
+    before); the full suite is fine.
+- Next:
+  - SDumont, when 11763961/62 end:
+    - the C3 rule (A not admissible; B's initial RMSE and final validation loss);
+    - the reported-only items;
+    - `pair_repulsion_fn` in the saved model;
+    - then the full v3 training plan and its cost (ask), and ID-6.
+  - neumann: a journal entry and status for the E0 work.
+
 ## 2026-11-29 — sdumont — v3 files verified; C2 closed; replay route fixed; E0s brief
 - Goal: receive and check the v3 foundation and replay files; close C2; record the facts
   (step 1); write the isolated-atom E0 brief for neumann.

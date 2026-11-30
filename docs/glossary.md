@@ -22,6 +22,7 @@ One line per term.
 - **Fe motif**: the first shell of an Fe as (nC, nN, nO) within 2.6 Å, e.g. (0, 5, 1) = Fe(III) with 5 N and 1 water O; used to compare a structure's environments with the training set's.
 - **Fine-tuning**: training a model starting from the weights of a foundation model.
 - **First-shell quantities**: r1 (position of the first peak of g(r)), g1 (its height) and n1 (coordination number at the AIMD's first minimum); the RDF reading rule judges r1 and n1 (`src/rdf_compare.py`).
+- **force_mh_ft_lr**: MACE flag; without it, multihead fine-tuning silently sets lr 1e-4, `ema` True and `ema_decay` 0.99999. The v3 configs set it True to keep lr 2e-4 and EMA 0.99 (`docs/mace-v3.md`).
 - **Foundation model**: a MACE model pre-trained on a broad dataset; here MACE-MP-0 small (`data/foundation/`).
 - **GAPW**: Gaussian and augmented plane waves, a CP2K method that treats the density near the nuclei on atom-centred grids. In the literature it suppresses the GPW egg-box error at lower cutoff (`docs/na-model-check.md`). Not tested here; whether it works with this project's DFT+U (Mulliken) is unknown.
 - **Job chain**: a training job cut by its wall time that resubmits itself and continues from the latest checkpoint (`restart_latest`; `scripts/prep_mace_train.py`).
