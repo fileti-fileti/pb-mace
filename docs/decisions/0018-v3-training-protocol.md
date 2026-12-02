@@ -63,6 +63,12 @@ training (`docs/mace-v3.md`). The protocol is not an ablation.
   - A reference check against the SCF tests.
   - The 18 Å points restart from the 15 Å wavefunctions.
   - Details in `docs/mace-v3.md`, C3 on neumann.
+- C3 decided by its fixed rule, 2026-12-02: B, `E0s: "estimated"`. A (explicit E0s) was
+  not admissible: initial 430.06 meV/atom against the 400 limit; B gave 10.55
+  (`results/mace-v3b-smoke/`, `results/mace-v3a-smoke2/`; `docs/mace-v3.md`, Results).
+  The fine-tuned models keep the foundation's `ZBLBasis`.
+- Open before acceptance: C5, the size. MP-0b3 exists only as medium, so C5 is the MD
+  speed check of the v3 LAMMPS export (interface-1 and the 4×4 slab).
 - The agent's justification for each item is in `docs/mace-v3.md`, Design.
 - Open facts: internet on SDumont (the files came through the owner's laptop); the exact
   release of the current v1/v2 foundation file (MACE-MP-0 small, first generation, by size

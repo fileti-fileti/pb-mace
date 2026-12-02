@@ -302,8 +302,25 @@ Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
   `configs/mace/pb_mace_v3b.yaml` (B, `E0s: "estimated"`). They differ only in `E0s`.
   - Against v2 they change: the foundation (C2), multihead replay (C1, C1-b; offline
     `replay_cache_file`), the E0s (C3), `scheduler_patience` 10 (C4) and
-    `max_num_epochs` 400 (the v1 + v2 total).
+    `max_num_epochs` 200 (stage 1, below).
   - MACE's own parser reads both (`build_default_arg_parser` and `check_args`, no notes).
+- **Epochs** (owner, 2026-12-02: "sim, aplica"; fixed before any full v3 training; was 400).
+  - **Stage 1:** `max_num_epochs` 200, with early stopping (`patience` 40).
+  - **Stage 2, a continuation up to 400 epochs in total.** It runs only if both hold:
+    1. stage 1 ended by reaching epoch 199, not by early stopping;
+    2. the best validation loss of epochs 160–199 is at least 1% below the best of epochs
+       120–159.
+    - Otherwise the stage 1 model is v3.
+    - Stage 2 is a continuation run (`prep_mace_train.py --init-checkpoint`, as v2 was of
+      v1) and a new model name; it is asked first.
+  - **Why 1%**, from v1/v2 (`runs/pb_mace_v{1,2}/MACE_models/*_train.txt`; LR never
+    decayed there):
+    - the best validation loss improved 21.1, 20.5, 13.9, 7.1, 4.8, 3.4 and ~1.75% per
+      40-epoch window, from 80–119 → 120–159 up to 320–359 → 360–398;
+    - the epoch-to-epoch relative change over epochs 300–398 has median 0.33% and 90th
+      percentile 0.71%;
+    - so 1% lies just above that noise. A lower threshold would let noise decide, and 1%
+      would not have stopped v2 at any window.
 - **`force_mh_ft_lr: True`** keeps the approved lr 2e-4 and EMA 0.99. Without it, multihead
   mode silently sets lr 1e-4, `ema` True and `ema_decay` 0.99999 (`mace/cli/run_train.py`,
   the `multiheads_finetuning` block).
@@ -363,4 +380,38 @@ Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
   6. ID-6, G1 and G2.
 
 ## Results
-- None.
+### C3 smoke runs (2026-11-30, SDumont; registered 2026-12-02)
+- **Runs.** Both on sdumont8047 (`sequana_gpu`, 1 V100), 2 epochs, commit `eb72b78`:
+  - A: job 11763962, `runs/pb_mace_v3a-smoke2`;
+  - B: job 11763961, `runs/pb_mace_v3b-smoke`.
+  - Registered in `results/mace-v3a-smoke2/` and `results/mace-v3b-smoke/` (MACE log,
+    `_train.txt`, `run_info.json`).
+  - Both completed the 2 epochs and saved the model. Slurm shows FAILED (`rc=124`) because
+    `timeout` cut the post-training metrics, during the inference on the pt_head's 9000
+    replay training configurations.
+  - The first A attempt (11763956, dev, cut at 15 min) had the same initial evaluation as
+    the A repeat.
+- **Rule** (fixed 2026-11-29; our head `Default` on `valid.xyz`, eval entries of
+  `_train.txt`):
+
+  | Variant | Initial RMSE_E per atom | Admissible (< 400 meV) | Validation loss, 2nd epoch |
+  |---|---|---|---|
+  | A, explicit E0s | 430.06 meV | no | 0.02215637 |
+  | B, `estimated` | 10.55 meV | yes | 0.02217114 |
+
+  - **Verdict: B (`E0s: "estimated"`)**, the only admissible variant.
+  - The 5% clause compares admissible variants, so A does not enter it. A's loss is 0.07%
+    lower: had A been admissible, it would have won.
+- **Reported only** (2nd epoch):
+  - `Default`: RMSE_E per atom A 49.39, B 20.89 meV; RMSE_F A 134.57, B 134.23 meV/Å.
+  - `pt_head` (replay validation): RMSE_F 96.09 meV/Å initially, then A 110.26 and
+    B 166.98 meV/Å; RMSE_E per atom A 110.90, B 112.37 meV. B moves further from the
+    foundation on the replay forces.
+  - Not computed: the per-element energy errors (they need an evaluation of the saved
+    models). δ (Fe+U) = −99.3 meV (C3 on neumann).
+- **Saved models:** `ScaleShiftMACE` with heads `pt_head` and `Default`; both have
+  `pair_repulsion_fn` = `ZBLBasis` (loaded on CPU, 2026-12-02).
+- **Timing** (log timestamps): 20–22 min per epoch, validation included. After training,
+  the metrics took ~4.5 min for `train_Default`; `train_pt_head` was still running when
+  the job was cut, at least 11 min in. The full training needs that margin in its wall
+  time.
