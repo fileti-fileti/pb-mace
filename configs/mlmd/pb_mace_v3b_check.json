@@ -1,0 +1,94 @@
+{
+ "description": "Speed and correctness check of the v3 architecture (C5, ADR-0018; docs/mace-v3.md): LAMMPS = MACE eval on the start frames and timesteps/s, --check only, no production. Model: head Default of the C3 smoke-run model B (runs/pb_mace_v3b-smoke, 2 epochs, MP-0b3 medium with ZBL), exported with mace_create_lammps_model --dtype float64 --head Default; the speed depends on the architecture, not on the weights. Systems: the three ID-3 systems as configs/mlmd/pb_mace_v2_rdf.json and slab100-thick-4x4 as configs/mlmd/slab100_thick.json. bench_steps 50 (200 in the v2 check) so that the 4x4 fits a sequana_gpu_dev job with the slower medium model.",
+ "model": "runs/pb_mace_v3b-smoke/MACE_models/pb_mace_v3b.model-lammps.pt",
+ "model_source": "runs/pb_mace_v3b-smoke/MACE_models/pb_mace_v3b.model",
+ "lammps_ld_library_path": [
+  "/scratch/acmes/eudes.fileti3/projects/shared/envs/mace_env/lib",
+  "/scratch/acmes/eudes.fileti3/projects/shared/cuda-links/cuda-11.4/lib64",
+  "/scratch/acmes/eudes.fileti3/projects/shared/software/libtorch-gpu/lib"
+ ],
+ "temperature_K": 350.0,
+ "tdamp_fs": 100.0,
+ "replicas": 1,
+ "seed_base": 1000,
+ "bench_steps": 50,
+ "masses": {
+  "Fe": 55.845,
+  "C": 12.011,
+  "N": 14.007,
+  "Na": 22.98976928,
+  "O": 15.999,
+  "H": 2.0141
+ },
+ "systems": {
+  "cubo-puro": {
+   "start": "data/consolidado/train.xyz",
+   "config_type": "cubo_puro",
+   "fe2_fe3": [
+    4,
+    4
+   ],
+   "cell": [
+    10.17,
+    10.17,
+    10.17
+   ],
+   "dt_fs": 1.5,
+   "nsteps": 8666,
+   "dump_every": 7
+  },
+  "cubo222": {
+   "start": "data/consolidado/train.xyz",
+   "config_type": "cubo222",
+   "fe2_fe3": [
+    30,
+    32
+   ],
+   "cell": [
+    20.34,
+    20.34,
+    20.34
+   ],
+   "dt_fs": 1.0,
+   "nsteps": 5500,
+   "dump_every": 10
+  },
+  "interface-1": {
+   "start": "data/consolidado/train.xyz",
+   "config_type": "interface_longa",
+   "fe2_fe3": [
+    8,
+    8
+   ],
+   "cell": [
+    10.087,
+    10.087,
+    36.002
+   ],
+   "dt_fs": 1.0,
+   "nsteps": 5500,
+   "dump_every": 10
+  },
+  "slab100-thick-4x4": {
+   "start": "data/slab100-thick/slab.xyz",
+   "config_type": "slab100_thick",
+   "fe2_fe3": [
+    8,
+    8
+   ],
+   "cell": [
+    10.087,
+    10.087,
+    50.294652
+   ],
+   "replicate": [
+    4,
+    4,
+    1
+   ],
+   "dt_fs": 1.0,
+   "nsteps": 100000,
+   "dump_every": 100
+  }
+ }
+}
