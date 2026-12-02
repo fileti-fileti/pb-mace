@@ -13,6 +13,7 @@ One line per term.
 - **Committee**: models trained on the same data with the same protocol but different seeds; their disagreement on a configuration estimates the model's uncertainty there (proposed for the nanocube edges, not decided).
 - **Continuation**: a new model trained from another run's checkpoint (weights, optimizer and LR-scheduler state) with `prep_mace_train.py --init-checkpoint`; e.g. `pb_mace_v2` from epoch 199 of `pb_mace_v1`.
 - **Deploy key**: an ssh key with access to one GitHub repo only; one per (repo, machine) (ADR-0012).
+- **Domain decomposition**: LAMMPS splits the cell among MPI ranks, one GPU each (`pair_style mace` without `no_domain_decomposition`); not working on SDumont yet (C5, `docs/mace-v3.md`).
 - **Egg-box error**: in grid-based DFT (CP2K GPW) the energy of an atom oscillates as it moves between real-space grid points (period = grid spacing), so its forces get a spurious term that does not sum to zero; large on Na in the qz labels (`docs/rdf-mlmd-vs-aimd.md`, limit 7).
 - **E0s**: per-element isolated-atom energies that MACE subtracts from the total energy; here fitted by least squares (`E0s: average`), so only their sums over the training compositions are meaningful.
 - **Isolated-atom E0s**: E0s from single-point energies of each element's lone atom at the label level (qz), spin-polarised; v3's choice C3 (ADR-0018), computed on neumann (`data/neumann_brief_v3_e0s.md`); fallback `estimated`.
@@ -28,6 +29,7 @@ One line per term.
 - **Foundation model**: a MACE model pre-trained on a broad dataset; here MACE-MP-0 small (`data/foundation/`).
 - **GAPW**: Gaussian and augmented plane waves, a CP2K method that treats the density near the nuclei on atom-centred grids. In the literature it suppresses the GPW egg-box error at lower cutoff (`docs/na-model-check.md`). Not tested here; whether it works with this project's DFT+U (Mulliken) is unknown.
 - **Job chain**: a training job cut by its wall time that resubmits itself and continues from the latest checkpoint (`restart_latest`; `scripts/prep_mace_train.py`).
+- **LAMMPS export**: the `*.model-lammps.pt` TorchScript file written from a MACE model for `pair_style mace`, in float64 or float32; the slab runs the float32 one, which needs about half the GPU memory (C5).
 - **Ledger**: `results/cost_ledger_<machine>.csv`, one row per ended job.
 - **MACE**: the equivariant message-passing MLFF architecture trained in this project.
 - **MLFF**: machine-learned force field; maps a structure to its energy and forces.
@@ -55,6 +57,7 @@ One line per term.
 - **Split group**: the unit of the train/valid/test split of `consolidado/` (`grupo` in `frames.tsv`): a block of consecutive frames of an AIMD pool or one rare-event window.
 - **Slab**: the interface-1 cell, a periodic PB(100) slab of 4 Fe planes with water on both faces (two interfaces per cell); its lateral supercells (`replicate` in `scripts/prep_mlmd.py`) are the main MLMD object (ADR-0015).
 - **Smoke run**: a short toy job that checks a run's setup end to end (data, env, GPU memory, time per epoch) before the real job; exempt from the reading rule.
+- **Stage 1 / stage 2**: the v3 training: 200 epochs, then a continuation to 400 in total only under the rule fixed in `docs/mace-v3.md` (Epochs).
 - **State test**: in the q1 check (rule v2) and the Na relabelling, the test that a label is in its legacy run's electronic state: converged SCF, Mulliken total spin = MULTIPLICITY − 1, high-spin Fe(III) within 0.01 and low-spin Fe(II) within 0.05 of the legacy label's spins (`docs/na-relabel.md`).
 - **Thick slab**: one PB(100) slab centred in the cell with 17.5 Å of water on each side of the outermost Fe plane, built from training frames by `scripts/build_slab_thick.py` (`data/slab100-thick/`; 1×1 411 atoms, 4×4 6576 atoms).
 - **Stitching**: joining the pieces of a restarted CP2K trajectory; the last branch through a step wins (`src/rdf.py`).

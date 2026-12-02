@@ -15,6 +15,71 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-02 — sdumont — C3 decided (B); C5 decided (medium, slab 3×3 in float32); v3 training queued
+- Goal: read the C3 smoke runs by their rule, fix the training length, check the v3 model
+  in LAMMPS (C5) and start the full v3 training.
+- Done:
+  - `2896867`: C3 decided by its fixed rule: B (`E0s: "estimated"`); smoke results
+    registered (`results/mace-v3b-smoke/`, `results/mace-v3a-smoke2/`); stage 1 = 200
+    epochs with a continuation rule fixed before training (`docs/mace-v3.md`, Epochs).
+  - `4e2023c`, `1ad6b49`, `cc33bb4`: MLMD check configs for C5 (ID-3 systems and 4×4 slab;
+    float32 export; 3×3 slab in float64).
+  - C5 jobs on `sequana_gpu_dev`: 11766850 (`runs/mlmd-v3b-check`), 11766959
+    (`mlmd-v3b-check-3x3`), 11766963 (`mlmd-v3b-check-f32`), 11766975 (`mlmd-v3b-dd4-test`,
+    hand-made, 4 GPUs) and 11767064 (`mlmd-v3b-mem3x3-test`, hand-made; its PASS criterion
+    fixed in `run_info.json` before the run).
+  - `93b63c4`: C5 decided; ADR-0018 accepted; ID-5 withdrawn before any run, ID-7 (the
+    same rule on the 3×3) added; `docs/slab-thick.md` changed to the 3×3.
+  - Job 11767081: v3 stage 1 (`runs/pb_mace_v3b`, prep at `93b63c4`, `sequana_gpu`, 1
+    V100, 4 days), pending at the end of the session.
+  - Registered: `results/mlmd-v3b-check/`, `results/mlmd-v3b-check-f32/`,
+    `results/mlmd-v3b-mem3x3-test/`.
+  - Ledger: 7 rows added (11763961, 11763962, 11766850, 11766959, 11766963, 11766975,
+    11767064); 0 ended jobs outside the project skipped.
+- Results:
+  - C3 (`results/mace-v3b-smoke/`, `results/mace-v3a-smoke2/`): initial RMSE_E per atom A
+    430.06 meV (not admissible, limit 400), B 10.55 meV; B wins.
+  - C5 (`docs/mace-v3.md`, Results, C5): LAMMPS = MACE PASS on cubo-puro, cubo222 and
+    interface-1 in float64, at 5.390, 2.273 and 3.081 timesteps/s (v2: 17.955, 4.871,
+    7.013). The float32 export on interface-1: dE 2.763e-6 eV/atom, max dF 1.258e-4 eV/Å,
+    3.648 timesteps/s. The 3×3 slab (3699 atoms) in float32 on one V100: PASS, peak 23 940
+    MiB ≤ 29 491 MiB (90%), 0.486 timesteps/s.
+- Decisions:
+  - Owner, "sim, aplica": `max_num_epochs` 200 (stage 1) and the stage-2 rule (1%).
+  - Owner, "sim pra todos": the three C5 memory and speed tests.
+  - Owner, "pode submeter" after the 90% criterion was explained: test 11767064.
+  - Owner, "sim, prossiga": C5 = keep the medium model; slab 3×3 in float32 on one GPU;
+    ID-6 in float64 as ID-3 (agent: the medium model fits neither slab in float64; a small
+    foundation would mean an older release and redoing C2/C3).
+  - Owner, "ok. aplica, commita e submeta": the docs diff, commit `93b63c4` and job
+    11767081, with `--time 4-00:00:00` (agent: 200 × 20–22 min ≈ 67–73 h plus the
+    post-training metrics; one job instead of a chain).
+  - Owner: register the three C5 results above; the two failed tests stay in the journal.
+- Problems:
+  - 11763961, 11763962 (smoke runs): FAILED, `rc=124`. `timeout` cut the post-training
+    `train_pt_head` inference after the models were saved; the full run gets ~20 h of
+    margin.
+  - 11766850: the 4×4 slab in float64 ran out of GPU memory ("Tried to allocate 7.01 GiB
+    … this process has 31.16 GiB memory in use").
+  - 11766959: the 3×3 slab in float64 ran out of memory ("Tried to allocate 1.84 GiB …
+    30.36 GiB in use"). The agent's estimate of 21–24 GB was wrong.
+  - 11766963: the 4×4 slab in float32 ran out of memory ("Tried to allocate 9.34 GiB …
+    28.63 GiB in use").
+  - 11766975: "slurmstepd: error: pmijobid missing in fullinit command" at MPI_Init.
+    LAMMPS was started through `bash -c` inside `srun --mpi=pmi2`; the direct launch was
+    not tried.
+  - 11767064: the 3×3 in float64 ran out of memory even with
+    `expandable_segments:True` (28.08 GiB allocated, 10.51 GiB more requested). The
+    float64 Python eval of the 3×3 ran out of memory too, so the 3×3 has no LAMMPS = MACE
+    comparison yet.
+  - `prep_mlmd.py` refuses `replicas: 1`, even with `--check`; fixed in the config
+    (`1ad6b49`).
+- Next:
+  - When 11767081 ends: the stage-2 rule, register, LAMMPS export in float64 and float32,
+    then ID-6, G1 and G2 (ask before each job).
+  - Before the slab production: a float32 eval comparison of the 3×3, the 3×3 production
+    config, and the ID-7 analysis script with tests.
+
 ## 2026-12-02 — neumann — v3 isolated-atom E0s (C3), logged
 - Goal: compute the isolated-atom E0s for v3 (C3, `docs/mace-v3.md`) and send them to
   SDumont; this entry logs that work of 2026-11-29, which had no neumann entry.

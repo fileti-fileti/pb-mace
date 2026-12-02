@@ -426,7 +426,9 @@ Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
   float64 `pb_mace_v3b.model-lammps.pt` (sha256 `b7bb8c74…6eba6`) and float32
   `f32/pb_mace_v3b.model-lammps.pt` (sha256 `59597668…ca44a`). One V100 (32 768 MiB),
   `pair_style mace no_domain_decomposition`, `run 0` then 50 NVT steps.
-- **Runs** (`sequana_gpu_dev`; tests, not registered):
+- **Runs** (`sequana_gpu_dev`; tests). Registered: `results/mlmd-v3b-check/`,
+  `results/mlmd-v3b-check-f32/`, `results/mlmd-v3b-mem3x3-test/` (owner, 2026-12-02); the
+  3×3 float64 OOM (11766959) and the 4-GPU run (11766975) are in the journal only.
 
   | Job | Run dir (`runs/`) | System (atoms) | dtype | Result | timesteps/s (v2) |
   |---|---|---|---|---|---|

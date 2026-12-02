@@ -137,34 +137,33 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-02 — neumann
+- Updated: 2026-12-02 — sdumont
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub; `pb_mace_v2` is the current model;
   main MLMD object: the PB(100)/water slab (ADR-0015), thick-water build in
-  `data/slab100-thick/` (ID-5 rule fixed, `docs/slab-thick.md`); Na labels: legacy kept, q1
-  rejected, no relabel (ADR-0017; ID-4 final yes; `results/na-q1-check/`); ID-3 MLMD: 4 of 15
-  replicas lost atoms (journal 2026-11-21), RDFs pending; v3 protocol approved by the owner
-  (`docs/mace-v3.md`, ADR-0018 Proposed: C2 MP-0b3 medium with ZBL closed), configs A/B in
-  `configs/mace/`; C3 smoke runs: A initial 430.06 meV/atom, not admissible; B and an A repeat
-  queued; ID-1–ID-3, ID-5, ID-6 pending; V7 in
-  `pb-mace-store/manuscript/`.
-- Now (neumann): none (training and MLMD run on SDumont; v3 E0s done, journal 2026-12-02).
+  `data/slab100-thick/`, run as a 3×3 in float32 (ID-7 rule fixed, ID-5 withdrawn;
+  `docs/slab-thick.md`); Na labels: legacy kept, q1 rejected, no relabel (ADR-0017; ID-4
+  final yes; `results/na-q1-check/`); ID-3 MLMD: 4 of 15 replicas lost atoms (journal
+  2026-11-21), RDFs pending; v3: ADR-0018 accepted (C1 replay, C2 MP-0b3 medium with ZBL,
+  C3 B `estimated` E0s, C4, C5 medium + slab 3×3 in float32; `docs/mace-v3.md`), stage 1
+  job 11767081 queued; ID-1–ID-3, ID-6, ID-7 pending; V7 in `pb-mace-store/manuscript/`.
+- Now (neumann): none (training and MLMD run on SDumont).
 - Now (SDumont):
-  - v3 C3 smoke runs: 11763961 (B) and 11763962 (A repeat) on `sequana_gpu`; when ended: the C3 rule (A not admissible), reported items, `pair_repulsion_fn` in the saved model; then the full v3 training plan and cost (~20.5 min/epoch; ask).
-  - Slab `--check`: `runs/slab100-thick-check-v2` prepared at `63286da`, submit after the owner's ok (`sequana_gpu_dev`, 20 min); report `check.tsv` and timesteps/s; no production.
+  - v3 stage 1: job 11767081 (`runs/pb_mace_v3b`, `sequana_gpu`, 4 days; ~67–73 h); when ended: the stage-2 rule (`docs/mace-v3.md`, Epochs), register, LAMMPS export float64 and float32 (`--head Default`), then ID-6, G1, G2 (ask each job).
   - ID-3: MLMD RDFs (`configs/rdf/mlmd_pb_mace_v2.json`), `src/rdf_compare.py --unstable cubo222_r4,interface-1_r2,interface-1_r3,interface-1_r5`, register, apply the rule (where to run: owner).
 - Later:
-  - ID-5 analysis script with tests, before any slab production (`docs/slab-thick.md`, TODO(agent)).
+  - Before the slab production: float32 eval comparison of the 3×3 (LAMMPS = MACE, dev job); 3×3 float32 production config; ID-7 analysis script with tests (`docs/slab-thick.md`, TODO(agent)).
   - Slab for a paper: slab-thickness and lateral convergence, a Na reference other than the 400/60 AIMD (ADR-0015).
   - ID-1, ID-2: test metrics in `runs/pb_mace_v{1,2}-test/` (written 2026-11-20, unlogged), register both, apply their rules; V7 `[PENDING]`s.
   - Into `src/` with tests: Fe-motif coverage, training NN range, Fe56 site check (journal 2026-11-21); then diagnose cubo222 rep4.
-  - `prep_mlmd.py --check` parses only IN_CHECK: also run the production input briefly (2026-11-21 failure).
+  - `prep_mlmd.py --check` parses only IN_CHECK: also run the production input briefly (2026-11-21 failure); it also refuses `replicas: 1` under `--check`.
   - `tests/test_prep_mace_train.py` run alone fails on its import order (it already did before; the suite is fine).
   - Na doc "Not known" items (journal 2026-11-20; diff first); prep `grid_points()` gives 250, CP2K 256 at 1600 Ry: fix before reuse.
   - `sdumont.yaml`: GROMACS modules exist; login node has 2 V100 (diff first).
+  - Multi-GPU LAMMPS (domain decomposition): `bash -c` inside `srun --mpi=pmi2` fails at MPI_Init (11766975); direct `srun` untested; only if a larger slab is needed.
   - `template` remote on SDumont once lab-template is on GitHub (ADR-0012).
 - Waiting on owner:
-  - v3: the full-training cost when C3 is decided (up to ~137 h for 400 epochs); v3 brief sha256 mismatch; the duplicate v3 files in `/scratch/acmes/eudes.fileti3/` (delete?); (a) targeted DFT data "vamos discutir mais".
-  - Slab: submit the `--check`; production start frame (frame 1352 holds the Fe56 site); `configs/mlmd/slab100_test.json` (3×3) still needed?
+  - v3: brief sha256 mismatch; the duplicate v3 files in `/scratch/acmes/eudes.fileti3/` (delete?); (a) targeted DFT data "vamos discutir mais".
+  - Slab: the v2 `--check` in `runs/slab100-thick-check-v2` (4×4, v2) is obsolete now that the slab runs v3 in float32: drop it?; production start frame (frame 1352 holds the Fe56 site); `configs/mlmd/slab100_test.json` (3×3, thin water) still needed?
   - Slab paper: the 2–3 central questions (agent's proposal 2026-11-25).
   - ID-1/ID-2: which files to register; add the Na grid-error limit to both (diff first).
   - SDumont: cost unit (ADR-0005), `/scratch` purge rule, Slurm e-mail at job end.
@@ -173,5 +172,5 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): dataset generation is out of scope now.
 - Last sync — neumann: 2026-12-02, end-of-session commit on top of `97d2f92`
-- Last sync — sdumont: 2026-11-30, end-of-session commit on top of `eb72b78`
+- Last sync — sdumont: 2026-12-02, end-of-session commit on top of `93b63c4`
 <!-- END STATUS -->

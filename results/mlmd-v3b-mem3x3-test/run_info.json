@@ -1,0 +1,35 @@
+{
+ "created_by": "hand (agent), 2026-12-02",
+ "commit": "cc33bb4665185b47d342920890b71f67dce20637",
+ "purpose": "C5 step 1 (owner 2026-12-02): does the 3x3 slab (3699 atoms) fit on one V100 with the v3b medium LAMMPS model, float64 and float32, with PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True; peak GPU memory and timesteps/s. Previous attempt without it: job 11766959, float64 OOM.",
+ "criterion_fixed_before_run": "Per variant: PASS if LAMMPS completes (run 0 + 50 NVT steps) and the peak nvidia-smi memory.used (sampled every 0.5 s) <= 90% of memory.total; NO_MARGIN if it completes above 90% (fits without margin: reported, owner decides); FAIL if LAMMPS fails. The 10% margin covers the variation of the number of neighbour pairs during a long MLMD and allocator fragmentation. dE/dF against one float64 MACE eval are reported; the check tolerances (1e-6 eV/atom, 1e-5 eV/A) do not apply to float32.",
+ "env": {
+  "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+  "libtorch": "2.2.0+cu121"
+ },
+ "models": {
+  "f64": {
+   "path": "runs/pb_mace_v3b-smoke/MACE_models/pb_mace_v3b.model-lammps.pt",
+   "sha256": "b7bb8c7426bab8cb4e2ff4c1eef9f03ea9bc466dbc112a33062720a20586eba6"
+  },
+  "f32": {
+   "path": "runs/pb_mace_v3b-smoke/MACE_models/f32/pb_mace_v3b.model-lammps.pt",
+   "sha256": "5959766832caed8ec3b72d798e9b96ca50862ccaf1ab93069b123f67220ca44a"
+  },
+  "eval_reference": {
+   "path": "runs/pb_mace_v3b-smoke/MACE_models/pb_mace_v3b.model",
+   "sha256": "ab5d529f8bdc7c469e3b7ff8a3f1f147891200d9d702d44c28e35d4b5e9f315e",
+   "dtype": "float64"
+  }
+ },
+ "inputs_from": "runs/mlmd-v3b-check-3x3/slab100-thick-3x3 (prep_mlmd.py at cc33bb4, configs/mlmd/pb_mace_v3b_check_3x3.json)",
+ "inputs": {
+  "f64/slab100-thick-3x3/in_check.lmp": "dba88a6595304ec172ec49d2364db5a367fa3da08821703a9fbaa504bd25d1b3",
+  "f64/slab100-thick-3x3/start.data": "b8c5de2cf56a95869d72101da8bd3b90d97f71d0d296838b5683c871a4e2a1b1",
+  "f64/slab100-thick-3x3/start.extxyz": "47318d12536f35a1638282dbb46386e22fdf69b30e3ae34ddc6578a7fa1f3a81",
+  "f32/slab100-thick-3x3/in_check.lmp": "d364dc8033a09d667cc3e04af9bab1e5cb763ca0972e70939d817f2f765e73b2",
+  "f32/slab100-thick-3x3/start.data": "b8c5de2cf56a95869d72101da8bd3b90d97f71d0d296838b5683c871a4e2a1b1",
+  "f32/slab100-thick-3x3/start.extxyz": "47318d12536f35a1638282dbb46386e22fdf69b30e3ae34ddc6578a7fa1f3a81",
+  "job.sbatch": "0a1f1fecc7e892a172451b17ba3af276ed52657c5ec12a1f059599f6f51754fc"
+ }
+}
