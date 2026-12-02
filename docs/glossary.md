@@ -16,6 +16,8 @@ One line per term.
 - **Egg-box error**: in grid-based DFT (CP2K GPW) the energy of an atom oscillates as it moves between real-space grid points (period = grid spacing), so its forces get a spurious term that does not sum to zero; large on Na in the qz labels (`docs/rdf-mlmd-vs-aimd.md`, limit 7).
 - **E0s**: per-element isolated-atom energies that MACE subtracts from the total energy; here fitted by least squares (`E0s: average`), so only their sums over the training compositions are meaningful.
 - **Isolated-atom E0s**: E0s from single-point energies of each element's lone atom at the label level (qz), spin-polarised; v3's choice C3 (ADR-0018), computed on neumann (`data/neumann_brief_v3_e0s.md`); fallback `estimated`.
+- **Box check (E0s)**: the isolated-atom energy at 18 Å minus that at 15 Å, same multiplicity; passes within 1 meV (`src/isolated_e0s.py`).
+- **Reference check (E0s)**: the final isolated-atom energy at 15 Å may lie at most 0.1 meV above the lowest energy of the SCF tests (the method is variational) (`src/isolated_e0s.py`).
 - **EMA**: exponential moving average of the model weights during training (decay 0.99); MACE validates and saves the averaged weights.
 - **Extrapolation hole**: a region of configuration space with no training data, where an MLFF has learned no repulsion; MD that reaches it collapses (e.g. N–N < 2.38 Å at the Fe56 site of interface-1, journal 2026-11-21).
 - **Fe2 / Fe3**: CP2K kind labels of the two iron sites, C-bound (Fe2) and N-bound (Fe3, with U in qz); MACE has one Fe element, so the MLMD assigns them from geometry (Fe with a C within 2.4 Å = Fe2; `scripts/prep_mlmd.py`).

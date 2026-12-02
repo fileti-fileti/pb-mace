@@ -137,7 +137,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-11-30 — sdumont
+- Updated: 2026-12-02 — neumann
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub; `pb_mace_v2` is the current model;
   main MLMD object: the PB(100)/water slab (ADR-0015), thick-water build in
   `data/slab100-thick/` (ID-5 rule fixed, `docs/slab-thick.md`); Na labels: legacy kept, q1
@@ -147,8 +147,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   `configs/mace/`; C3 smoke runs: A initial 430.06 meV/atom, not admissible; B and an A repeat
   queued; ID-1–ID-3, ID-5, ID-6 pending; V7 in
   `pb-mace-store/manuscript/`.
-- Now (neumann):
-  - Journal entry and status for the v3 E0 work (`187a649..aaad003`): none yet.
+- Now (neumann): none (training and MLMD run on SDumont; v3 E0s done, journal 2026-12-02).
 - Now (SDumont):
   - v3 C3 smoke runs: 11763961 (B) and 11763962 (A repeat) on `sequana_gpu`; when ended: the C3 rule (A not admissible), reported items, `pair_repulsion_fn` in the saved model; then the full v3 training plan and cost (~20.5 min/epoch; ask).
   - Slab `--check`: `runs/slab100-thick-check-v2` prepared at `63286da`, submit after the owner's ok (`sequana_gpu_dev`, 20 min); report `check.tsv` and timesteps/s; no production.
@@ -169,9 +168,10 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Slab paper: the 2–3 central questions (agent's proposal 2026-11-25).
   - ID-1/ID-2: which files to register; add the Na grid-error limit to both (diff first).
   - SDumont: cost unit (ADR-0005), `/scratch` purge rule, Slurm e-mail at job end.
+  - neumann: isolated-H2O check of the v3 E0s (agent's proposal 2026-12-02; one small CP2K job): run or not.
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): dataset generation is out of scope now.
-- Last sync — neumann: 2026-11-29, end-of-session commit on top of `024b518`
+- Last sync — neumann: 2026-12-02, end-of-session commit on top of `97d2f92`
 - Last sync — sdumont: 2026-11-30, end-of-session commit on top of `eb72b78`
 <!-- END STATUS -->

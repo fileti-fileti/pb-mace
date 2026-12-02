@@ -14,6 +14,59 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 ```
 
 <!-- NEW ENTRIES BELOW -->
+
+## 2026-12-02 — neumann — v3 isolated-atom E0s (C3), logged
+- Goal: compute the isolated-atom E0s for v3 (C3, `docs/mace-v3.md`) and send them to
+  SDumont; this entry logs that work of 2026-11-29, which had no neumann entry.
+- Done:
+  - `187a649`: `scripts/prep_isolated_e0s.py` (inputs from the qz label input) and
+    `src/isolated_e0s.py` (analysis with checks fixed before the runs).
+  - `6bd3e4b`: C3 decided by measurement, with the rule fixed before the smoke runs; U
+    analysis.
+  - 4428: cancelled before it started (queued on EPYC_9734).
+  - 4429 (labels' OT SCF): stalled, then collapsed on the isolated C atom; cancelled with
+    the owner's ok.
+  - SCF tests (`cb68218`, `537b9a5`): 4430 (2PNT) and 4431 (3PNT) hit their 1 h limit;
+    4432 (FULL_ALL) hit its 2 h limit. Their lowest 15 Å energies became the reference
+    energies.
+  - Final settings (`9e8eae1`): OT CG + LINESEARCH 3PNT, FULL_ALL with ENERGY_GAP 0.001,
+    EPS_SCF 1e-5. Stage A 4433 (15 Å) and stage B 4434 (18 Å, restart from the 15 Å
+    wavefunctions): COMPLETED.
+  - Na shift 4435: COMPLETED, after `3f4f48e`. `--grid-from` was needed because the labels'
+    PRINT_LEVEL LOW prints no grid; a RUN_TYPE NONE probe gave 240 points.
+  - `aaad003`: `data/v3-e0s/` (E0s.json, info.json, SHA256SUMS) and
+    `data/v3-e0s-bundle.tar` (sha256 `09e40d58…`) with the SDumont brief. The owner carried
+    it; SDumont checked it (journal 2026-11-30).
+  - Ledger: rows 4428–4435 in the commits above; `cost_ledger.py add` today added 0 rows
+    (29 jobs outside the project skipped).
+- Results (`data/v3-e0s/info.json`):
+  - All six elements pass at their lowest multiplicity: H 2, C 3, N 4, O 3, Na 2, Fe 5.
+  - Box check (18 Å minus 15 Å): at most 0.0754 meV (Na); Fe 0.0612.
+  - Reference checks, tolerance 0.1 meV: C +0.0227, O +0.0001, Fe +0.0686 meV.
+  - Reported only:
+    - E(Fe with U) − E(Fe) = −99.3 meV at both boxes;
+    - Na moved by half a grid spacing (240 points, 15 Å): +18.74 meV.
+  - Cost: 8 jobs, 463.3244 core-hours (ledger).
+- Decisions (owner, 2026-11-29):
+  - "vamos de 2": C3 settled by two smoke runs, explicit vs estimated E0s.
+  - Fe without U; the U run is reported only.
+  - "ok. vamos com 1e-5": EPS_SCF.
+  - "ok para as duas": stage B and the Na shift.
+- Problems:
+  - 4429: the labels' OT settings stall or turn unstable on open-shell atoms (root cause
+    of the SCF tests).
+  - The Na shift prep found no grid in the labels' output (PRINT_LEVEL LOW); fixed with a
+    probe (`3f4f48e`).
+  - The analysis raised a KeyError when an atom had no usable point; fixed, its E0 is now
+    None.
+- Outside the project (same session, 2026-11-30): two literature reviews in
+  `pb-mace-store/reports/` (battery eutectics for MLMD; proton transfer in Zn liquids) and
+  the new repo `zn-proton`. No pb-mace file changed.
+- Next:
+  - SDumont: the C3 verdict from smoke B (11763961) and the A repeat (11763962).
+  - Agent's proposal, ask first: an isolated H2O at the label settings, to compare
+    E − ΣE0 with the known atomization energy. The water at −4.08 eV/atom (SDumont,
+    2026-11-30) is the open question.
 ## 2026-11-30 — sdumont — v3 E0s received; prep and configs; smoke A cut on dev (A inadmissible); smokes queued
 - Goal: bring in the v3 E0s, finish the v3 setup (G1 reference, prep script, configs, claim
   ID-6) and run the C3 smoke runs.
