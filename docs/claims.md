@@ -90,7 +90,9 @@ result and never changed afterwards; a changed rule makes a new claim.
   (SDumont, `sequana_gpu_dev`, 1 V100). Cost: 192 s elapsed (ledger; SDumont cost unit
   unknown)
 
-### ID-5. Does the water of the thick PB(100) slab (17.5 Å per side) reach bulk behaviour, and from which distance D? (pending)
+### ID-5. Does the water of the thick PB(100) slab (17.5 Å per side) reach bulk behaviour, and from which distance D? (withdrawn)
+- Withdrawn 2026-12-02, before any run: the v3 model does not fit the 4×4 on one V100
+  (`docs/mace-v3.md`, Results, C5). Replaced by ID-7, the same rule on the 3×3.
 - Rule, fixed before any MLMD of these systems (2026-11-29, `docs/slab-thick.md`; owner:
   "(b) pode seguir em frente e gerar a slab"): `slab100-thick-4x4`, both replicas, first
   20 ps discarded; central band d ∈ [12.5, 17.5] Å from the outermost Fe plane;
@@ -130,3 +132,22 @@ result and never changed afterwards; a changed rule makes a new claim.
   - stability within the ID-3 lengths only (5.5–13 ps per replica).
 - Evidence: pending
 - Method: `docs/mace-v3.md`, ADR-0018. Jobs: pending. Cost: pending
+
+### ID-7. Does the water of the thick PB(100) slab, 3×3 (17.5 Å per side), reach bulk behaviour, and from which distance D? (pending)
+- Rule, fixed before any MLMD of this system (2026-12-02, `docs/slab-thick.md`; owner: "sim,
+  prossiga", closing C5): the ID-5 rule with `slab100-thick-3x3` (3699 atoms,
+  30.261 × 30.261 × 50.295 Å) in place of the 4×4. Both replicas, first 20 ps discarded;
+  central band d ∈ [12.5, 17.5] Å from the outermost Fe plane; inconclusive if the block
+  error of the band's mean O density exceeds 1% of ρ_ref (0.03330 Å⁻³); yes if the band's
+  mean ρ_O is within ±2% of ρ_ref, |⟨cos θ⟩| ≤ 2 block errors in every 1 Å window, and the
+  band's O–O RDF has r1 within 0.05 Å and n1 within 5% of the `water-bulk` MLMD; no
+  otherwise. D reported (every 1 Å window beyond it within ±5% in density and within noise
+  in orientation).
+- Model: v3 (ADR-0018), its float32 LAMMPS export, only if ID-6 is yes and G1, G2 pass;
+  `water-bulk` with the same model and dtype.
+- Numbers: pending
+- Reading: pending
+- Limits: NVT at the training-water density; one build (seed 20261129); 2 replicas; 3×3
+  lateral size (lateral convergence not tested); float32.
+- Evidence: pending
+- Method: `docs/slab-thick.md`; `docs/mace-v3.md`, C5. Jobs: pending. Cost: pending

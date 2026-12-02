@@ -12,7 +12,10 @@ behaviour? If so, from which distance D from the PB surface?
   - one PB slab centred in the cell, so the periodic boundary does not cut it;
   - 17.5 Å of water on each side, measured from the outermost Fe plane, which makes 35 Å
     between the two faces through the water;
-  - a 4×4 lateral supercell of the interface-1 cell.
+  - a 4×4 lateral supercell of the interface-1 cell. **Changed to 3×3 on 2026-12-02**
+    (owner: "sim, prossiga"; C5 of `docs/mace-v3.md`: the v3 model does not fit the 4×4
+    on one V100). The 3×3 is 30.261 × 30.261 × 50.295 Å, 3699 atoms; its lateral edge
+    exceeds twice the 12 Å receptive field.
 - **Build.** `scripts/build_slab_thick.py`, on neumann, writing to `data/slab100-thick/`
   (`slab.xyz`, `info.json`, `SHA256SUMS`). It starts from `data/consolidado/train.xyz`:
   - **Slab frame:** the first `interface_longa` frame (frame 1352, group
@@ -42,14 +45,20 @@ behaviour? If so, from which distance D from the PB surface?
   - Production waits for the owner's model decision (journal 2026-11-29): v2 lost atoms in
     3 of 5 interface-1 replicas (ID-3).
   - The production run gets its own config, and the claim records the model.
+  - 2026-12-02: v3 (ADR-0018), its float32 LAMMPS export (C5), after ID-6 and the guards
+    G1, G2 (`docs/mace-v3.md`).
 - **Limits.**
   - The added water is at the training density, in NVT. The central density depends on how
     much water the interfaces bind, so one round of adjusting the water count may be
     needed. A changed system makes a new run, read by the same rule.
-  - At the start, the 4×4 repeats the 1×1 water. The dynamics decorrelates it, and the
-    equilibration is discarded.
+  - At the start, the 4×4 (and the 3×3) repeats the 1×1 water. The dynamics decorrelates
+    it, and the equilibration is discarded.
 
 ## Reading rule (fixed 2026-11-29, before any MLMD of these systems)
+- **2026-12-02: ID-7 replaces ID-5** before any run (owner: "sim, prossiga"). The rule below
+  holds with `slab100-thick-3x3` in place of `slab100-thick-4x4`, the 1×1 lateral check
+  against the 3×3, and the v3 float32 export for the slab and for `water-bulk`. Nothing
+  else changes.
 Owner: "(b) pode seguir em frente e gerar a slab", answering the agent's proposal with this
 criterion.
 - **Data.**

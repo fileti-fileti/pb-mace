@@ -163,7 +163,7 @@ the PB(100) slab (ADR-0015, ID-5).
 | C2 | Foundation | `data/foundation/v3/mace-mp-0b3-medium.model` (second generation, MIT); **closed 2026-11-29**: the file has `pair_repulsion_fn` (`ZBLBasis`) and covers our elements | v3 inherits the term (`scripts_utils.py:315`), and the docs recommend the second generation for fine-tuning. Caveat (Warford et al. 2026): MP's selective +U; no foundation matches our +U convention anyway. To verify in the file: elements, architecture, licence |
 | C3 | E0s | explicit isolated-atom energies at qz (6 CP2K single atoms on neumann; Fe with or without U and the spin states are protocol questions), else `estimated` | The docs' first choice, and it removes the rank-3 ambiguity. `estimated` is cheap and keeps the null space at the foundation E0s |
 | C4 | LR schedule | `scheduler_patience` below `patience`, e.g. 10 against 40 (values for the owner) | v1/v2 never decayed the LR (status, Later) |
-| C5 | Model size | decide after the smoke MD speed | 4×4 slab, v2-size model: ~0.39 steps/s estimated from 2.58 katom-step/s, so 100 ps ≈ 71 h per replica. This is an estimate; the slab `--check` measures it. A medium model is slower |
+| C5 | Model size | decide after the smoke MD speed | 4×4 slab, v2-size model: ~0.39 steps/s estimated from 2.58 katom-step/s, so 100 ps ≈ 71 h per replica. This is an estimate; the slab `--check` measures it. A medium model is slower. **Closed 2026-12-02**: medium kept; slab 3×3 in float32 (Results, C5) |
 
 - **Fair comparison.** v3 changes several factors at once. It is a new model judged by its
   own rule, not an ablation. The cheapest control is naive fine-tuning with the same new
@@ -365,10 +365,15 @@ Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
       `src/mace_errors.py`, with `--head` set to our head.
   - **G2:** the Na model check (ID-4 method, `data/na-model-check/`) with v3 gives
     r_Na ≤ 0.5.
-- **Use in the slab:** only if ID-6 is yes and G1 and G2 pass. Then ID-5 production with v3.
+- **Use in the slab:** only if ID-6 is yes and G1 and G2 pass. Then ID-5 production with v3
+  (ID-7 since 2026-12-02: the 3×3 slab, C5).
 
 ## Cost
-- To be filled from the smoke runs: time per epoch × epochs, and the MD speeds.
+- **Training** (C3 smoke runs): 20–22 min per epoch on one V100, validation included, so
+  stage 1 (200 epochs) takes ~67–73 h. Add ~7 min for the initial evaluation and the
+  post-training metrics: ≥ 22 min, since the `train_pt_head` inference was cut after 11 min
+  in the smoke runs. The model files are saved before those metrics.
+- **MD:** Results, C5.
 
 ## How to run
 - After the decisions, the ADR and the claim:
@@ -415,3 +420,36 @@ Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
   the metrics took ~4.5 min for `train_Default`; `train_pt_head` was still running when
   the job was cut, at least 11 min in. The full training needs that margin in its wall
   time.
+
+### C5 MD checks (2026-12-02, SDumont)
+- **Model:** the LAMMPS exports of the B smoke model (`runs/pb_mace_v3b-smoke/MACE_models/`):
+  float64 `pb_mace_v3b.model-lammps.pt` (sha256 `b7bb8c74…6eba6`) and float32
+  `f32/pb_mace_v3b.model-lammps.pt` (sha256 `59597668…ca44a`). One V100 (32 768 MiB),
+  `pair_style mace no_domain_decomposition`, `run 0` then 50 NVT steps.
+- **Runs** (`sequana_gpu_dev`; tests, not registered):
+
+  | Job | Run dir (`runs/`) | System (atoms) | dtype | Result | timesteps/s (v2) |
+  |---|---|---|---|---|---|
+  | 11766850 | `mlmd-v3b-check` | cubo-puro (60) | float64 | PASS (LAMMPS = MACE) | 5.390 (17.955) |
+  | | | cubo222 (530) | float64 | PASS | 2.273 (4.871) |
+  | | | interface-1 (267) | float64 | PASS | 3.081 (7.013) |
+  | | | slab100-thick-4x4 (6576) | float64 | CUDA out of memory | — |
+  | 11766959 | `mlmd-v3b-check-3x3` | slab100-thick-3x3 (3699) | float64 | CUDA out of memory | — |
+  | 11766963 | `mlmd-v3b-check-f32` | interface-1 (267) | float32 | dE 2.763e-6 eV/atom, max dF 1.258e-4 eV/Å against the float64 eval | 3.648 |
+  | | | slab100-thick-4x4 (6576) | float32 | CUDA out of memory | — |
+  | 11766975 | `mlmd-v3b-dd4-test` | 3×3 and 4×4, 4 GPUs, domain decomposition | float64 | MPI_Init failed (`pmijobid missing in fullinit command`) | — |
+  | 11767064 | `mlmd-v3b-mem3x3-test` | slab100-thick-3x3 (3699), `expandable_segments` | float64 | CUDA out of memory (28.08 GiB allocated, 10.51 GiB more requested) | — |
+  | | | | float32 | PASS: peak 23 940 MiB ≤ 29 491 MiB | 0.486 |
+
+  - v2 speeds from `runs/mlmd-v2-check/check.tsv`.
+  - 11767064's criterion, fixed in its `run_info.json` before the run: PASS if LAMMPS
+    completes and the peak `memory.used` ≤ 90% of `memory.total`.
+  - The 3×3 in float32 has no LAMMPS = MACE comparison: the float64 Python eval of the 3×3
+    ran out of memory too. The float32 error was measured on interface-1, which has the
+    same environments. A float32 eval of the 3×3 is compared before the slab production.
+  - The 4-GPU run launched LAMMPS through `bash -c` inside `srun`; not retried.
+- **Decision C5** (owner, 2026-12-02: "sim, prossiga", answering the agent's proposal):
+  - keep the medium model;
+  - the slab runs the 3×3 in float32 on one GPU (ID-7, `docs/slab-thick.md`): 100 ps
+    (100 000 steps) ≈ 57 h per replica at 0.486 timesteps/s;
+  - ID-6 uses the float64 export, as ID-3 did (only the model changes).

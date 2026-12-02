@@ -1,7 +1,7 @@
 # 0018. Training protocol of the v3 model: multihead replay fine-tuning against MLMD instability
-- Status: Proposed (draft, 2026-11-29, SDumont; not accepted).
-- Date: 2026-11-29. Decided by: owner (pending), proposed by the agent. Process: training
-  protocol (ADR-0013).
+- Status: Accepted (2026-12-02, SDumont; C5 was the last open item).
+- Date: 2026-11-29. Decided by: owner (2026-11-29 to 2026-12-02), proposed by the agent.
+  Process: training protocol (ADR-0013).
 
 ## Context
 - **The failure.** `pb_mace_v2` lost atoms in 4 of 15 ID-3 MLMD replicas (1.0–5.1 ps;
@@ -67,8 +67,14 @@ training (`docs/mace-v3.md`). The protocol is not an ablation.
   not admissible: initial 430.06 meV/atom against the 400 limit; B gave 10.55
   (`results/mace-v3b-smoke/`, `results/mace-v3a-smoke2/`; `docs/mace-v3.md`, Results).
   The fine-tuned models keep the foundation's `ZBLBasis`.
-- Open before acceptance: C5, the size. MP-0b3 exists only as medium, so C5 is the MD
-  speed check of the v3 LAMMPS export (interface-1 and the 4×4 slab).
+- C5 decided by the MD checks, 2026-12-02 (`docs/mace-v3.md`, Results, C5). Owner: "sim,
+  prossiga", answering the agent's proposal: keep the medium model; the slab MLMD runs the
+  3×3 slab in float32 on one V100; the ID-3 systems (ID-6) stay in float64.
+  - MP-0b3 exists only as medium. On one V100 the 4×4 slab fits in neither float64 nor
+    float32, and the 3×3 does not fit in float64; the 3×3 in float32 fits (peak 23 940 of
+    32 768 MiB) at 0.486 timesteps/s.
+  - A 4-GPU domain-decomposition run failed at MPI start and was not retried; a small
+    foundation was not needed.
 - The agent's justification for each item is in `docs/mace-v3.md`, Design.
 - Open facts: internet on SDumont (the files came through the owner's laptop); the exact
   release of the current v1/v2 foundation file (MACE-MP-0 small, first generation, by size
@@ -78,7 +84,9 @@ training (`docs/mace-v3.md`). The protocol is not an ablation.
 - **Downloads** (foundation, replay data) need the owner's "ok", or the files come through
   the owner's laptop.
 - **Cost:** replay costs 3–15× naive per epoch (docs), plus any change of model size;
-  smoke runs measure it first.
+  smoke runs measure it first. Measured: 20–22 min per epoch on one V100 (stage 1, 200
+  epochs: ~70 h); MD 2.1–3.3× slower than v2 on the ID-3 systems.
 - **Tooling:** `scripts/prep_mace_train.py` must handle `pt_train_file` and an E0s file.
 - **Comparisons:** v2 stays the reference for the accuracy guards.
-- **Slab:** the slab MLMD (ID-5) waits for v3 to pass ID-6.
+- **Slab:** the slab MLMD waits for v3 to pass ID-6. It runs the 3×3 slab in float32 (C5),
+  so ID-5, fixed on the 4×4, is replaced by ID-7 before any run.

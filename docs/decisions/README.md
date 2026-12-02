@@ -24,7 +24,7 @@ teach-back (ADR-0013, superseding that part of ADR-0001).
 | [0015](0015-main-object-pb100-slab.md) | Main MLMD object: the PB(100)/water slab; Na relabelling in scope | Accepted; Na relabelling clause superseded by 0017 |
 | [0016](0016-na-label-protocol-q1.md) | Na label protocol: GTH-PBE-q1 at 700/70 | Superseded by 0017 |
 | [0017](0017-na-labels-keep-legacy.md) | Na labels: keep the legacy 700/70 labels; q1 rejected; no Na relabelling | Accepted |
-| [0018](0018-v3-training-protocol.md) | Training protocol of the v3 model: multihead replay fine-tuning against MLMD instability | Proposed |
+| [0018](0018-v3-training-protocol.md) | Training protocol of the v3 model: multihead replay fine-tuning against MLMD instability | Accepted |
 
 ## Template
 
