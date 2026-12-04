@@ -15,6 +15,26 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-04 — neumann — session recap; neumann queue read (no pb-mace jobs)
+- Goal: start-of-session recap on neumann; check which of the owner's jobs run on neumann.
+- Done:
+  - `/start-session`: clone in sync with `origin/main` at `dc9b005`, no pull; the 11
+    registered results pass their checksums; no purge rule on neumann.
+  - Queue read (owner's request, read-only): 39 jobs of the owner, none of pb-mace.
+  - Ledger: `cost_ledger.py add` added 0 rows (since 2026-11-29); 51 ended jobs outside the
+    project skipped.
+- Results: none.
+- Decisions: none.
+- Problems: v3 stage 1 (11767081) runs on SDumont and cannot be seen from neumann; its state
+  is unknown here.
+- Outside the project (same session): the zn-proton queue holds dependency chains whose
+  first job waits on a failed job, and one CP2K job runs on n09; reported to the owner,
+  nothing touched. No pb-mace file changed.
+- Next:
+  - SDumont: check 11767081 and follow the Now list.
+  - neumann: the owner chooses between the ID-7 analysis script with tests (agent's
+    proposal) and the isolated-H2O check (one CP2K job, ask first).
+
 ## 2026-12-02 — sdumont — C3 decided (B); C5 decided (medium, slab 3×3 in float32); v3 training queued
 - Goal: read the C3 smoke runs by their rule, fix the training length, check the v3 model
   in LAMMPS (C5) and start the full v3 training.

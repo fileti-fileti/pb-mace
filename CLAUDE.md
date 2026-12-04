@@ -137,7 +137,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-02 — sdumont
+- Updated: 2026-12-04 — neumann
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub; `pb_mace_v2` is the current model;
   main MLMD object: the PB(100)/water slab (ADR-0015), thick-water build in
   `data/slab100-thick/`, run as a 3×3 in float32 (ID-7 rule fixed, ID-5 withdrawn;
@@ -171,6 +171,6 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): dataset generation is out of scope now.
-- Last sync — neumann: 2026-12-02, end-of-session commit on top of `97d2f92`
+- Last sync — neumann: 2026-12-04, end-of-session commit on top of `dc9b005`
 - Last sync — sdumont: 2026-12-02, end-of-session commit on top of `93b63c4`
 <!-- END STATUS -->
