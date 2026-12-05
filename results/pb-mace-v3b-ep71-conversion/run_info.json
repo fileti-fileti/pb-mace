@@ -1,0 +1,82 @@
+{
+ "created": "2026-12-05T07:15:54",
+ "machine": "sdumont",
+ "host": "sdumont18",
+ "commit": "dc9b00551cb48bb6a3cf0ba0e0f04e28b835b9f1",
+ "tree_clean": true,
+ "purpose": "Test, not a claim: the best v3 stage-1 checkpoint so far, converted to a .model and a float64 LAMMPS file (head Default), for a planned interface-1 MLMD stability/RDF preview (ID-3 protocol) and a per-group valid.xyz evaluation. Nothing submitted.",
+ "owner": "2026-12-05: 'copia e converte' (after the agent's proposal to test the best checkpoint on interface-1 instead of the 3x3 slab)",
+ "source_checkpoint": {
+  "path": "runs/pb_mace_v3b/MACE_models/pb_mace_v3b_run-1_epoch-71.pt",
+  "job": "11767081 (running)",
+  "epoch": 71,
+  "log_epoch_71_head_Default": {
+   "loss": 0.01413818,
+   "rmse_f_meV_per_A": 117.57,
+   "rel_rmse_f_percent": 12.3,
+   "source": "runs/pb_mace_v3b/MACE_models/pb_mace_v3b_run-1_train.txt"
+  },
+  "why_best": "MACE saves a checkpoint only when the validation loss improves and removes the previous one (mace/tools/train.py 299-332, checkpoint.py 157-159); saved with the EMA weights (train.py 328-332)",
+  "sha256": "fe33d714697e32e5c3a4aa71cb21a172a54c3fde4371aa31858ca17e2137e280",
+  "copy": "runs/pb_mace_v3b-best-ep71/pb_mace_v3b_run-1_epoch-71.pt (sha256 identical to the source at copy time, 2026-12-05 07:08)"
+ },
+ "conversion": {
+  "script": "runs/pb_mace_v3b-best-ep71/convert.py",
+  "skeleton": {
+   "path": "/scratch/acmes/eudes.fileti3/projects/pb-mace-store/runs/pb_mace_v3b-smoke/MACE_models/pb_mace_v3b.model",
+   "sha256": "ab5d529f8bdc7c469e3b7ff8a3f1f147891200d9d702d44c28e35d4b5e9f315e"
+  },
+  "method": "torch.load skeleton (C3 smoke-run model B, same config but max_num_epochs) + load_state_dict(strict=True) + torch.save",
+  "checks": {
+   "strict_load": "passed",
+   "n_tensors": 99,
+   "roundtrip_equal_to_checkpoint": true,
+   "n_tensors_changed_vs_skeleton": 31,
+   "dtypes": [
+    "torch.float64"
+   ],
+   "heads": [
+    "pt_head",
+    "Default"
+   ],
+   "devices_after_reload": [
+    "cpu",
+    "cuda:0"
+   ]
+  },
+  "parameters": {
+   "n_parameters": 34,
+   "n_changed": 31,
+   "changed_equals_parameters": false,
+   "changed_not_parameters": [],
+   "parameters_unchanged": [
+    "radial_embedding.bessel_fn.bessel_weights",
+    "readouts.1.linear_1.bias",
+    "readouts.1.linear_2.bias"
+   ]
+  },
+  "parameters_note": "radial_embedding.bessel_fn.bessel_weights is in no optimizer param group (mace/tools/scripts_utils.py get_params_options), so never trained; readouts.1.linear_{1,2}.bias have shape (0,)",
+  "devices_note": "some buffers reload on cuda:0 when a GPU is visible (e3nn code-generated submodules via torch.jit.load); the skeleton behaves the same",
+  "one_frame_eval_cpu": {
+   "frame_index": 62,
+   "config_type": "cubo_puro",
+   "natoms": 60,
+   "finite": true,
+   "dE_per_atom_eV": 0.00490257279961952,
+   "force_rmse_eV_per_A": 0.23711226133098026
+  },
+  "one_frame_note": "sanity only (finite output); not a statistic"
+ },
+ "model": {
+  "path": "runs/pb_mace_v3b-best-ep71/pb_mace_v3b-ep71.model",
+  "sha256": "3df3ae1fbcb1eadb6df8aa9dacb75a3392052824af40abbfef47a599da9473f0"
+ },
+ "lammps_model": {
+  "path": "runs/pb_mace_v3b-best-ep71/pb_mace_v3b-ep71.model-lammps.pt",
+  "sha256": "5c20dca426656e432edb1e9ff0c6b41927adaf2a651e08b101bb1995d3643243",
+  "command": "mace_create_lammps_model runs/pb_mace_v3b-best-ep71/pb_mace_v3b-ep71.model --dtype float64 --head Default",
+  "log": "runs/pb_mace_v3b-best-ep71/export.log",
+  "wall_s": 13.13
+ },
+ "pending": "conversion check against the training log: RMSE_F of head Default on valid.xyz must reproduce the epoch-71 log value, 117.57 meV/A (GPU eval, not run)"
+}
