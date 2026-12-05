@@ -368,6 +368,50 @@ Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
 - **Use in the slab:** only if ID-6 is yes and G1 and G2 pass. Then ID-5 production with v3
   (ID-7 since 2026-12-02: the 3×3 slab, C5).
 
+## Best-checkpoint preview on interface-1 (test; fixed 2026-12-05, before any run)
+- **Why.** The stage-1 log puts the validation RMSE_F of head Default at 117.0–119.4 meV/Å
+  from epoch 30 to 71 (G1 limit 80.82), with the LR still at 2e-4; at epoch 71 RMSE_F is
+  60% above v2's and MAE_F 17% (the excess sits in the tails). The preview tells, before
+  stage 1 ends, whether v3 is stable where v2 failed and whether the higher RMSE shows in
+  the RDFs (owner, 2026-12-05: interface-1 instead of the 3×3 slab; "copia e converte";
+  "prepara e me mostra").
+- **Not a claim** (a test, ADR-0013). ID-6, G1, G2 and the stage-2 rule do not change and
+  are read on the final v3 only.
+- **Model.** Epoch 71 of job 11767081 (MACE keeps only the best checkpoint, with the EMA
+  weights), copied and converted in `runs/pb_mace_v3b-best-ep71/` (`run_info.json`: strict
+  load, round trip equal to the checkpoint); LAMMPS export float64, head Default.
+- **Steps** (one job each, asked first):
+  1. **Conversion check** (`sequana_gpu_dev`): `prep_mace_eval.py` on `valid.xyz`
+     (`mace_eval_configs` uses head Default when `--head` is not given), then
+     `src/mace_errors.py`. Pass: all-atom RMSE_F within 0.1% of the epoch-71 log value,
+     117.571 meV/Å (v2: log 73.4763 at its best epoch, 390; eval 73.476). Reported: per
+     config_type and element, next to `results/pb-mace-v2-valid/`.
+  2. **LAMMPS = MACE** (`sequana_gpu_dev`): `prep_mlmd.py --check` with
+     `configs/mlmd/pb_mace_v3b_ep71_interface1.json` (its usual tolerances).
+  3. **MLMD** (`sequana_gpu`, ~2.5 h at 3.081 timesteps/s, `--time 04:00:00`), only after 1
+     and 2 pass: the same config, the ID-3 protocol (5 replicas, seeds 1001–1005, 5.5 ps,
+     350 K); only the model differs from `configs/mlmd/pb_mace_v2_rdf.json`.
+  4. **RDFs**: a `configs/rdf/` file with this run's paths and the settings of
+     `configs/rdf/mlmd_pb_mace_v2.json` (dr, nblocks, discard), then `src/rdf_compare.py`.
+- **Reading** (fixed before step 3 runs):
+  - Stability (ID-6 on one system): **S-yes** 0 of 5 replicas UNSTABLE; **S-no** 2 or
+    more; **S-inconclusive** exactly 1.
+  - RDFs: the ID-3 rule, unchanged (`docs/rdf-mlmd-vs-aimd.md`; against
+    `results/aimd-rdf-reference/`, unstable replicas in `--unstable`), one verdict per
+    group (framework, water, Na).
+- **What each outcome leads to** (the agent's proposal to the owner, fixed now):
+  - S-no: cancel job 11767081 and redesign C1 (e.g. a lower `weight_pt_head`), with a new
+    ADR.
+  - S-yes and RDF yes for every group: a guard on observables (the ID-3 rule on the three
+    ID-3 systems, with the final v3) in place of G1 for the slab use, as a new claim fixed
+    before the final v3 is evaluated; G1 is still read and reported.
+  - S-yes and any group no or inconclusive: the RMSE loss shows in the observable; G1
+    stays.
+  - S-inconclusive: stage 1 goes on; nothing is proposed from this test.
+- **Limits.** One checkpoint, epoch 71 of 200 (the final model can differ); one system;
+  reproduction, not transfer (interface-1 AIMD frames are in the training set); 5 replicas
+  of 5.5 ps (v2's interface-1 failures came at 1.0–4.9 ps).
+
 ## Cost
 - **Training** (C3 smoke runs): 20–22 min per epoch on one V100, validation included, so
   stage 1 (200 epochs) takes ~67–73 h. Add ~7 min for the initial evaluation and the
