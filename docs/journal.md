@@ -15,6 +15,98 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-06 — sdumont — v3 epoch-71 preview read (S-yes; RDFs framework yes, water and Na inconclusive); RDF window defect; v3 plateau vs v1
+- Goal: check the jobs; finish and read the v3 epoch-71 preview on interface-1
+  (`docs/mace-v3.md`, "Best-checkpoint preview"); discuss the G1 limit, a paper on cubo222 and
+  the interface, and how to find the source of v3's higher force error.
+- Done:
+  - Session of 2026-12-05 (closed without `/end-session`; logged here): `7f6e324` (preview
+    config, reading fixed in `docs/mace-v3.md`); `322a76c` (epoch-71 valid eval and the
+    conversion record registered); jobs 11772856 (valid eval), 11772867 (LAMMPS = MACE check)
+    and 11772917 (MLMD, 5 replicas). The approvals of those jobs were not logged.
+  - Sync: `git rebase origin/main` (owner "ok"), undone with `git reset --hard 322a76c` and
+    merge `c9fca8a` (owner "ok"); see Problems.
+  - `563bbea`: `src/rdf_compare.py --systems` (only the named AIMD systems; a name not in
+    AIMD_DIR is refused) with a test; `configs/rdf/mlmd_pb_mace_v3b_ep71_interface1.json`.
+    Suite: 202 tests OK in `mace_env`, 202 OK (19 skipped) with the system python.
+  - Step 4 on the login node: `src/rdf.py` (13 s) → `runs/mlmd-v3b-ep71-interface-1-rdf`;
+    `src/rdf_compare.py ... --replicas 5 --systems interface-1` →
+    `runs/mlmd-v3b-ep71-interface-1-compare`.
+  - Figure `runs/mlmd-v3b-ep71-interface-1-compare/rdf_compare_interface-1.{png,pdf}`
+    (g(r) and n(r) per pair, AIMD vs replicas and mean, r_c, verdicts), from a script in the
+    session scratchpad (not in the repo).
+  - Registered: `results/mlmd-v3b-ep71-check/`, `results/mlmd-v3b-ep71-interface-1/`,
+    `results/mlmd-v3b-ep71-interface-1-compare/` (owner: "Os 3, como proposto").
+  - Ledger: 3 rows added (11772856, 11772867, 11772917); 1 ended job outside the project
+    skipped (11761928, alcl3-urea-mlmd).
+  - Glossary: Ablation, First-peak window, Preview.
+- Results:
+  - 11767081 (v3 stage 1): running; head Default RMSE_F 116.23 meV/Å at epoch 143, lowest
+    116.04 at epoch 134; the scheduler state in the epoch-153 checkpoint has `_last_lr` 2e-4
+    (never reduced), `num_bad_epochs` 7.
+  - Preview step 1 (11772856): all-atom RMSE_F 117.571 meV/Å = the epoch-71 log value: pass.
+    Step 2 (11772867): dE 5.952e-11 eV/atom, max dF 1.020e-08 eV/Å, 4.302 timesteps/s: PASS.
+  - Step 3 (11772917): 5 of 5 replicas DONE (5500 steps, 551 frames each; no lost atoms, no
+    nan/inf): **S-yes** (v2 on interface-1: 3 of 5 unstable). Loop time 1052.59–1079.69 s per
+    replica (5.09–5.23 timesteps/s). Sanity only: mean T 345.9–354.0 K (steps ≥ 500).
+  - Step 4 (`results/mlmd-v3b-ep71-interface-1-compare/verdicts.tsv`): framework **yes**
+    (Fe2-C, Fe3-N, C-N), water **inconclusive** (O-H yes; O-O, Fe3-O, N-H inconclusive), Na
+    **inconclusive** (Na-C, Na-N, Na-O). Outcome row "S-yes and any group no or
+    inconclusive": G1 stays; nothing else changes. No group is "no".
+  - RDF rule defect: in 7 of 26 AIMD reference pairs the first-peak window ends 0.02–0.04 Å
+    after the smoothed maximum (interface-1 N-H, Na-C, Na-N, Na-O; cubo222 N-H, Na-C, Na-O):
+    r_c sits on the peak, set by noise, so r1 and n1 there do not measure the first shell.
+    The Na group of this preview carries no information; ID-3 uses the same rule.
+  - v2 → v3 (epoch 71), valid split, force RMSE (MAE) in meV/Å
+    (`results/pb-mace-v2-valid/`, `results/pb-mace-v3b-ep71-valid/`): all 73.5 → 117.6
+    (31.5 → 36.8); without Na atoms 47.2 → 103.8; Fe 89.2 → 204.5, N 73.7 → 182.2, O 41.5 →
+    99.4, C 41.4 → 44.1, H 19.3 → 15.6, Na 390.1 → 393.6; cubo222 99.8 → 181.2; vacancy types
+    RMSE 2.0–3.6×, MAE ≤ 1.5×. Dropping the 20 worst frames: 117.6 → 103.3.
+  - Equal epochs, head Default valid RMSE_F (training logs): v1 113.8 / 111.6 / 109.6 / 100.0
+    / 87.3 at epochs 40 / 70 / 100 / 150 / 190; v3b 118.3 / 117.6 / 116.6 at 40 / 70 / 100,
+    116.2 at 143; v2 (v1 continued) 73.48 at 390. v3 is ~5% above v1 up to epoch 70, then
+    stalls while v1 keeps improving.
+- Decisions:
+  - Owner, "ok par reset+merge": undo the rebase; agent: when the clone diverges, merge, not
+    rebase, because runs record the commit hash.
+  - Owner, "sim, ok para o systemas e para rodar no login node", then "ok" on the diff:
+    `--systems` and the RDF config (`563bbea`); RDFs of the preview on the login node.
+  - Owner, on the figure: the RDF comparisons are "muito boas", the differences small.
+  - G1: the owner asked why not 120 meV/Å; agent: G1 was a non-regression guard (1.1 × v2,
+    fixed 2026-11-29), and a limit chosen after seeing 116 is fitted to the result
+    (ADR-0013); G1 unchanged. A better accuracy rule can be fixed for a new model before it
+    is trained.
+  - Owner, "ok. para esse plano, vamos esperar": ablations, after 11767081 ends: A2 (naive
+    fine-tuning, MP-0b3 medium with its ZBL, `estimated` E0s, scheduler as v3, same data,
+    150 epochs; one smoke epoch first) and A1 (replay, `weight_pt_head` 0.1, else v3b, 150
+    epochs; only if A2 is unstable); reading fixed in an experiment doc before any run; each
+    job asked. Agent: 40-epoch runs would not separate the protocols (v1 was at 113.8 at
+    epoch 40).
+  - Dataset: the owner would add "todos os subsistemas que temos" (some were removed for
+    the Na errors); agent: v1–v3 already train on all 20 config types of `consolidado`, Na
+    frames included (the removal was in the legacy `pb_t2A2`); the dataset stays fixed in
+    the ablations; other subsystems, if any, wait for the owner's list.
+  - Paper (no decision): agent's view: cubo222 dynamics feasible (~196 ps/day per V100,
+    C5 bench), the 3×3 slab not for dynamics (~42 ps/day); a paper needs DFT single points
+    on MLMD frames (out of scope now), ns stability, the window fix and short-time dynamics
+    vs AIMD.
+- Problems:
+  - The rebase rewrote `7f6e324` and `322a76c`, which three runs' `run_info.json` and
+    `results/pb-mace-v3b-ep71-conversion/PROVENANCE.json` record; undone before any push
+    (both are in the history again). Root cause: the agent proposed the rebase without
+    checking the recorded hashes.
+  - `src/rdf_compare.py` walked every AIMD system and refused a one-system MLMD run
+    ("missing MLMD files"); fixed by `--systems` (`563bbea`).
+  - The 2026-12-05 session ended without `/end-session` (no journal entry, commits unpushed).
+  - The RDF first-peak window defect above (agent's rule, 2026-11-19); ID-3 held until the
+    owner decides.
+- Next:
+  - When 11767081 ends (~2026-12-07): the stage-2 rule, register, LAMMPS export float64 and
+    float32, ID-6, G1, G2 (ask each job).
+  - Experiment doc for A2/A1 with the reading fixed; A2 smoke epoch (ask).
+  - Owner: the RDF window fix (a new claim) before ID-3; the list of other subsystems; which
+    run "nem chegou a evoluir".
+
 ## 2026-12-04 — neumann — session recap; neumann queue read (no pb-mace jobs)
 - Goal: start-of-session recap on neumann; check which of the owner's jobs run on neumann.
 - Done:

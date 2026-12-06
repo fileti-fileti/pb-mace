@@ -2,6 +2,7 @@
 
 One line per term.
 
+- **Ablation**: a training that changes one factor of a protocol against a reference model, to find which change causes an effect (v3 plan, 2026-12-06: A2 naive fine-tuning without replay, A1 replay with `weight_pt_head` 0.1).
 - **ADR**: Architecture Decision Record, `docs/decisions/NNNN-*.md`; never edited once accepted, only superseded.
 - **AIMD**: ab initio molecular dynamics (here CP2K); the reference for the MLMD RDFs.
 - **Bare repo**: a git repo with no working tree; `origin` of the neumann repos created before ADR-0012.
@@ -24,6 +25,7 @@ One line per term.
 - **Fe2 / Fe3**: CP2K kind labels of the two iron sites, C-bound (Fe2) and N-bound (Fe3, with U in qz); MACE has one Fe element, so the MLMD assigns them from geometry (Fe with a C within 2.4 Å = Fe2; `scripts/prep_mlmd.py`).
 - **Fe motif**: the first shell of an Fe as (nC, nN, nO) within 2.6 Å, e.g. (0, 5, 1) = Fe(III) with 5 N and 1 water O; used to compare a structure's environments with the training set's.
 - **Fine-tuning**: training a model starting from the weights of a foundation model.
+- **First-peak window**: the RDF reading rule's range for r1 and n1, from contact to r_c, the first local minimum after the first local maximum of the AIMD g(r) on its 5-bin running mean (`src/rdf_compare.py`); in 7 of 26 AIMD reference pairs it ends 0.02–0.04 Å after the maximum, set by noise (2026-12-06).
 - **First-shell quantities**: r1 (position of the first peak of g(r)), g1 (its height) and n1 (coordination number at the AIMD's first minimum); the RDF reading rule judges r1 and n1 (`src/rdf_compare.py`).
 - **force_mh_ft_lr**: MACE flag; without it, multihead fine-tuning silently sets lr 1e-4, `ema` True and `ema_decay` 0.99999. The v3 configs set it True to keep lr 2e-4 and EMA 0.99 (`docs/mace-v3.md`).
 - **Foundation model**: a MACE model pre-trained on a broad dataset; here MACE-MP-0 small (`data/foundation/`).
@@ -40,6 +42,7 @@ One line per term.
 - **Net force**: |ΣF|, the norm of the summed reference forces of a frame; zero for exact forces in a periodic cell, so its size measures label error (large in the Na frames, `docs/na-label-grid-error.md`).
 - **Parity plot**: model prediction against reference label, per frame (energy) or per force component; `src/plot_parity.py`.
 - **Patience**: epochs without a validation-loss improvement before MACE stops training (`patience`, 40) or lowers the learning rate (`scheduler_patience`, 50).
+- **Preview**: an MLMD test of a training's best checkpoint before the training ends, with its reading fixed before the run (`docs/mace-v3.md`); a test, not a claim.
 - **pt_head**: in MACE multihead fine-tuning, the head trained on the replay data; its E0s are the foundation's (`run_train.py`); our head is exported to LAMMPS with `mace_create_lammps_model --head <ours>`.
 - **RDF**: radial distribution function g(r) of an atom pair.
 - **q1 check**: test of the Na q1 labelling protocol against Na q9 at 2000 Ry on 12 interface frames (relative energies, kT threshold); rule in `docs/na-relabel.md`, condition of ADR-0016.
