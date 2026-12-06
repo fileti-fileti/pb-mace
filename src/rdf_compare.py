@@ -2,11 +2,14 @@
 """MLMD vs AIMD RDF comparison: the reading rule of docs/rdf-mlmd-vs-aimd.md (fixed 2026-11-19).
 
     <env>/bin/python src/rdf_compare.py AIMD_DIR MLMD_DIR OUTDIR --replicas R [--unstable LIST]
+        [--systems LIST]
 
 AIMD_DIR: the registered AIMD reference (results/aimd-rdf-reference/): rdf_<sys>_<A>-<B>.dat
 (r g g_err n). MLMD_DIR: src/rdf.py output of the replicas, systems named <sys>_r<k>
 (k = 1..R), with their _blocks.dat. --unstable: comma-separated <sys>_r<k> replicas that
 lost atoms or gave non-finite values (prep_mlmd.py UNSTABLE).
+--systems: comma-separated AIMD systems to compare (default: every system in AIMD_DIR); a
+name not in AIMD_DIR is refused.
 
 Per system and pair:
 - first peak: from contact to r_c, the first local minimum after the first local maximum of
@@ -179,11 +182,17 @@ def find_pairs(aimd_dir):
     return out
 
 
-def run(aimd_dir, mlmd_dir, replicas, unstable):
+def run(aimd_dir, mlmd_dir, replicas, unstable, systems=None):
     """-> (compare rows, verdict rows). Unstable replicas are left out of the statistics and
-    make every group of their system "no"."""
+    make every group of their system "no". systems: only these AIMD systems (None: all)."""
     comp, groups = [], {}
-    for system, pair in find_pairs(aimd_dir):
+    found = find_pairs(aimd_dir)
+    if systems:
+        unknown = sorted(set(systems) - {s for s, _ in found})
+        if unknown:
+            raise ValueError("systems not in {}: {}".format(aimd_dir, ", ".join(unknown)))
+        found = [(s, p) for s, p in found if s in systems]
+    for system, pair in found:
         group = group_of(pair)
         names = ["{}_r{}".format(system, k) for k in range(1, replicas + 1)]
         mlmd = [os.path.join(mlmd_dir, "rdf_{}_{}.dat".format(nm, pair))
@@ -226,12 +235,14 @@ def main(argv=None):
     ap.add_argument("outdir")
     ap.add_argument("--replicas", type=int, required=True)
     ap.add_argument("--unstable", default="")
+    ap.add_argument("--systems", default="")
     a = ap.parse_args(argv)
     if os.path.exists(a.outdir):
         sys.exit("{}: exists; pick a new OUTDIR".format(a.outdir))
     commit = git_commit()
     unstable = [u for u in a.unstable.split(",") if u]
-    comp, ver = run(a.aimd_dir, a.mlmd_dir, a.replicas, unstable)
+    systems = [s for s in a.systems.split(",") if s] or None
+    comp, ver = run(a.aimd_dir, a.mlmd_dir, a.replicas, unstable, systems)
     os.makedirs(a.outdir)
     with open(os.path.join(a.outdir, "compare.tsv"), "w") as f:
         f.write("system\tpair\tgroup\tr_c\tquantity\taimd\taimd_err\tmlmd_mean\tmlmd_sd\t"
@@ -246,7 +257,8 @@ def main(argv=None):
     with open(os.path.join(a.outdir, "compare_info.json"), "w") as f:
         json.dump({"commit": commit, "aimd_dir": os.path.abspath(a.aimd_dir),
                    "mlmd_dir": os.path.abspath(a.mlmd_dir), "replicas": a.replicas,
-                   "unstable": unstable, "smooth_bins": SMOOTH, "tol_r1_A": TOL_R1,
+                   "unstable": unstable, "systems": systems or "all",
+                   "smooth_bins": SMOOTH, "tol_r1_A": TOL_R1,
                    "sigma": "s * sqrt(1 + 1/R)",
                    "tol_n1_fraction": TOL_N1, "groups": GROUPS}, f, indent=1)
     return 0

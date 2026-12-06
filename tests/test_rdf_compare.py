@@ -135,6 +135,18 @@ class TestRdfCompare(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.m.run(self.aimd, self.mlmd, 5, [])            # r5 missing and not unstable
 
+    def test_systems_filter(self):
+        self.make("a", "Fe2-C", 2.0, [2.0] * 5)
+        g, n = curve(2.0)
+        write_dat(os.path.join(self.aimd, "rdf_b_Fe2-C.dat"), g, n)    # AIMD only, no MLMD
+        with self.assertRaises(ValueError):
+            self.m.run(self.aimd, self.mlmd, 5, [])                   # b missing: refused
+        comp, ver = self.m.run(self.aimd, self.mlmd, 5, [], systems=["a"])
+        self.assertEqual({row[0] for row in comp}, {"a"})
+        self.assertEqual([(v[0], v[1]) for v in ver], [("a", "framework")])
+        with self.assertRaises(ValueError):
+            self.m.run(self.aimd, self.mlmd, 5, [], systems=["c"])    # not in AIMD_DIR
+
     def test_pair_outside_groups_refused(self):
         self.make("s", "Fe2-N", 2.0, [2.0] * 5)
         with self.assertRaises(ValueError):
