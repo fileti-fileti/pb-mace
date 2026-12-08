@@ -151,3 +151,32 @@ result and never changed afterwards; a changed rule makes a new claim.
   lateral size (lateral convergence not tested); float32.
 - Evidence: pending
 - Method: `docs/slab-thick.md`; `docs/mace-v3.md`, C5. Jobs: pending. Cost: pending
+
+### ID-8. Does the multihead replay (C1) keep v3b's validation force RMSE above v1's, and is the model stable on interface-1 without it? (pending)
+- Rule, fixed before any ablation run (2026-12-08, `docs/v3-ablations.md`; plan: owner,
+  2026-12-06, "ok. para esse plano, vamos esperar"):
+  - A2 = `pb_mace_v3b` without replay (naive fine-tuning; same foundation, E0s, scheduler,
+    data and seed), 150 epochs (`configs/mace/pb_mace_a2.yaml`).
+  - R(run, N): head-`Default` validation force RMSE of the epoch with the lowest
+    head-`Default` validation loss among the first N epochs (MACE log).
+    G = R(v3b, 150) − R(v1, 150) = 116.45 − 99.83 = 16.61 meV/Å (logs of
+    `runs/pb_mace_v{1,3b}/`; reprinted from the registered logs before the reading);
+    f = (R(v3b, 150) − R(A2, 150)) / G.
+  - Q1 (replay): **yes** if f ≥ 2/3 (R(A2, 150) ≤ 105.37 meV/Å); **no** if f ≤ 1/3
+    (R(A2, 150) ≥ 110.91 meV/Å); otherwise **inconclusive**.
+  - Q2 (stability): A2's model on interface-1, protocol of the v3 epoch-71 preview
+    (`docs/mace-v3.md`; 5 replicas, seeds 1001–1005, 5.5 ps, 350 K): **yes** if 0 of 5
+    replicas lose atoms or give non-finite values; **no** if 2 or more; **inconclusive** if
+    exactly 1.
+  - A1 (`weight_pt_head` 0.1, otherwise v3b, 150 epochs) runs only if Q2 is not yes; it is
+    read by the same rules, with R(A1, 150) in place of R(A2, 150).
+- Numbers: pending
+- Reading: pending
+- Limits:
+  - one seed per run; 150 epochs (v1 was still falling there);
+  - unequal optimizer steps per epoch: v3b 5777 (replay included), v1 and A2 1277;
+  - v1 differs from A2 in three factors (foundation, E0s, scheduler), so "no" on Q1 does
+    not tell which of them matters;
+  - Q2: one system, 5 replicas of 5.5 ps; reproduction, not transfer.
+- Evidence: pending
+- Method: `docs/v3-ablations.md`. Jobs: pending. Cost: pending

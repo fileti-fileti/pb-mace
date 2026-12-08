@@ -1,0 +1,42 @@
+# pb_mace_a2: ablation A2 of v3 (docs/v3-ablations.md), fixed 2026-12-08 before any run.
+# pb_mace_v3b without multihead replay (C1): naive fine-tuning of the same foundation
+# (MP-0b3 medium, with its ZBL pair repulsion), the same E0s ("estimated"), scheduler and
+# data, 150 epochs. Removed from pb_mace_v3b.yaml: multiheads_finetuning True and the replay
+# keys (pt_train_file, replay_cache_file, num_samples_pt, filter_type_pt, subselect_pt,
+# atomic_numbers, weight_pt_head, force_mh_ft_lr); lr 2e-4 and EMA 0.99 are set explicitly
+# below, as v3b had them. max_num_epochs 150.
+# Paths under data/ are relative to the repo root; prep_mace_train.py writes absolute paths
+# into runs/<name>/config.yaml. Do not run mace_run_train on this file.
+model: "MACE"
+name: "pb_mace_a2"
+foundation_model: data/foundation/v3/mace-mp-0b3-medium.model
+train_file: data/consolidado/train.xyz
+valid_file: data/consolidado/valid.xyz
+energy_key: "REF_energy"
+forces_key: "REF_forces"
+E0s: "estimated"
+multiheads_finetuning: False
+loss: "weighted"
+energy_weight: 1.0
+forces_weight: 100.0
+stress_weight: 0.0
+lr: 0.0002
+batch_size: 2
+valid_batch_size: 2
+max_num_epochs: 150
+patience: 40
+scheduler_patience: 10
+seed: 1
+r_max: 6.0
+ema: true
+ema_decay: 0.99
+amsgrad: true
+default_dtype: float64
+device: cuda
+enable_cueq: False
+model_dir: MACE_models
+log_dir: MACE_models
+results_dir: MACE_models
+checkpoints_dir: MACE_models
+save_all_checkpoints: False
+restart_latest: true

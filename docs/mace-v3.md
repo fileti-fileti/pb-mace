@@ -412,6 +412,62 @@ Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
   reproduction, not transfer (interface-1 AIMD frames are in the training set); 5 replicas
   of 5.5 ps (v2's interface-1 failures came at 1.0–4.9 ps).
 
+## Stage 2: `pb_mace_v3b_s2` (fixed 2026-12-08, before its job)
+- **The rule** (Epochs, above), applied to stage 1: job 11767081, `runs/pb_mace_v3b/`,
+  COMPLETED 2026-12-07, MACE log `pb_mace_v3b_run-1.log`.
+  1. Stage 1 reached epoch 199 (no early stopping): **yes**.
+  2. The best head-`Default` validation loss of epochs 160–199 is 0.01313886 (epoch 196);
+     of epochs 120–159, 0.01336777 (epoch 153). That is 1.71% lower: **yes**.
+  - So stage 2 runs (asked first).
+  - **Which loss.** The rule did not name a head when it was fixed (v1 and v2 have one).
+    - The agent computed three readings before the choice: head `Default` 1.71% lower
+      (stage 2 runs); `pt_head` 6.19% higher and the sum of both heads 3.50% higher (no
+      stage 2).
+    - Owner, 2026-12-08: "ok, Default".
+    - Agent's reason: MACE itself checkpoints, stops early and steps the LR scheduler on
+      that loss (`mace/tools/train.py`, "consider only the last head"), and condition 1
+      already depends on it.
+- **Stage 1 facts** (monitoring):
+  - Best epoch 196: head `Default` valid RMSE_F 115.93 meV/Å, RMSE_E per atom 5.02 meV.
+  - The LR stayed 2e-4 for all 200 epochs. Checkpoint of epoch 196: `_last_lr` 2e-4,
+    `num_bad_epochs` 6, scheduler `best` 0.01317253 (epoch 189).
+    - New validation minima came at most 11 epochs apart, and the LR was never reduced:
+      `scheduler_patience` 10 (C4) never acted.
+  - Time: ~21 min per epoch, 72 h of training, then 48 min of final metrics.
+- **Design.**
+  - `configs/mace/pb_mace_v3b_s2.yaml` is the v3b config with `name: "pb_mace_v3b_s2"` and
+    `max_num_epochs: 400`.
+  - `prep_mace_train.py --init-checkpoint` copies
+    `runs/pb_mace_v3b/MACE_models/pb_mace_v3b_run-1_epoch-196.pt`, the only checkpoint
+    MACE kept (the best).
+  - MACE loads from it the model (EMA weights) and the Adam and scheduler states, and
+    starts at epoch 196. So it trains epochs 196–399, 204 epochs; stage 1's epochs 197–199
+    are redone from epoch 196.
+  - Early stopping restarts at 0 (patience 40) and the best loss resets, so the first
+    stage-2 epoch is always saved (as for v2, `docs/mace-training.md`).
+- **Model v3** (fixed before stage 2 is trained, as for v1/v2): of stage 1 (epoch 196, loss
+  0.01313886) and stage 2, the one with the lower head-`Default` validation loss in its log
+  line. The registration, the LAMMPS exports, ID-6, G1 and G2 use that model.
+- **Checks in the first ~15 min of the job.** The agent reads them. A failure is reported
+  before anything else, and the owner decides whether to cancel.
+  1. The log loads `pb_mace_v3b_s2_run-1_epoch-196.pt` and starts at epoch 196. MACE
+     swallows a failed load and would train from the foundation at epoch 0
+     (`mace/cli/run_train.py`, `restart_latest`).
+  2. The initial head-`Default` evaluation equals epoch 196's (loss 0.01313886, RMSE_F
+     115.93), up to GPU nondeterminism.
+  3. The replay set is the same. MACE reselects it at the start, seeded
+     (`mace/cli/fine_tuning_select.py`, `np.random.seed`), so
+     `mp_finetuning-pb_mace_v3b_s2_run-1.xyz` and the valid-indices file must have the same
+     sha256 as stage 1's.
+  4. The head-`Default` E0s in the log equal stage 1's.
+- **Compute:** `sequana_gpu`, 1 V100, `--exclude sdumont8042`, `--time 4-00:00:00` (as
+  stage 1). That is ~204 × 21 min ≈ 72 h, plus setup and ~48 min of metrics, ≈ 74 h. If the
+  job is cut, it resubmits itself at most twice (`restart_latest`).
+- **Run:** `python3 scripts/prep_mace_train.py configs/mace/pb_mace_v3b_s2.yaml --partition
+  sequana_gpu --exclude sdumont8042 --time 4-00:00:00 --init-checkpoint
+  runs/pb_mace_v3b/MACE_models/pb_mace_v3b_run-1_epoch-196.pt`, then (ask first)
+  `cd runs/pb_mace_v3b_s2 && sbatch job.sbatch`.
+
 ## Cost
 - **Training** (C3 smoke runs): 20–22 min per epoch on one V100, validation included, so
   stage 1 (200 epochs) takes ~67–73 h. Add ~7 min for the initial evaluation and the
