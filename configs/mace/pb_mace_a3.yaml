@@ -1,0 +1,41 @@
+# pb_mace_a3: ablation A3 of v3 (docs/v3-ablations.md, Q3; claim ID-9), fixed 2026-12-09
+# before any A2 or A3 epoch was read. A2 (configs/mace/pb_mace_a2.yaml) with the weighted
+# (MSE) loss of v1 and v2 in place of the Huber loss ("universal", delta 0.01) that MACE's
+# multihead mode gave v3b. Only name and loss differ from A2 (A2's huber_delta is unused by
+# "weighted"). It is the first version of pb_mace_a2.yaml (commit 8801091), whose smoke is
+# job 11778592.
+# Paths under data/ are relative to the repo root; prep_mace_train.py writes absolute paths
+# into runs/<name>/config.yaml. Do not run mace_run_train on this file.
+model: "MACE"
+name: "pb_mace_a3"
+foundation_model: data/foundation/v3/mace-mp-0b3-medium.model
+train_file: data/consolidado/train.xyz
+valid_file: data/consolidado/valid.xyz
+energy_key: "REF_energy"
+forces_key: "REF_forces"
+E0s: "estimated"
+multiheads_finetuning: False
+loss: "weighted"
+energy_weight: 1.0
+forces_weight: 100.0
+stress_weight: 0.0
+lr: 0.0002
+batch_size: 2
+valid_batch_size: 2
+max_num_epochs: 150
+patience: 40
+scheduler_patience: 10
+seed: 1
+r_max: 6.0
+ema: true
+ema_decay: 0.99
+amsgrad: true
+default_dtype: float64
+device: cuda
+enable_cueq: False
+model_dir: MACE_models
+log_dir: MACE_models
+results_dir: MACE_models
+checkpoints_dir: MACE_models
+save_all_checkpoints: False
+restart_latest: true

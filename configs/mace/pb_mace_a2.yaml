@@ -5,6 +5,10 @@
 # keys (pt_train_file, replay_cache_file, num_samples_pt, filter_type_pt, subselect_pt,
 # atomic_numbers, weight_pt_head, force_mh_ft_lr); lr 2e-4 and EMA 0.99 are set explicitly
 # below, as v3b had them. max_num_epochs 150.
+# 2026-12-09 (owner "ok", before any A2 epoch was read): loss "universal" (Huber, delta 0.01),
+# which MACE's multihead mode gave v3b in place of its configured "weighted"
+# (mace/cli/run_train.py:383, MACE 0.3.15; v3b log: UniversalLoss). The first version of this
+# file had "weighted": that is now A3 (configs/mace/pb_mace_a3.yaml).
 # Paths under data/ are relative to the repo root; prep_mace_train.py writes absolute paths
 # into runs/<name>/config.yaml. Do not run mace_run_train on this file.
 model: "MACE"
@@ -16,7 +20,8 @@ energy_key: "REF_energy"
 forces_key: "REF_forces"
 E0s: "estimated"
 multiheads_finetuning: False
-loss: "weighted"
+loss: "universal"
+huber_delta: 0.01
 energy_weight: 1.0
 forces_weight: 100.0
 stress_weight: 0.0

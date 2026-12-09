@@ -157,13 +157,18 @@ result and never changed afterwards; a changed rule makes a new claim.
   2026-12-06, "ok. para esse plano, vamos esperar"):
   - A2 = `pb_mace_v3b` without replay (naive fine-tuning; same foundation, E0s, scheduler,
     data and seed), 150 epochs (`configs/mace/pb_mace_a2.yaml`).
+    - Correction, 2026-12-09 (owner "ok"; before any A2 epoch was read): A2 also keeps
+      v3b's loss, `universal` (Huber, δ 0.01), which MACE imposes in multihead mode
+      (`mace/cli/run_train.py:383`, MACE 0.3.15); the first A2 config had `weighted`. The
+      rule is unchanged.
   - R(run, N): head-`Default` validation force RMSE of the epoch with the lowest
     head-`Default` validation loss among the first N epochs (MACE log).
-    G = R(v3b, 150) − R(v1, 150) = 116.45 − 99.83 = 16.61 meV/Å (logs of
+    G = R(v3b, 150) − R(v1, 150) = 116.45 − 99.83 = 16.62 meV/Å (logs of
     `runs/pb_mace_v{1,3b}/`; reprinted from the registered logs before the reading);
     f = (R(v3b, 150) − R(A2, 150)) / G.
   - Q1 (replay): **yes** if f ≥ 2/3 (R(A2, 150) ≤ 105.37 meV/Å); **no** if f ≤ 1/3
-    (R(A2, 150) ≥ 110.91 meV/Å); otherwise **inconclusive**.
+    (R(A2, 150) ≥ 110.91 meV/Å); otherwise **inconclusive**. (Typo fixed 2026-12-09,
+    before any A2 result: G read 16.61; both bounds were computed with 16.62.)
   - Q2 (stability): A2's model on interface-1, protocol of the v3 epoch-71 preview
     (`docs/mace-v3.md`; 5 replicas, seeds 1001–1005, 5.5 ps, 350 K): **yes** if 0 of 5
     replicas lose atoms or give non-finite values; **no** if 2 or more; **inconclusive** if
@@ -175,8 +180,31 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Limits:
   - one seed per run; 150 epochs (v1 was still falling there);
   - unequal optimizer steps per epoch: v3b 5777 (replay included), v1 and A2 1277;
-  - v1 differs from A2 in three factors (foundation, E0s, scheduler), so "no" on Q1 does
-    not tell which of them matters;
+  - v1 differs from A2 in four factors (foundation, E0s, scheduler, loss), so "no" on Q1
+    does not tell which of them matters (ID-9 tests the loss);
   - Q2: one system, 5 replicas of 5.5 ps; reproduction, not transfer.
+- Evidence: pending
+- Method: `docs/v3-ablations.md`. Jobs: pending. Cost: pending
+
+### ID-9. Without replay, does v3b's Huber force loss keep the validation force RMSE above v1's, and is a model trained with the MSE loss stable on interface-1? (pending)
+- Rule, fixed before any A3 run and before any A2 or A3 epoch was read (2026-12-09,
+  `docs/v3-ablations.md`, Q3; owner, on the proposal: "ok, prepara os diffs"):
+  - A3 = A2 (ID-8) with `loss: weighted` (MSE, as v1 and v2), 150 epochs
+    (`configs/mace/pb_mace_a3.yaml`). A2 has `universal` (Huber, δ 0.01), as v3b.
+  - R(run, N) and G = 16.62 meV/Å as in ID-8; g = (R(A2, 150) − R(A3, 150)) / G.
+  - Q3 (loss): **yes** if g ≥ 2/3 (R(A2, 150) − R(A3, 150) ≥ 11.08 meV/Å); **no** if
+    g ≤ 1/3 (difference ≤ 5.54 meV/Å, negative included); otherwise **inconclusive**.
+  - Stability, only if Q3 is yes: A3's model by the ID-8 Q2 protocol (5 replicas, seeds
+    1001–1005, 5.5 ps, 350 K, interface-1): **S-yes** if 0 of 5 replicas lose atoms or give
+    non-finite values; **S-no** if 2 or more; **S-inconclusive** if exactly 1.
+- Numbers: pending
+- Reading: pending
+- Limits:
+  - one seed per run; 150 epochs (v1 was still falling there);
+  - read without replay only: MACE imposes `universal` in multihead mode, so replay with
+    the MSE loss is not tested;
+  - each run's epoch is picked by its own validation loss (Huber for A2, MSE for A3), as
+    MACE keeps its model;
+  - stability: one system, 5 replicas of 5.5 ps; reproduction, not transfer.
 - Evidence: pending
 - Method: `docs/v3-ablations.md`. Jobs: pending. Cost: pending
