@@ -55,8 +55,9 @@ vamos esperar" (journal 2026-12-06, Decisions). The reading rule below is fixed 
   validation force RMSE (all atoms, `valid.xyz`), i.e. the model MACE holds after N epochs.
   - Source: the `Epoch k: head: Default, loss=…, RMSE_F=…` lines of the run's MACE log
     (`MACE_models/<name>_run-1.log`, < 1 MiB, so it can be registered).
-  - Printed by a log reader in `src/` with a test, written before A2's result is read.
-    TODO(agent): `src/plot_training.py` refuses multihead logs (two eval lines per epoch).
+  - Printed by `src/training_log.py --head Default --epochs 120,150 LOG` (test:
+    `tests/test_training_log.py`), written 2026-12-09 before any A2 epoch was read; on
+    the v1 and v3b logs it reprints the reference table below.
 - **References** (agent's parse of the two runs' MACE logs, 2026-12-08; MAE_F from their
   `_train.txt`; the log reader reprints them before the reading). Values in meV/Å:
 
@@ -131,7 +132,7 @@ vamos esperar" (journal 2026-12-06, Decisions). The reading rule below is fixed 
      - `pair_repulsion_fn` in the saved model.
 3. **A2** (ask first): `prep_mace_train.py configs/mace/pb_mace_a2.yaml --partition
    sequana_gpu --exclude sdumont8042 --time <from the smoke>`.
-4. **Register** the MACE logs: A2, v1 and v3b stage 1. Then the log reader, then Q1.
+4. **Register** the MACE logs: A2, v1 and v3b stage 1. Then `src/training_log.py`, then Q1.
 5. **Q2**, one job each, asked first: conversion check, LAMMPS = MACE, then MLMD, as steps
    1–3 of the epoch-71 preview, with a `configs/mlmd/` file that changes only the model.
 
