@@ -39,6 +39,7 @@ One line per term.
 - **Multihead replay**: MACE fine-tuning that keeps a second head trained on a replay subset of the foundation's training data (`--multiheads_finetuning True`, `--pt_train_file`, `--num_samples_pt`, `--weight_pt_head`); v1 and v2 used plain fine-tuning (`False`). Chosen for v3 (owner, 2026-11-29; ADR-0018 Proposed).
 - **Na model check**: claim ID-4: are the `pb_mace_v2` Na forces closer to the converged Na q9 2000/70 labels than to the legacy 700/70 labels it was trained on (`docs/na-model-check.md`)?
 - **Nanocube**: the owner's water-passivated Prussian-blue cube of 5×5×5 Fe sites (corners removed, hydrated Fe(CN)₆ vacancy at the centre, interior Na⁺), neumann `~/prussian-blue/cubo/dataset/nanocubo/nanocubo_vac.pdb`; dropped as the main MLMD object by ADR-0015 (2026-11-25).
+- **Naive fine-tuning**: MACE fine-tuning of a foundation model on our data only (`multiheads_finetuning: False`, no replay head); v1, v2 and the ablations A2 and A3 (`docs/v3-ablations.md`).
 - **Net force**: |ΣF|, the norm of the summed reference forces of a frame; zero for exact forces in a periodic cell, so its size measures label error (large in the Na frames, `docs/na-label-grid-error.md`).
 - **Parity plot**: model prediction against reference label, per frame (energy) or per force component; `src/plot_parity.py`.
 - **Patience**: epochs without a validation-loss improvement before MACE stops training (`patience`, 40) or lowers the learning rate (`scheduler_patience`, 50).
@@ -68,4 +69,5 @@ One line per term.
 - **Teach-back**: the owner explains a research decision in their own words before it is adopted; not used in this project (ADR-0013).
 - **Training NN range**: per element pair, the shortest nearest-neighbour distance in the train + valid labels; a trajectory below it is outside the training domain (domain check, journal 2026-11-21).
 - **Translation test**: a whole frame shifted rigidly by fractions of the DFT grid spacing; exact forces do not change, so the spread of the CP2K forces over the shifts measures the grid (egg-box) error without a model (`docs/na-label-grid-error.md`).
+- **Universal loss**: MACE's `loss: universal`, a Huber loss on energy per atom, forces and stress with `huber_delta` (default 0.01; the force δ shrinks for large reference forces). MACE imposes it in multihead mode (`mace/cli/run_train.py:383`), so v3b trained with it although its config says `weighted` (found 2026-12-09); v1 and v2 used the weighted MSE.
 - **ZBL**: Ziegler–Biersack–Littmark screened-nuclear repulsion; added to an MLFF at short range as a barrier against extrapolation holes (proposed for v3, not decided).

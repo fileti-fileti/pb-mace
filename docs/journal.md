@@ -15,6 +15,83 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-09 — sdumont — v3 stage 2 queued; v3b trained with MACE's Huber loss: A2 corrected, A3 and ID-9 added; log reader
+- Goal: check the jobs after v3 stage 1; submit stage 2 and the A2 smoke; write the log
+  reader of the ablation rule; log the 2026-12-08 session.
+- Done:
+  - Session of 2026-12-08 (closed without `/end-session`; logged here): `8801091`, the
+    stage-2 rule applied (head-`Default` best loss of epochs 160–199 1.71% below that of
+    120–159, so stage 2 runs), `configs/mace/pb_mace_v3b_s2.yaml`, `docs/v3-ablations.md`
+    with pending claim ID-8, `configs/mace/pb_mace_a2.yaml`; `runs/pb_mace_v3b_s2`
+    prepared at `8801091`, not submitted.
+  - Jobs: 11778591 (v3 stage 2, `runs/pb_mace_v3b_s2`, `sequana_gpu`, 4 days; PENDING at
+    session end); 11778592 (A2 smoke, `runs/pb_mace_a2-smoke`, `sequana_gpu_dev`);
+    11778613 (A2 smoke2, `runs/pb_mace_a2-smoke2`, at `844fc31`; RUNNING at session end).
+  - `3b963f0`: `src/training_log.py` (R(run, N) of the ablation rule, single- and
+    multihead MACE logs; refuses an unparsable validation line and a repeated
+    (epoch, head)) with `tests/test_training_log.py` (5 tests); the TODO(agent) of
+    `docs/v3-ablations.md` closed; ledger row 11767081. Suite: 207 OK (19 skipped) with
+    the system python 3.6.8, 207 OK in `mace_env`.
+  - `844fc31`: A2 with `loss: universal`, `huber_delta: 0.01`;
+    `configs/mace/pb_mace_a3.yaml` (the first A2 config, MSE); ID-8 correction note and
+    four-factor limit; claim ID-9 (pending); G typo fixed (16.61 → 16.62); smokes on the dev
+    partition with `--max-chain 0`.
+  - Ledger: rows 11767081 and 11778592. Glossary: Naive fine-tuning, Universal loss.
+- Results:
+  - 11767081 (v3 stage 1): COMPLETED 0:0, 2026-12-07 05:43 (3-00:58:27); best epoch 196,
+    head-`Default` valid RMSE_F 115.93 meV/Å, RMSE_E 5.02 meV/atom (MACE log).
+  - `src/training_log.py` on the logs reprints the ID-8 references: v1 R(·, 120) 107.59,
+    R(·, 150) 99.83 (epoch 149); v3b 116.80 and 116.45 (epoch 145); v3b initial 10.55 meV,
+    357.69 meV/Å, best epoch 196 (loss 0.01313886, 115.93); v2 best epoch 390, 73.48.
+  - 11778592 (A2 smoke with `loss: weighted`, now A3's config): one head, `Default`;
+    head-`Default` E0s equal to v3b's (Na differs by 6e-14 eV); initial head-`Default`
+    RMSE_E 10.55 meV/atom and RMSE_F 357.69 meV/Å, as v3b; 667 batches in 304 s, ~0.46 s
+    per batch, ~10 min per epoch. Cut before the end of epoch 0: no epoch value exists.
+  - **v3b's loss was not its configured one.** MACE 0.3.15 sets `args.loss = "universal"`
+    in multihead mode (`mace/cli/run_train.py:383`): v3b's log has
+    `UniversalLoss(energy_weight=1.000, forces_weight=100.000, stress_weight=0.000)`
+    (Huber, `huber_delta` 0.01), the A2 smoke `WeightedEnergyForcesLoss(...)`; initial
+    head-`Default` loss 0.10781424 (v3b) vs 8.27271850 (smoke) at equal RMSEs. v3b's lr
+    (2e-4) and EMA (0.99) were kept by `force_mh_ft_lr: True` (param groups at 2e-4); its
+    "setting learning rate to 0.0001" line is printed either way.
+  - Hypothesis, no claim (ID-9 tests it): Huber at 10 meV/Å is close to L1 for ~100 meV/Å
+    force errors, which fits v3b at 150 epochs: MAE_F 35.27 vs v1 41.45, RMSE_F 116.45 vs
+    99.83 (`docs/v3-ablations.md`), the excess in the worst frames (journal 2026-12-06).
+- Decisions:
+  - Owner, 2026-12-08, "ok, Default": the stage-2 rule read on the head-`Default` loss
+    (`docs/mace-v3.md`, Stage 2).
+  - Owner, "ok, submete os dois": 11778591 and 11778592.
+  - Owner, "ok, pode começar" and "ok, pode aplicar os dois diffs": the log reader, the
+    ledger row, the doc's TODO(agent) (`3b963f0`, owner "ok, pode commitar").
+  - Owner, "ok, prepara os diffs", then "sim" on the diff (`844fc31`): A2 keeps v3b's loss
+    (`universal`), a config correction before any A2 epoch was read (ID-8's rule
+    unchanged); A3 (MSE) with ID-9, rule fixed before any A2 or A3 epoch was read. Agent:
+    otherwise A2 changes two factors (replay and loss) and a Q1 "yes" could come from the
+    loss; replay with MSE cannot be tested without patching MACE.
+  - Owner, "corrija", on the agent's proposal to move ID-8's "no" bound from 110.91 to
+    110.92: the agent found its own error (the typo was G, 116.45 − 99.83 = 16.62, not
+    16.61; both bounds were computed with 16.62) and proposed the G fix instead; owner
+    "sim".
+  - Owner, "sim, submete o smoke2": 11778613.
+- Problems:
+  - 11778592: `mace_run_train rc=124` at 09:25:31 (the job's 5-min margin of the 20-min
+    limit; ~7.5 min setup, ~10 min per epoch), then `wall time reached: resubmitting
+    (chain 1 of 2)` and `sbatch: error: AssocMaxSubmitJobLimit` (`sequana_gpu_dev`: one job
+    at a time). Root cause: the doc estimated ~5 min per epoch from v3b's time scaled by
+    configurations (v3b's replay batches are small); smokes now use `--max-chain 0`.
+  - The 2026-12-08 session ended without `/end-session` (no journal entry, commit
+    unpushed).
+  - The agent's first ID-8 bound fix was wrong (computed with the typo'd G); caught before
+    it was applied.
+  - The session moved to another login node mid-way; `/tmp` is node-local, so the
+    scratchpad proposals were lost and rebuilt. `cp` is aliased to `cp -i` in this shell
+    (non-interactive: no overwrite); `command cp` works.
+- Next:
+  - 11778613: the smoke2 checks (`UniversalLoss`, initial loss 0.10781424, E0s, time per
+    batch); then A2 and A3 on `sequana_gpu`, `--time` from the smokes (ask); their
+    epoch-0 checkpoints for `pair_repulsion_fn`.
+  - 11778591: the four checks of `docs/mace-v3.md` (Stage 2) in its first ~15 min.
+
 ## 2026-12-06 — sdumont — v3 epoch-71 preview read (S-yes; RDFs framework yes, water and Na inconclusive); RDF window defect; v3 plateau vs v1
 - Goal: check the jobs; finish and read the v3 epoch-71 preview on interface-1
   (`docs/mace-v3.md`, "Best-checkpoint preview"); discuss the G1 limit, a paper on cubo222 and
