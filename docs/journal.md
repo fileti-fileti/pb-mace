@@ -15,6 +15,73 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-09 — sdumont — running jobs monitored: A2/A3 at epoch 34, stage 2 at 210 (no claim read)
+- Goal: push the morning's end-of-session commit; cite the registered smokes; a
+  monitoring look at the three running jobs (owner: "vamos fazer uma analise dos testes
+  que estao em curso").
+- Done:
+  - `/start-session`: clean, 1 ahead of `origin/main` (`6ef4e6a` unpushed), 0 behind; no
+    pull. The three jobs RUNNING (6:11 elapsed), no error lines.
+  - `git push origin main`: `e78fe7b..6ef4e6a`.
+  - `docs/v3-ablations.md` (How to run, step 2): the smokes cite `results/mace-a3-smoke/`
+    and `results/mace-a2-smoke2/`; 11778613 recorded as run, all checks pass (diff shown
+    first; this commit).
+  - Monitoring read: `src/training_log.py --head Default --epochs 10,20,30,35` on the v1,
+    v3b, A2 and A3 logs; the epoch-34 eval entries of their `_train.txt`; the stage-2 epoch
+    lines 196–210; the LR-scheduler state of the stage-1 epoch-196 and stage-2 epoch-208
+    checkpoints (`mace_env`, CPU, login node).
+  - Ledger: 0 rows (no project job ended). Glossary: q95_F.
+- Results (monitoring only: not part of ID-8, ID-9 or the model-v3 choice; their rules read
+  at N = 150 and at stage 2's end, unchanged):
+  - Stage-2 check 1 completed: its first epoch line is `Epoch 196` (10:33:28).
+  - Epoch 34 (35 of 150 passes over our data), head `Default`, `valid.xyz`, from
+    `_train.txt` (RMSE_F, MAE_F, q95_F in meV/Å; RMSE_E in meV/atom):
+
+    | Run | Change | RMSE_F | MAE_F | q95_F | RMSE_E |
+    |---|---|---|---|---|---|
+    | v1 | MP small, MSE | 114.39 | 46.11 | 158.49 | 6.33 |
+    | v3b | replay, Huber | 119.39 | 38.83 | 117.58 | 10.07 |
+    | A2 | v3b without replay | 115.58 | 34.48 | 102.85 | 2.32 |
+    | A3 | A2 with MSE | 88.46 | 36.10 | 123.70 | 12.06 |
+
+  - R(·, 35): v1 114.39 (epoch 34), v3b 119.00 (33), A2 115.58 (34), A3 88.46 (34); A2 and
+    A3 still set a new best at the last epoch read.
+  - Agent's reading (hypothesis, no claim): A3 vs A2 (only the loss differs): RMSE_F 27.12
+    meV/Å lower with MSE, MAE_F and q95_F lower with Huber, i.e. Huber fits the bulk of the
+    atoms and leaves the tail, as ID-9's hypothesis. v3b vs A2 (the replay, with unequal
+    steps per epoch): 3.81 meV/Å. Early: v1 fell 14.56 meV/Å from R(v1, 35) to R(v1, 150).
+  - Energy: A3's RMSE_E 12.06 meV/atom is 5.2× A2's and 1.9× v1's. Q3 reads RMSE_F only
+    (RMSE_E is reported only): a v4 with the MSE loss must also fix its energy weight, before
+    it is trained.
+  - Stage 2, epochs 196–210 (~23.9 min per epoch, not stage 1's 21): best head-`Default`
+    loss 0.01304898 (epoch 208), 0.68% below stage 1's 0.01313886; RMSE_F 115.69–116.58
+    (stage 1, epochs 180–199: 115.55–116.84). LR 2e-4 → 1.6e-4: the epoch-196 checkpoint
+    had `num_bad_epochs` 6 and scheduler `best` 0.01317253, epochs 196–200 stayed above it,
+    so the scheduler cut the LR after epoch 200 (epoch-208 checkpoint: `_last_lr` 1.6e-4,
+    `best` 0.01305060, `num_bad_epochs` 2).
+  - End estimates: A2 and A3 at ~10.3 min per epoch, 2026-12-10 ~12:05; stage 2 2026-12-12
+    ~20:00 (limit 2026-12-13 09:59, ~14 h of margin).
+- Decisions:
+  - Owner, "ok, pode fazer o push": `6ef4e6a` pushed.
+  - Owner, "ok, pode aplicar": the `docs/v3-ablations.md` diff.
+  - Owner, "ok, registra no journal no end-session", on the agent's proposal: stage 2
+    keeps running until the Q1/Q3 reading of 2026-12-10; if that points to a v4, the
+    owner decides whether to cancel it. Agent: the A2/A3 signal puts v3's RMSE_F ceiling
+    on the Huber loss, so stage 2 is likely to end near stage 1's RMSE_F; it blocks nothing
+    (3 of 4 `sequana_gpu` jobs) and gives model v3 for ID-6, G1 and G2.
+- Problems:
+  - The morning's push of `6ef4e6a` was cut ("Tool permission stream closed before
+    response received"); pushed this session.
+  - The agent first told the owner that stage 2's LR had not been reduced; the checkpoint
+    shows 1.6e-4 since epoch 201. Corrected in this entry; the reading does not change.
+  - The morning's stage-2 end estimate (2026-12-12 ~09:30–10:30) used stage 1's 21 min per
+    epoch; stage 2 runs at ~23.9.
+- Next:
+  - A2 and A3, when ended (~2026-12-10 12:05): register the MACE logs (A2, A3, v1, v3b
+    stage 1), `src/training_log.py`, Q1 and Q3 (`docs/v3-ablations.md`); then Q2 (ask
+    each job); then whether to cancel stage 2 (owner).
+  - Stage 2, when ended: model v3, register, LAMMPS exports, ID-6, G1, G2 (ask each job).
+
 ## 2026-12-09 — sdumont — v3 stage 2, A2 and A3 started: start checks pass; smokes registered
 - Goal: the start checks of v3 stage 2 (11778591), A2 (11778646) and A3 (11778647); push
   the previous end-of-session commit; the owner-blocked items.

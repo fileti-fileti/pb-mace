@@ -47,6 +47,7 @@ One line per term.
 - **pt_head**: in MACE multihead fine-tuning, the head trained on the replay data; its E0s are the foundation's (`run_train.py`); our head is exported to LAMMPS with `mace_create_lammps_model --head <ours>`.
 - **RDF**: radial distribution function g(r) of an atom pair.
 - **q1 check**: test of the Na q1 labelling protocol against Na q9 at 2000 Ry on 12 interface frames (relative energies, kT threshold); rule in `docs/na-relabel.md`, condition of ADR-0016.
+- **q95_F**: MACE's 95th percentile of the absolute force-component errors (`q95_f` in `_train.txt`, `np.percentile(np.abs(delta), 95)`, `mace/tools/utils.py:38`); with MAE_F and RMSE_F it shows whether a model fits the bulk of the atoms or the tail.
 - **qz**: the owner's CP2K labelling protocol: UKS PBE-D3(BJ), U 6 eV on Fe(III) only, cutoff 700/70, EPS 1e-6.
 - **Reading rule**: question, metric, threshold and what counts as yes/no, fixed before a run.
 - **Receptive field**: the distance within which other atoms affect a MACE atom's energy, r_max × interaction layers; `pb_mace_v2`: 6 Å × 2 = 12 Å (LAMMPS log).

@@ -158,13 +158,15 @@ claim ID-9 (pending) tests the loss.
      ~0.46 s per batch, i.e. ~10 min per training epoch (not the ~5 min estimated from
      v3b's 21 min scaled by configurations: v3b's replay batches are small MP
      structures). It was cut before the end of epoch 0, so no epoch value exists; its
-     resubmission was refused (`AssocMaxSubmitJobLimit`).
+     resubmission was refused (`AssocMaxSubmitJobLimit`). Registered in
+     `results/mace-a3-smoke/`.
    - A2 (`loss: universal`): `python3 scripts/prep_mace_train.py configs/mace/pb_mace_a2.yaml
      --partition sequana_gpu_dev --exclude sdumont8042 --name pb_mace_a2-smoke2 --epochs 1
      --time 00:20:00 --max-chain 0`, then `cd runs/pb_mace_a2-smoke2 && sbatch job.sbatch`.
      Besides the list below, its log must show `UniversalLoss(energy_weight=1.000,
      forces_weight=100.000, stress_weight=0.000)` and the initial head-`Default` loss of
-     v3b, 0.10781424.
+     v3b, 0.10781424. Ran as job 11778613 (2026-12-09): all checks pass (journal
+     2026-12-09); registered in `results/mace-a2-smoke2/`.
    - Each smoke must show:
      - one head, `Default`;
      - head-`Default` E0s equal to v3b's (`Atomic Energies used` in both logs);
