@@ -15,6 +15,78 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-09 — sdumont — A2 smoke2 passed; A2 and A3 submitted; RDF window proposal (AIMD curves only)
+- Goal: read the A2 smoke2 (11778613); set `--time` and submit A2 and A3; take up the
+  items blocked on the owner.
+- Done:
+  - `/start-session`: clean, in sync with `origin/main` at `a9f7235`; no pull.
+  - 11778613 read (Results); its epoch-0 checkpoint read for `pair_repulsion_fn`
+    (`mace_env`, CPU, login node).
+  - `runs/pb_mace_a2` and `runs/pb_mace_a3` prepared at `a9f7235` (`prep_mace_train.py
+    configs/mace/pb_mace_a{2,3}.yaml --partition sequana_gpu --exclude sdumont8042 --time
+    1-12:00:00`); their configs differ only in `name` and loss. Jobs 11778646 (A2) and
+    11778647 (A3), PENDING at session end.
+  - Ledger: row 11778613.
+  - First-peak window scan of the 26 AIMD reference RDFs (`results/aimd-rdf-reference/`)
+    under candidate rules, with a session-scratchpad script (not in the repo); no MLMD curve
+    read.
+- Results:
+  - 11778613 (A2 smoke2): FAILED 1:0 after 15:01, the job's `rc=124` (5-min margin); no
+    resubmission (`--max-chain 0`). One head, `Default`; `UniversalLoss(energy_weight=1.000,
+    forces_weight=100.000, stress_weight=0.000)`; head-`Default` E0s equal to v3b's (Na
+    differs by 5.7e-14 eV); initial head-`Default` loss 0.10781424, RMSE_E 10.55 meV/atom,
+    RMSE_F 357.69 meV/Å, as v3b. The four smoke checks of `docs/v3-ablations.md` pass.
+  - Time: epoch 0 ended before the cut, 1277 batches plus validation in 610 s (09:37:31 →
+    09:47:41); mean 0.438 s per batch in `_train.txt`; setup 4.8 min (11778592: 8.1 min).
+    11778592 (MSE) at its cut: 891 batches in 412 s wall, 0.462 s per batch: same cost.
+  - Smoke2 epoch-0 log line (monitoring only; not part of ID-8): loss 0.02109544, RMSE_E
+    10.49 meV/atom, RMSE_F 131.98 meV/Å.
+  - `pair_repulsion_fn` (ZBL) in the smoke2 epoch-0 checkpoint: 5 tensors (`c`, `p`,
+    `covalent_radii`, `a_exp`, `a_prefactor`), as in v3b's epoch-196 checkpoint.
+  - `--time` estimate for A2 and A3: setup ≤ 8 min + 150 × 10.2 min ≈ 25.4 h + final
+    metrics ≤ 48 min (v3b; v1 6.5 min) ≈ 26.5 h. `1-12:00:00` (36 h) leaves ~35%, like v3b
+    stage 1 (~74 h in 4 days). The job keeps 15 min of margin (`MARGIN=900`) and resubmits
+    itself at most twice.
+  - Slurm limits (`sacctmgr`, account acmes): `sequana_gpu` MaxJobs 4, MaxSubmit 24;
+    `sequana_gpu_dev` 1 and 1. Stage 2, A2 and A3 make 3.
+  - 11778591 (v3 stage 2): PENDING (Priority); Slurm's estimated start 2026-12-10T18:54:29.
+  - RDF window scan (AIMD curves only; proposal, no decision):
+    - Extra condition "a maximum or minimum counts only if it is the extreme of the 5-bin
+      running mean within ±0.1 Å (5 bins)": the 7 defective pairs get a first-shell
+      window (cubo222 N-H: the "peak" at 1.77 Å has g 0.004 ± 0.002; window 2.89–3.25 Å);
+      14 of 26 pairs unchanged.
+    - r_c moves in 5 more pairs: cubo222 O-O 3.21 → 3.45, interface-1 O-O 3.23 → 3.37,
+      cubo-puro Na-C 3.39 → 3.47, cubo222 Na-N 3.31 → 3.35, cubo222 Fe3-O 2.65 → 3.39
+      across a g = 0 plateau (n 0.374626 → 0.375000).
+    - interface-1 Na-N has a shallow minimum: r_c 3.39 / 3.61 / 3.89 Å with ±0.1 / ±0.2 /
+      ±0.3 Å.
+    - A wider running mean alone (11 bins) leaves interface-1 Na-C on the peak (2.89 /
+      2.91 Å).
+- Decisions:
+  - Owner, "ok, pode começar pelo smoke2": smoke2 read.
+  - Owner, "ok, prepara e submete os dois", on the agent's `--time 1-12:00:00` for both
+    (from the smokes; equal for both, so equal compute): 11778646, 11778647.
+  - Owner, "ok" (no item named) to the agent's offer to take up another item: the agent
+    chose the two owner-blocked items and proposed (no answer by session end):
+    1. register 11778592 as `mace-a3-smoke` and 11778613 as `mace-a2-smoke2` (log,
+       `_train.txt`, `run_info.json`, as `mace-v3b-smoke`): the setup facts cited in
+       `docs/v3-ablations.md` live only in `runs/` on `/scratch`;
+    2. the ±0.1 Å extremum condition above; ADR-0019 (analysis method) and a new claim
+       ID-10 with ID-3's rule and the new window, for the v2 MLMD; ID-3 withdrawn unread
+       (as ID-5); the epoch-71 preview verdicts stay as read; the `src/rdf_compare.py` diff
+       (`first_peak_window`) with a test shown before it is applied.
+- Problems:
+  - The first 2026-12-09 entry gives 11778592 as "667 batches in 304 s": a reading taken
+    while it ran. Its `_train.txt` at the cut holds 891 batches (412 s wall); the same
+    ~0.46 s per batch, so the estimate stands.
+  - The status block asked to register the smokes "as `mace-v3b-smoke`": that name is the
+    v3b smoke of 2026-11-30 (registered 2026-12-02); new names proposed.
+- Next:
+  - 11778646 and 11778647, when they start: one head, the loss line, E0s and the initial
+    evaluation (first ~10 min); `pair_repulsion_fn` in their epoch-0 checkpoints (~20 min).
+  - 11778591, when it starts: the four checks of `docs/mace-v3.md` (Stage 2).
+  - Owner: proposals 1 and 2 above.
+
 ## 2026-12-09 — sdumont — v3 stage 2 queued; v3b trained with MACE's Huber loss: A2 corrected, A3 and ID-9 added; log reader
 - Goal: check the jobs after v3 stage 1; submit stage 2 and the A2 smoke; write the log
   reader of the ablation rule; log the 2026-12-08 session.
