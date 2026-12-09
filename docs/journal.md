@@ -15,6 +15,71 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-09 — sdumont — v3 stage 2, A2 and A3 started: start checks pass; smokes registered
+- Goal: the start checks of v3 stage 2 (11778591), A2 (11778646) and A3 (11778647); push
+  the previous end-of-session commit; the owner-blocked items.
+- Done:
+  - `/start-session`: clean, 1 ahead of `origin/main` (`e78fe7b` unpushed), 0 behind; no
+    pull. The three jobs RUNNING since 2026-12-09 09:59:37 (stage 2 on sdumont8041, A2 on
+    sdumont8048, A3 on sdumont8049); the status block had them PENDING (stage 2: Slurm's
+    estimate 2026-12-10 18:54).
+  - `git push origin main`: `a9f7235..e78fe7b`.
+  - Start checks read from the MACE logs, the run dirs and the epoch-0 checkpoints
+    (`mace_env`, CPU, login node; a session-scratchpad script lists the
+    `pair_repulsion_fn.*` keys of a checkpoint's `model` state dict).
+  - Registered `results/mace-a3-smoke/` (11778592, `runs/pb_mace_a2-smoke`, run commit
+    `8801091`) and `results/mace-a2-smoke2/` (11778613, `runs/pb_mace_a2-smoke2`, run commit
+    `844fc31`): MACE log, `_train.txt`, `run_info.json`, as `mace-v3b-smoke`; `--check` OK.
+  - Ledger: 0 rows (no project job ended). Glossary: SWA.
+- Results:
+  - Stage 2 (11778591), the four checks of `docs/mace-v3.md` (Stage 2) pass:
+    1. `Loading checkpoint: MACE_models/pb_mace_v3b_s2_run-1_epoch-196.pt` (10:08:56);
+       `restart_latest` returns the epoch of that file as `start_epoch`
+       (`mace/cli/run_train.py:864-872`).
+    2. Initial head-`Default` evaluation: loss 0.01313886, RMSE_E 5.02 meV/atom, RMSE_F
+       115.93 meV/Å; `pt_head` 0.02608599, 140.78 meV/atom, 312.67 meV/Å. Both equal to
+       stage 1's epoch-196 lines.
+    3. sha256 equal to stage 1's: `mp_finetuning-pb_mace_v3b_s2_run-1.xyz` (and its
+       `_combined` copy) `4f52bde28d48…`, `pb_mace_v3b_s2_valid_indices_1.txt`
+       `6952456e0be2…`.
+    4. Head-`Default` E0s equal to stage 1's; Na differs by 6e-14 eV
+       (-242.13192378165266 vs -242.13192378165272).
+    - The log warns "No SWA checkpoint found, while SWA is enabled": harmless.
+      `restart_latest` first tries an SWA checkpoint (`run_train.py:857`); with none,
+      `_get_latest_checkpoint_path` warns and fails, and the `swa=False` fallback
+      (`run_train.py:864`) loads epoch 196. The run's config has `swa=False`.
+  - A2 (11778646): one head, `Default`; `UniversalLoss(energy_weight=1.000,
+    forces_weight=100.000, stress_weight=0.000)`; head-`Default` E0s equal to v3b's;
+    initial head-`Default` loss 0.10781424, RMSE_E 10.55 meV/atom, RMSE_F 357.69 meV/Å.
+  - A3 (11778647): one head, `Default`; `WeightedEnergyForcesLoss(energy_weight=1.000,
+    forces_weight=100.000)`; E0s equal to v3b's (Na differs by 6e-14 eV); initial loss
+    8.27271850 (as 11778592), RMSE_E 10.55 meV/atom, RMSE_F 357.69 meV/Å.
+  - `pair_repulsion_fn` (ZBL) in both epoch-0 checkpoints: 5 tensors (`c` (4,), `p`,
+    `covalent_radii` (119,), `a_exp`, `a_prefactor`).
+  - Time: epoch 0 with validation 10:07:19 → 10:17:24 (A2) and 10:07:18 → 10:17:18 (A3),
+    ~10.1 min, as the 10.2 min estimate.
+  - Monitoring only (not part of ID-8): A2's epoch-0 line equals smoke2's (loss 0.02109544,
+    10.49 meV/atom, 131.98 meV/Å): same seed, same result.
+  - End estimates from these rates (early stopping, `patience` 40, can end a run sooner):
+    A2 and A3 2026-12-10 ~11:30–12:15 (150 epochs; Slurm limit 2026-12-10 21:59); stage 2
+    2026-12-12 ~09:30–10:30 at stage 1's 21 min per epoch (204 epochs plus ~48 min of
+    metrics; limit 2026-12-13 09:59).
+- Decisions:
+  - Owner, "ok, pode começar pelos checks".
+  - Owner, "ok, enquanto isso pode fazer o push": `e78fe7b` pushed.
+  - Owner, "ok, registra os dois smokes": proposal 1 of the previous entry (names
+    `mace-a3-smoke` and `mace-a2-smoke2`; the files of `mace-v3b-smoke`).
+- Problems:
+  - `e78fe7b` (previous end-of-session commit) was not pushed in that session; cause not
+    recorded. Pushed this session.
+- Next:
+  - A2 and A3, when ended: register the MACE logs (A2, A3, v1, v3b stage 1),
+    `src/training_log.py`, Q1 and Q3 (`docs/v3-ablations.md`); then Q2 (ask each job).
+  - Stage 2, when ended: model v3 (lower head-`Default` loss), register, LAMMPS exports,
+    ID-6, G1, G2 (ask each job).
+  - Owner: the RDF window proposal (previous entry, proposal 2); the citation of the two
+    registered smokes in `docs/v3-ablations.md` (How to run, step 2; diff first).
+
 ## 2026-12-09 — sdumont — A2 smoke2 passed; A2 and A3 submitted; RDF window proposal (AIMD curves only)
 - Goal: read the A2 smoke2 (11778613); set `--time` and submit A2 and A3; take up the
   items blocked on the owner.

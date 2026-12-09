@@ -66,6 +66,7 @@ One line per term.
 - **Thick slab**: one PB(100) slab centred in the cell with 17.5 Å of water on each side of the outermost Fe plane, built from training frames by `scripts/build_slab_thick.py` (`data/slab100-thick/`; 1×1 411 atoms, 4×4 6576 atoms).
 - **Stitching**: joining the pieces of a restarted CP2K trajectory; the last branch through a step wins (`src/rdf.py`).
 - **Status block**: the part of `CLAUDE.md` between the STATUS markers; current state only.
+- **SWA**: MACE's stochastic weight averaging ("stage two", `swa`, `start_swa`); off in our runs (`swa=False`). `restart_latest` first looks for an SWA checkpoint and logs "No SWA checkpoint found, while SWA is enabled" when there is none, then loads the normal one (`mace/cli/run_train.py:857`, journal 2026-12-09).
 - **Teach-back**: the owner explains a research decision in their own words before it is adopted; not used in this project (ADR-0013).
 - **Training NN range**: per element pair, the shortest nearest-neighbour distance in the train + valid labels; a trajectory below it is outside the training domain (domain check, journal 2026-11-21).
 - **Translation test**: a whole frame shifted rigidly by fractions of the DFT grid spacing; exact forces do not change, so the spread of the CP2K forces over the shifts measures the grid (egg-box) error without a model (`docs/na-label-grid-error.md`).

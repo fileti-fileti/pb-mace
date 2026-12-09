@@ -145,17 +145,17 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   final yes; `results/na-q1-check/`); ID-3 MLMD: 4 of 15 replicas lost atoms (journal
   2026-11-21), RDFs pending; v3: ADR-0018 accepted (C1 replay, C2 MP-0b3 medium with ZBL,
   C3 B `estimated` E0s, C4, C5 medium + slab 3×3 in float32; `docs/mace-v3.md`), stage 1
-  ended (11767081, best epoch 196, RMSE_F 115.93 meV/Å), stage 2 job 11778591 queued;
+  ended (11767081, best epoch 196, RMSE_F 115.93 meV/Å), stage 2 job 11778591 running (start checks pass);
   v3b trained with MACE's Huber (`universal`) loss, not its configured MSE (journal
-  2026-12-09); ablations A2 (no replay, Huber) and A3 (no replay, MSE) queued
-  (`docs/v3-ablations.md`, ID-8, ID-9; smoke2 passed); epoch-71 preview on interface-1: S-yes, RDFs
+  2026-12-09); ablations A2 (no replay, Huber) and A3 (no replay, MSE) running
+  (`docs/v3-ablations.md`, ID-8, ID-9; start checks pass; smokes registered); epoch-71 preview on interface-1: S-yes, RDFs
   framework yes, water and Na inconclusive, G1 stays (journal 2026-12-06); RDF first-peak
   window set by noise in 7 of 26 AIMD pairs (ID-3 held); ID-1–ID-3, ID-6–ID-9 pending; V7
   in `pb-mace-store/manuscript/`.
 - Now (neumann): none (training and MLMD run on SDumont).
 - Now (SDumont):
-  - v3 stage 2: job 11778591 (`runs/pb_mace_v3b_s2`, `sequana_gpu`, 4 days, ~74 h; PENDING, Slurm start estimate 2026-12-10 18:54): the four checks of `docs/mace-v3.md` (Stage 2) in its first ~15 min; when ended: model v3 (stage 1 epoch 196 or stage 2, lower head-`Default` loss), register, LAMMPS export float64 and float32 (`--head Default`), then ID-6, G1, G2 (ask each job).
-  - Ablations (`docs/v3-ablations.md`, ID-8, ID-9): A2 11778646 and A3 11778647 (`runs/pb_mace_a{2,3}`, `sequana_gpu`, 36 h, ~26.5 h estimated; PENDING): first ~10 min one head, loss line, E0s, initial evaluation; ~20 min `pair_repulsion_fn` in their epoch-0 checkpoints; when ended: register the MACE logs (A2, A3, v1, v3b stage 1), `src/training_log.py`, Q1 and Q3; then Q2 (ask each job); A1 only if A2 is not stable.
+  - v3 stage 2: job 11778591 (`runs/pb_mace_v3b_s2`, `sequana_gpu`, 4 days; RUNNING since 2026-12-09 09:59, end estimated 2026-12-12 ~09:30–10:30, limit 2026-12-13 09:59; the four start checks pass, journal 2026-12-09): when ended: model v3 (stage 1 epoch 196 or stage 2, lower head-`Default` loss), register, LAMMPS export float64 and float32 (`--head Default`), then ID-6, G1, G2 (ask each job).
+  - Ablations (`docs/v3-ablations.md`, ID-8, ID-9): A2 11778646 and A3 11778647 (`runs/pb_mace_a{2,3}`, `sequana_gpu`, 36 h; RUNNING since 2026-12-09 09:59, end estimated 2026-12-10 ~11:30–12:15, limit 2026-12-10 21:59; start checks and ZBL pass, journal 2026-12-09): when ended: register the MACE logs (A2, A3, v1, v3b stage 1), `src/training_log.py`, Q1 and Q3; then Q2 (ask each job); A1 only if A2 is not stable.
 - Later:
   - ID-3: MLMD RDFs (`configs/rdf/mlmd_pb_mace_v2.json`), `src/rdf_compare.py --unstable cubo222_r4,interface-1_r2,interface-1_r3,interface-1_r5`, register, apply the rule; held until the window decision (Waiting on owner).
   - RDF comparison figure script (session scratchpad, 2026-12-06) into `src/` with a test, if ID-3 or ID-6 needs it.
@@ -171,7 +171,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - `template` remote on SDumont once lab-template is on GitHub (ADR-0012).
   - `prep_mace_train.py`: refuse `--max-chain` > 0 on a `*_dev` partition (one job at a time there; 11778592, journal 2026-12-09).
 - Waiting on owner:
-  - Smokes 11778592 and 11778613: register as `mace-a3-smoke` and `mace-a2-smoke2` (agent's proposal, journal 2026-12-09, second entry) or not.
+  - `docs/v3-ablations.md` (How to run, step 2): cite `results/mace-a3-smoke/` and `results/mace-a2-smoke2/` for the smoke facts (agent's proposal, journal 2026-12-09, third entry; diff first).
   - RDF first-peak window set by noise in 7 of 26 AIMD pairs: agent's proposal (journal 2026-12-09, second entry): extremum within ±0.1 Å on the 5-bin mean, ADR-0019, new claim ID-10, ID-3 withdrawn unread; before ID-3 and the v3 RDFs.
   - Dataset: which labelled subsystems outside `consolidado` exist (all 20 config types are in already); which run "nem chegou a evoluir".
   - Paper on cubo222 and the interface: scope of dynamics (diffusion), DFT single points on MLMD frames (agent's proposals 2026-12-06).
@@ -185,5 +185,5 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): dataset generation is out of scope now.
 - Last sync — neumann: 2026-12-04, end-of-session commit on top of `dc9b005`
-- Last sync — sdumont: 2026-12-09, end-of-session commit on top of `a9f7235`
+- Last sync — sdumont: 2026-12-09, end-of-session commit on top of `e78fe7b`
 <!-- END STATUS -->
