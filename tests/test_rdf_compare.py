@@ -31,6 +31,13 @@ def curve(r0=2.0, h=5.0, w=0.08):
     return g, n
 
 
+def notched(bump):
+    """Piecewise-linear peak at 2.0, minimum at 2.6, plus a narrow bump (half-width 0.06 A)
+    at 2.2 on the falling flank: a wiggle narrower than +-0.1 A (ADR-0019)."""
+    g = np.interp(R, [0, 1.5, 2.0, 2.6, 3.4, 5.0], [0, 0, 3.0, 0.5, 1.2, 1.0])
+    return g + bump * np.clip(1 - np.abs(R - 2.2) / 0.06, 0, None)
+
+
 def write_dat(path, g, n, gerr=None):
     gerr = np.zeros_like(g) if gerr is None else gerr
     np.savetxt(path, np.column_stack([R, g, gerr, n]), fmt="%.8f",
@@ -89,6 +96,29 @@ class TestRdfCompare(unittest.TestCase):
         imax, jmin = self.m.first_peak_window(g2)
         self.assertIsNotNone(imax)
         self.assertIsNone(jmin)
+
+    def test_extremum_must_hold_within_0p1_A(self):            # ADR-0019
+        self.assertEqual(self.m.ext_bins(R), 5)
+        g = notched(0.8)
+        imax, jmin = self.m.first_peak_window(g)                  # any local extremum
+        self.assertAlmostEqual(R[jmin], 2.13, delta=0.011)        # the wiggle
+        imax, jmin = self.m.first_peak_window(g, 5)
+        self.assertAlmostEqual(R[imax], 2.01, delta=0.011)
+        self.assertAlmostEqual(R[jmin], 2.63, delta=0.011)        # the true minimum
+        g2 = notched(1.0)                     # lowest value within +-0.1 A: still counts
+        self.assertAlmostEqual(R[self.m.first_peak_window(g2, 5)[1]], 2.11, delta=0.011)
+        c, _ = curve(2.013)                                       # clean curve: unchanged
+        self.assertEqual(self.m.first_peak_window(c, 5), self.m.first_peak_window(c))
+
+    def test_compare_pair_uses_the_adr0019_window(self):
+        g = notched(0.8)
+        n = np.cumsum(g * 4 * np.pi * R ** 2 * DR) * 0.05
+        write_dat(os.path.join(self.aimd, "rdf_s_C-N.dat"), g, n)
+        reps = [os.path.join(self.mlmd, "rdf_s_r{}_C-N.dat".format(k)) for k in (1, 2)]
+        for p in reps:
+            write_dat(p, g, n)
+        rows, rc = self.m.compare_pair(os.path.join(self.aimd, "rdf_s_C-N.dat"), reps)
+        self.assertAlmostEqual(rc, 2.63, delta=0.011)
 
     def test_verdict_rule(self):
         v = self.m.verdict

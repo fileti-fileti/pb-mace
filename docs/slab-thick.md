@@ -47,6 +47,8 @@ behaviour? If so, from which distance D from the PB surface?
   - The production run gets its own config, and the claim records the model.
   - 2026-12-02: v3 (ADR-0018), its float32 LAMMPS export (C5), after ID-6 and the guards
     G1, G2 (`docs/mace-v3.md`).
+  - 2026-12-13: A3 instead (ADR-0020), its float32 export, only if ID-10 is yes
+    (`docs/a3-validation.md`).
 - **Limits.**
   - The added water is at the training density, in NVT. The central density depends on how
     much water the interfaces bind, so one round of adjusting the water count may be

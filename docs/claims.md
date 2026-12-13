@@ -43,7 +43,10 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Evidence: pending
 - Method: `docs/mace-training.md` (pb_mace_v2). Jobs: pending. Cost: pending
 
-### ID-3. Does MLMD with `pb_mace_v2` reproduce the AIMD first-shell structure of cubo-puro, cubo222 and interface-1? (pending)
+### ID-3. Does MLMD with `pb_mace_v2` reproduce the AIMD first-shell structure of cubo-puro, cubo222 and interface-1? (withdrawn)
+- Withdrawn 2026-12-13, unread: no MLMD RDF of v2 was read. Its first-peak window
+  fails on 7 of 26 AIMD pairs (journal 2026-12-09; fix: ADR-0019) and v2 is not the
+  production model (ADR-0020). The rule, with the ADR-0019 window, is read on A3 in ID-10.
 - Rule, fixed before any MLMD run (2026-11-19, `docs/rdf-mlmd-vs-aimd.md`; owner: "ok, no
   rascunho"; σ changed the same day, before any MLMD run, owner: "ok, faça tudo e estime a
   duracao do teste"): per pair, r1 (first-peak position; tolerance 0.05 Å) and n1
@@ -108,7 +111,10 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Evidence: pending
 - Method: `docs/slab-thick.md`. Jobs: pending. Cost: pending
 
-### ID-6. Does MLMD with the v3 model stay stable on the ID-3 systems? (pending)
+### ID-6. Does MLMD with the v3 model stay stable on the ID-3 systems? (withdrawn)
+- Withdrawn 2026-12-13, before any run (ADR-0020): model v3 is stage 2, epoch 392
+  (`docs/mace-v3.md`, Results); its head-`Default` log RMSE_F, 114.69 meV/Å, is above G1's
+  80.82, so v3 is not used in the slab. ID-10 applies this protocol and G1, G2 to A3.
 - Rule, fixed before any v3 training (2026-11-30, `docs/mace-v3.md`, Reading rules; owner:
   "Vamos fazer tudo como recomendado", 2026-11-29):
   - Systems and protocol: the ID-3 MLMD protocol, with only the model changed to the LAMMPS
@@ -143,8 +149,9 @@ result and never changed afterwards; a changed rule makes a new claim.
   band's O–O RDF has r1 within 0.05 Å and n1 within 5% of the `water-bulk` MLMD; no
   otherwise. D reported (every 1 Å window beyond it within ±5% in density and within noise
   in orientation).
-- Model: v3 (ADR-0018), its float32 LAMMPS export, only if ID-6 is yes and G1, G2 pass;
-  `water-bulk` with the same model and dtype.
+- Model: A3 (ADR-0020), its float32 LAMMPS export, only if ID-10 is yes; `water-bulk`
+  with the same model and dtype. Changed 2026-12-13, before any run; it was v3 (ADR-0018),
+  if ID-6 was yes and G1, G2 passed.
 - Numbers: pending
 - Reading: pending
 - Limits: NVT at the training-water density; one build (seed 20261129); 2 replicas; 3×3
@@ -152,7 +159,7 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Evidence: pending
 - Method: `docs/slab-thick.md`; `docs/mace-v3.md`, C5. Jobs: pending. Cost: pending
 
-### ID-8. Does the multihead replay (C1) keep v3b's validation force RMSE above v1's, and is the model stable on interface-1 without it? (pending)
+### ID-8. Does the multihead replay (C1) keep v3b's validation force RMSE above v1's, and is the model stable on interface-1 without it? (final: Q1 yes; Q2 withdrawn)
 - Rule, fixed before any ablation run (2026-12-08, `docs/v3-ablations.md`; plan: owner,
   2026-12-06, "ok. para esse plano, vamos esperar"):
   - A2 = `pb_mace_v3b` without replay (naive fine-tuning; same foundation, E0s, scheduler,
@@ -175,18 +182,33 @@ result and never changed afterwards; a changed rule makes a new claim.
     exactly 1.
   - A1 (`weight_pt_head` 0.1, otherwise v3b, 150 epochs) runs only if Q2 is not yes; it is
     read by the same rules, with R(A1, 150) in place of R(A2, 150).
-- Numbers: pending
-- Reading: pending
+- Numbers (meV/Å; R at the epoch given):
+
+  | Run | R(·, 120) | R(·, 150) | RMSE_E, meV/atom | MAE_F |
+  |---|---|---|---|---|
+  | v1 | 107.59 (119) | 99.83 (149) | 3.21 | 41.45 |
+  | v3b | 116.80 (118) | 116.45 (145) | 5.63 | 35.27 |
+  | A2 | 93.92 (119) | 86.51 (149) | 1.72 | 28.21 |
+
+  - G = 16.62 (reprinted); f = (116.45 − 86.51) / 16.62 = 1.80.
+  - Reported only: RMSE_E (log) and MAE_F (`_train.txt`) at the R(·, 150) epoch; A2
+    10.14 min per epoch.
+- Reading:
+  - Q1 **yes**: f ≥ 2/3. f > 1: A2 is also 13.32 meV/Å below v1.
+  - Q2 not run: withdrawn 2026-12-13 (ADR-0020), so A1 is not run.
 - Limits:
   - one seed per run; 150 epochs (v1 was still falling there);
   - unequal optimizer steps per epoch: v3b 5777 (replay included), v1 and A2 1277;
   - v1 differs from A2 in four factors (foundation, E0s, scheduler, loss), so "no" on Q1
     does not tell which of them matters (ID-9 tests the loss);
   - Q2: one system, 5 replicas of 5.5 ps; reproduction, not transfer.
-- Evidence: pending
-- Method: `docs/v3-ablations.md`. Jobs: pending. Cost: pending
+- Evidence: `results/mace-{v1,v3b-s1,a2}-train/`; `python3 src/training_log.py --head
+  Default --epochs 120,150 results/mace-{v1,v3b-s1,a2}-train/MACE_models/*.log`. MAE_F:
+  the runs' `_train.txt` (> 1 MiB, not registered; sha256 in `docs/v3-ablations.md`).
+- Method: `docs/v3-ablations.md`. Jobs: 11778646 (A2); references 11745412 (v1),
+  11767081 (v3b). Cost: `scripts/cost_ledger.py sum --jobs 11778646`
 
-### ID-9. Without replay, does v3b's Huber force loss keep the validation force RMSE above v1's, and is a model trained with the MSE loss stable on interface-1? (pending)
+### ID-9. Without replay, does v3b's Huber force loss keep the validation force RMSE above v1's, and is a model trained with the MSE loss stable on interface-1? (final, inconclusive)
 - Rule, fixed before any A3 run and before any A2 or A3 epoch was read (2026-12-09,
   `docs/v3-ablations.md`, Q3; owner, on the proposal: "ok, prepara os diffs"):
   - A3 = A2 (ID-8) with `loss: weighted` (MSE, as v1 and v2), 150 epochs
@@ -197,8 +219,21 @@ result and never changed afterwards; a changed rule makes a new claim.
   - Stability, only if Q3 is yes: A3's model by the ID-8 Q2 protocol (5 replicas, seeds
     1001–1005, 5.5 ps, 350 K, interface-1): **S-yes** if 0 of 5 replicas lose atoms or give
     non-finite values; **S-no** if 2 or more; **S-inconclusive** if exactly 1.
-- Numbers: pending
-- Reading: pending
+- Numbers (meV/Å; R at the epoch given):
+
+  | Run | R(·, 120) | R(·, 150) | RMSE_E, meV/atom | MAE_F | q95_F |
+  |---|---|---|---|---|---|
+  | A2 (Huber) | 93.92 (119) | 86.51 (149) | 1.72 | 28.21 | 84.62 |
+  | A3 (MSE) | 79.05 (117) | 78.42 (146) | 4.37 | 31.62 | 98.69 |
+
+  - R(A2, 150) − R(A3, 150) = 8.09; g = 8.09 / 16.62 = 0.49.
+  - Reported only: RMSE_E (log), MAE_F and q95_F (`_train.txt`) at the R(·, 150) epoch;
+    A3 10.10 min per epoch.
+- Reading:
+  - Q3 **inconclusive**: 5.54 < 8.09 < 11.08.
+  - The stability part is not triggered (Q3 is not yes). A3's stability is tested by ID-10
+    (ADR-0020).
+  - As the Huber hypothesis expects, A2's MAE_F is at or below A3's (reported only).
 - Limits:
   - one seed per run; 150 epochs (v1 was still falling there);
   - read without replay only: MACE imposes `universal` in multihead mode, so replay with
@@ -206,5 +241,30 @@ result and never changed afterwards; a changed rule makes a new claim.
   - each run's epoch is picked by its own validation loss (Huber for A2, MSE for A3), as
     MACE keeps its model;
   - stability: one system, 5 replicas of 5.5 ps; reproduction, not transfer.
+- Evidence: `results/mace-{a2,a3}-train/`; `python3 src/training_log.py --head Default
+  --epochs 120,150 results/mace-{a2,a3}-train/MACE_models/*.log`. MAE_F, q95_F: the runs'
+  `_train.txt` (> 1 MiB, not registered; sha256 in `docs/v3-ablations.md`).
+- Method: `docs/v3-ablations.md`. Jobs: 11778646 (A2), 11778647 (A3). Cost:
+  `scripts/cost_ledger.py sum --jobs 11778646,11778647`
+
+### ID-10. Is A3 fit for the production MLMD: stable on the ID-3 systems, within G1 and G2, and with the AIMD first shells of the framework and the water? (pending)
+- Rule, fixed 2026-12-13 before any A3 job (`docs/a3-validation.md`; ADR-0020, owner
+  "aprovo"; verdict rule: "ok. aprovo."):
+  - Model: `runs/pb_mace_a3/MACE_models/pb_mace_a3.model` (sha256 `8cedec19…07c26`), float64
+    LAMMPS export; MLMD by the ID-3 protocol (`configs/mlmd/pb_mace_a3_rdf.json`: only the
+    model differs from v2's).
+  - Stability over the 15 replicas: **S-yes** 0 UNSTABLE, **S-no** 2 or more,
+    **S-inconclusive** exactly 1.
+  - G1: all-atom force RMSE on `valid.xyz` ≤ 80.82 meV/Å (conversion check first: within
+    0.1% of the log's 78.420). G2: r_Na ≤ 0.5 (ID-4 method).
+  - RDF groups: the ID-3 rule with the ADR-0019 window.
+  - **yes** (A3 goes to the slab, ID-7) if S-yes, G1 and G2 pass, and no framework or water
+    group of the three systems is no; **no** otherwise (the owner decides, ADR-0020). Na
+    groups and inconclusive groups are reported and do not block.
+- Numbers: pending
+- Reading: pending
+- Limits: reproduction, not transfer (the AIMD frames are in the training set); 5 replicas
+  of AIMD length per system; G1 is not independent of A3's choice (same split); Na does not
+  gate (AIMD Na reference with the grid error, ID-3 limit 7); one training seed.
 - Evidence: pending
-- Method: `docs/v3-ablations.md`. Jobs: pending. Cost: pending
+- Method: `docs/a3-validation.md`. Jobs: pending. Cost: pending

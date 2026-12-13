@@ -15,6 +15,8 @@ Per system and pair:
 - first peak: from contact to r_c, the first local minimum after the first local maximum of
   the AIMD's g on its 5-bin running mean (same window for every curve); no minimum: the
   window runs to r_max and n1 is not used; no maximum: the pair has no quantity (NA);
+  a maximum (minimum) counts only if it is also the highest (lowest) value of the running
+  mean within +-0.1 A of it (ADR-0019, 2026-12-13; before it, any local extremum counted);
 - r1: position of the highest bin of g in the window, refined by the parabola through it and
   its two neighbours; n1: n at the upper edge of the r_c bin; g1: g of the highest bin
   (reported, no verdict);
@@ -44,6 +46,7 @@ import numpy as np
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SMOOTH = 5
+EXT_HALF = 0.1     # A: extremum must hold on the running mean within +-EXT_HALF (ADR-0019)
 TOL_R1 = 0.05      # A
 TOL_N1 = 0.05      # fraction of the AIMD value
 GROUPS = {
@@ -66,16 +69,28 @@ def running_mean(g, w=SMOOTH):
     return np.convolve(g, k, mode="same") / np.convolve(np.ones_like(g), k, mode="same")
 
 
-def first_peak_window(g):
-    """-> (i_max, j_min) on the running mean of g; None where absent."""
+def first_peak_window(g, hw=0):
+    """-> (i_max, j_min) on the running mean of g; None where absent. hw > 0: an extremum
+    counts only if it is the max (min) of the running mean within +-hw bins (ADR-0019)."""
     s = running_mean(np.asarray(g, dtype=float))
+
+    def near(i):
+        return s[max(0, i - hw):i + hw + 1]
+
     imax = next((i for i in range(1, len(s) - 1)
-                 if s[i] > 0 and s[i] >= s[i - 1] and s[i] > s[i + 1]), None)
+                 if s[i] > 0 and s[i] >= s[i - 1] and s[i] > s[i + 1]
+                 and s[i] >= near(i).max()), None)
     if imax is None:
         return None, None
     jmin = next((j for j in range(imax + 1, len(s) - 1)
-                 if s[j] <= s[j - 1] and s[j] < s[j + 1]), None)
+                 if s[j] <= s[j - 1] and s[j] < s[j + 1]
+                 and s[j] <= near(j).min()), None)
     return imax, jmin
+
+
+def ext_bins(r):
+    """-> EXT_HALF in bins of the grid r."""
+    return int(round(EXT_HALF / (r[1] - r[0])))
 
 
 def peak_quantities(r, g, n, jmin):
@@ -139,7 +154,7 @@ def compare_pair(aimd_dat, mlmd_dats):
     """-> (rows (quantity, aimd, aimd_err, mean, s, sigma, delta, tol, verdict,
     mlmd_block_err), r_c)."""
     r, g, gerr, n = load_dat(aimd_dat)
-    imax, jmin = first_peak_window(g)
+    imax, jmin = first_peak_window(g, ext_bins(r))
     if imax is None:
         return [("r1",) + (None,) * 7 + ("NA", None)], None
     ref = peak_quantities(r, g, n, jmin)
@@ -258,7 +273,8 @@ def main(argv=None):
         json.dump({"commit": commit, "aimd_dir": os.path.abspath(a.aimd_dir),
                    "mlmd_dir": os.path.abspath(a.mlmd_dir), "replicas": a.replicas,
                    "unstable": unstable, "systems": systems or "all",
-                   "smooth_bins": SMOOTH, "tol_r1_A": TOL_R1,
+                   "smooth_bins": SMOOTH, "extremum_halfwidth_A": EXT_HALF,
+                   "tol_r1_A": TOL_R1,
                    "sigma": "s * sqrt(1 + 1/R)",
                    "tol_n1_fraction": TOL_N1, "groups": GROUPS}, f, indent=1)
     return 0

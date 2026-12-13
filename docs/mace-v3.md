@@ -555,3 +555,15 @@ Brief: `data/neumann_brief_v3_e0s.md` (SDumont).
   - the slab runs the 3×3 in float32 on one GPU (ID-7, `docs/slab-thick.md`): 100 ps
     (100 000 steps) ≈ 57 h per replica at 0.486 timesteps/s;
   - ID-6 uses the float64 export, as ID-3 did (only the model changes).
+
+### Stage 2 and model v3 (2026-12-13, SDumont)
+- Job 11778591 COMPLETED (rc 0) on 2026-12-12 12:34. It loaded the epoch-196 checkpoint and
+  trained epochs 196–399 with no early stopping, at 21.65 min per epoch on average.
+- Best head-`Default` validation loss 0.01249757, at epoch 392 (RMSE_F 114.69 meV/Å,
+  RMSE_E 4.55 meV/atom). Stage 1 (epoch 196): 0.01313886.
+- **Model v3** (rule above): stage 2, epoch 392,
+  `runs/pb_mace_v3b_s2/MACE_models/pb_mace_v3b_s2.model`.
+- Its log RMSE_F is above G1's 80.82 meV/Å. Not run (owner, 2026-12-13, ADR-0020): the
+  LAMMPS exports, ID-6, G1 and G2. v3 is not used in the slab.
+- Evidence: `results/mace-v3b-s{1,2}-train/`; `python3 src/training_log.py --head Default
+  results/mace-v3b-s{1,2}-train/MACE_models/*.log`.

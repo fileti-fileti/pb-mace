@@ -1,5 +1,6 @@
 # 0018. Training protocol of the v3 model: multihead replay fine-tuning against MLMD instability
-- Status: Accepted (2026-12-02, SDumont; C5 was the last open item).
+- Status: Accepted (2026-12-02, SDumont; C5 was the last open item). Slab clause (the
+  slab runs v3) superseded by [0020](0020-a3-single-candidate.md).
 - Date: 2026-11-29. Decided by: owner (2026-11-29 to 2026-12-02), proposed by the agent.
   Process: training protocol (ADR-0013).
 

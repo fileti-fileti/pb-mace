@@ -97,6 +97,9 @@ q já temos"; the agent's proposal of the three changes (start frame, Fe2/Fe3, �
   local minimum after the first local maximum of the AIMD's g_AB (both on its 5-bin
   running mean); the same window for the MLMD. Not the global maximum: in cubo222 the
   Na–O contact peak (~2.3 Å) is lower than the maximum at 8.25 Å.
+  - ADR-0019 (2026-12-13, claims from ID-10 on): a maximum (minimum) counts only if it is
+    also the highest (lowest) value of the running mean within ±0.1 Å of it. ID-3 was
+    withdrawn unread.
   - r1: position of the highest bin of the first peak (parabola through it and its two
     neighbours);
   - n1: n_AB at r_c (coordination number of the first shell);

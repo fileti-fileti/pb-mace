@@ -6,6 +6,8 @@ vamos esperar" (journal 2026-12-06, Decisions). The reading rule below is fixed 
 **2026-12-09** (owner "ok", before any A2 or A3 epoch was read): the A2 smoke showed that
 v3b did not train with its configured loss (Design); A2 now keeps v3b's loss, and A3 with
 claim ID-9 (pending) tests the loss.
+**2026-12-13:** A2 and A3 read (ID-8 Q1 yes, ID-9 inconclusive); Q2, A1 and A3's
+stability frozen (ADR-0020): A3 goes to ID-10 instead.
 
 ## Question
 - v3b (ADR-0018, `docs/mace-v3.md`) changed four things against v1 at once:
@@ -187,4 +189,31 @@ claim ID-9 (pending) tests the loss.
    A3's stability the same way, only if Q3 is yes.
 
 ## Results
-- None yet.
+- **2026-12-13 (SDumont).** Jobs COMPLETED, rc 0, all 150 epochs (no early stopping):
+  A2 11778646 (ended 2026-12-10 11:37), A3 11778647 (11:31). Registered logs:
+  `results/mace-{v1,v3b-s1,a2,a3}-train/` (MACE log, `run_info.json`, Slurm output).
+- R and RMSE_E: `python3 src/training_log.py --head Default --epochs 120,150
+  results/mace-{v1,v3b-s1,a2,a3}-train/MACE_models/*.log`; the v1 and v3b lines equal the
+  reference table. MAE_F and q95_F: head-`Default` eval lines of `_train.txt` at the
+  R(·, 150) epoch (session-scratchpad reader). Forces in meV/Å, energy in meV/atom:
+
+  | Run | R(·, 120) | R(·, 150) | MAE_F | q95_F | RMSE_E |
+  |---|---|---|---|---|---|
+  | v1 | 107.59 (119) | 99.83 (149) | 41.45 | 137.63 | 3.21 |
+  | v3b | 116.80 (118) | 116.45 (145) | 35.27 | 103.33 | 5.63 |
+  | A2 | 93.92 (119) | 86.51 (149) | 28.21 | 84.62 | 1.72 |
+  | A3 | 79.05 (117) | 78.42 (146) | 31.62 | 98.69 | 4.37 |
+
+  - `_train.txt` sha256 (not registered, > 1 MiB): v1 `ea33625bf3cc…`, v3b
+    `c1735b65c2e7…`, A2 `85081a56d14b…`, A3 `e85880293555…`.
+- **Q1 (ID-8): yes.** f = 1.80.
+- **Q3 (ID-9): inconclusive.** g = 0.49 (difference 8.09).
+- **Q2, A1, A3's stability:** not run; frozen by ADR-0020 (owner, 2026-12-13).
+- **Reported only:**
+  - Time per epoch: A2 10.14 min, A3 10.10 min ("Started training" to the last epoch
+    line).
+  - Per-element errors: not run, since they come from Q2's conversion check.
+- **Agent's reading** (hypothesis, no claim): A3's R barely moved after epoch 120 (79.05 →
+  78.42), while A2 fell 7.41 meV/Å and set its best at the last epoch, so the A2–A3
+  difference may shrink with more epochs. Huber (A2) is lower in MAE_F, q95_F and RMSE_E;
+  MSE (A3) is lower only in RMSE_F, i.e. in the largest errors.
