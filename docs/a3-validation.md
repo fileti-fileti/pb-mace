@@ -110,4 +110,27 @@ root.
    [--unstable …]`. Register, then apply the rule.
 
 ## Results
-- None yet.
+- **2026-12-13 (SDumont), partial.**
+  - Export: `pb_mace_a3.model-lammps.pt`, sha256 `f6d0a72c…10c87`
+    (`runs/pb_mace_a3/export-f64.log`; 139 s wall).
+  - J1, 11784921 (`results/mlmd-a3-check/`): LAMMPS = MACE PASS on the 3 systems.
+
+    | System | dE, eV/atom | max dF, eV/Å | Timesteps/s |
+    |---|---|---|---|
+    | cubo-puro | 1.298e-10 | 1.110e-08 | 13.852 |
+    | cubo222 | 1.051e-10 | 1.150e-08 | 3.299 |
+    | interface-1 | 5.957e-11 | 9.800e-09 | 4.909 |
+
+  - J2, 11784929 (`results/pb-mace-a3-valid/`): all-atom RMSE_F 78.420 meV/Å, equal to
+    the log's 78.420, so the conversion check passes. **G1 passes** (≤ 80.82). RMSE_E 4.368
+    meV/atom (reported).
+  - J3, 11784933 (`results/na-model-check-a3/`): r_Na 0.329, A_Na 122.9 < B_Na 319.5
+    meV/Å. **G2 passes** (v2: r_Na 0.169).
+  - MLMD J4–J6: 11784930 (cubo-puro, `--time 01:30:00`), 11784931 (cubo222, 04:00:00),
+    11784932 (interface-1, 03:00:00). PENDING at the end of the session. Times are from the
+    J1 speeds: 0.9, 2.3 and 1.6 h for 5 replicas.
+- **Reported only** (`results/pb-mace-a3-valid/` against `results/pb-mace-v2-valid/`):
+  - force RMSE, A3 vs v2: Fe 105.2 vs 89.2, N 87.1 vs 73.7, H 15.0 vs 19.3 meV/Å;
+  - RMSE_E ~5.5 meV/atom in every interface `config_type`, against 0.4–1.4 for v2.
+  - Agent's hypothesis, no claim: a per-composition energy offset (E0s), not random error.
+    It does not enter the NVT forces.

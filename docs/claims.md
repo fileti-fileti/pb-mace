@@ -261,10 +261,18 @@ result and never changed afterwards; a changed rule makes a new claim.
   - **yes** (A3 goes to the slab, ID-7) if S-yes, G1 and G2 pass, and no framework or water
     group of the three systems is no; **no** otherwise (the owner decides, ADR-0020). Na
     groups and inconclusive groups are reported and do not block.
-- Numbers: pending
-- Reading: pending
+- Numbers (partial, 2026-12-13):
+  - LAMMPS = MACE: PASS on the 3 systems.
+  - G1: all-atom RMSE_F 78.420 meV/Å, equal to the log's 78.420.
+  - G2: r_Na 0.329, A_Na 122.9 < B_Na 319.5 meV/Å.
+  - Stability and RDFs: pending (MLMD jobs 11784930–32).
+- Reading (partial): G1 passes; G2 passes; the verdict waits for S and the RDF groups.
 - Limits: reproduction, not transfer (the AIMD frames are in the training set); 5 replicas
   of AIMD length per system; G1 is not independent of A3's choice (same split); Na does not
   gate (AIMD Na reference with the grid error, ID-3 limit 7); one training seed.
-- Evidence: pending
-- Method: `docs/a3-validation.md`. Jobs: pending. Cost: pending
+- Evidence (partial): `results/mlmd-a3-check/` (`check.tsv`), `results/pb-mace-a3-valid/`
+  (`errors/errors.tsv`, row `all`), `results/na-model-check-a3/`
+  (`analysis/verdict.json`).
+- Method: `docs/a3-validation.md`. Jobs: 11784921, 11784929, 11784933; MLMD 11784930,
+  11784931, 11784932 (pending). Cost: `scripts/cost_ledger.py sum --jobs
+  11784921,11784929,11784933` (MLMD pending)

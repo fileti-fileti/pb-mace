@@ -15,6 +15,90 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-13 — sdumont — A2/A3 read; A3 the single candidate (ADR-0020, ID-10): G1, G2 pass, MLMD queued
+- Goal:
+  - read the ended jobs (v3 stage 2, A2, A3);
+  - owner: "vamos analisar e comparar os testes ... e ver para onde devemos seguir";
+  - then, owner: "estamos dispersando ... avaliar com parcimonia se dá pra seguir em
+    frente".
+- Done:
+  - `/start-session`: clean, in sync with `origin/main` at `b1e7a36`; no pull. 11778591,
+    11778646 and 11778647 COMPLETED (rc 0).
+  - Registered the MACE logs (log, `run_info.json`, Slurm output) in
+    `results/mace-{v1,v3b-s1,v3b-s2,a2,a3}-train/`. Ran `src/training_log.py`, read ID-8
+    and ID-9, and chose model v3 by the stage-2 rule (`f044389`).
+  - Commit `f044389` (diffs shown first):
+    - ADR-0019 (±0.1 Å RDF window), in `src/rdf_compare.py` with 2 tests;
+    - ADR-0020 (A3 as the single candidate; freeze);
+    - ID-3 and ID-6 withdrawn;
+    - ID-10, `docs/a3-validation.md`, and the A3 MLMD and RDF configs;
+    - ID-7's model becomes A3 if ID-10 is yes.
+  - A3 float64 LAMMPS export (login node): `pb_mace_a3.model-lammps.pt`, sha256
+    `f6d0a72c…10c87`.
+  - Jobs 11784921 (`mlmd-a3-check`), 11784929 (`pb-mace-a3-valid`) and 11784933
+    (`na-model-check-a3`) COMPLETED, registered under those names in `results/`.
+  - MLMD jobs PENDING (Priority) at session end: 11784930 (cubo-puro), 11784931 (cubo222),
+    11784932 (interface-1).
+  - Ledger: 6 rows (11778591, 11778646, 11778647, 11784921, 11784929, 11784933); 0
+    outside the project.
+  - Glossary: conversion check, guards G1/G2, R(run, N), UNSTABLE replica; first-peak
+    window and ZBL updated.
+  - Tests: 209 OK (system python and mace_env).
+- Results:
+  - ID-8 Q1 **yes**: f = 1.80; R(·, 150) is 86.51 for A2, 99.83 for v1 and 116.45 meV/Å
+    for v3b. Q2 withdrawn.
+  - ID-9 **inconclusive**: g = 0.49; R(A3, 150) 78.42 meV/Å.
+  - Model v3: stage 2, epoch 392 (loss 0.01249757 < 0.01313886; RMSE_F 114.69 meV/Å).
+    That is above G1's 80.82, so v3 is not used (ADR-0020).
+  - ADR-0019 window on the 26 AIMD pairs: reproduces the 2026-12-09 scan.
+  - ID-10, partial (`docs/a3-validation.md`, Results):
+    - LAMMPS = MACE PASS on the 3 systems;
+    - A3 runs at 13.85 / 3.30 / 4.91 timesteps/s (v3b: 5.39 / 2.27 / 3.08);
+    - G1 78.420 meV/Å, equal to the log value: passes;
+    - G2 r_Na 0.329, A_Na 122.9 < B_Na 319.5 meV/Å: passes.
+  - Reported only: against v2, A3's force RMSE is higher in Fe and N and lower in H. Its
+    RMSE_E is ~5.5 meV/atom in every interface `config_type` (v2: 0.4–1.4). Agent's
+    hypothesis: a per-composition offset (E0s).
+- Decisions:
+  - Owner, "aprovo", on the agent's inventory (no model had passed the project's
+    validation; the RDF window blocked every reading):
+    - A3 as the single candidate, in one validation pass;
+    - frozen: A1, A2's stability, a v4, v3's ID-6/G1/G2, the isolated-H2O E0s check and ID-3
+      on v2;
+    - the ±0.1 Å window.
+    - Recorded as ADR-0019 and ADR-0020.
+  - Owner, "continue": batch 1 applied.
+  - Owner, "ok. aprovo.": the ID-10 verdict rule (Na and inconclusive groups do not block)
+    and batch 2.
+  - Owner, "primeiro descreva ... depois submeta": job 11784921.
+  - Owner, "submete e me avise qd acabar": jobs 11784929 and 11784930–32, then 11784933
+    once 11784929 had ended.
+  - Agent:
+    - result names `mace-*-train`, `mlmd-a3-check`, `pb-mace-a3-valid` and
+      `na-model-check-a3`, with the files of their v2/v3b counterparts;
+    - MLMD `--time` 01:30 / 04:00 / 03:00, from the J1 speeds;
+    - status cleanup: v2's cubo222 rep4 diagnosis dropped, since v2 is not the production
+      model.
+- Problems:
+  - The session moved from sdumont17 to sdumont18. `/tmp` is node-local, so the drafted
+    batch was lost. It was regenerated, and its diff (255 lines) matched the one shown
+    before applying.
+  - `cp` is aliased to `cp -i`, so the first apply waited on a prompt. The process was
+    stopped with no file changed and the apply redone with `command cp -f`.
+  - The A3 export took 139 s of wall time (v3b epoch 71: 13 s); cause not known.
+  - `ps -u $USER` fails on sdumont18 ("user name does not exist"); `ps -eo` works.
+  - The 2026-12-09 entry gives the cubo222 N-H noise peak as g 0.004 ± 0.002, but its bin
+    reads 0.0021 ± 0.0021. ADR-0019 uses the bin value.
+  - The owner asked to compare "A1 e A2". A1 never ran, so A2 and A3 were compared.
+- Next:
+  - MLMD 11784930–32, when ended:
+    - each replica DONE or UNSTABLE;
+    - `src/rdf.py configs/rdf/mlmd_pb_mace_a3.json runs/mlmd-a3-rdf`;
+    - `src/rdf_compare.py` with `--unstable`;
+    - register; read ID-10.
+  - If ID-10 is yes: A3 float32 export, the 3×3 float32 eval comparison, then ID-7 (ask
+    each job). If no: the owner decides (ADR-0020).
+
 ## 2026-12-09 — sdumont — running jobs monitored: A2/A3 at epoch 34, stage 2 at 210 (no claim read)
 - Goal: push the morning's end-of-session commit; cite the registered smokes; a
   monitoring look at the three running jobs (owner: "vamos fazer uma analise dos testes

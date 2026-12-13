@@ -137,52 +137,48 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-09 — sdumont
-- State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub; `pb_mace_v2` is the current model;
-  main MLMD object: the PB(100)/water slab (ADR-0015), thick-water build in
-  `data/slab100-thick/`, run as a 3×3 in float32 (ID-7 rule fixed, ID-5 withdrawn;
-  `docs/slab-thick.md`); Na labels: legacy kept, q1 rejected, no relabel (ADR-0017; ID-4
-  final yes; `results/na-q1-check/`); ID-3 MLMD: 4 of 15 replicas lost atoms (journal
-  2026-11-21), RDFs pending; v3: ADR-0018 accepted (C1 replay, C2 MP-0b3 medium with ZBL,
-  C3 B `estimated` E0s, C4, C5 medium + slab 3×3 in float32; `docs/mace-v3.md`), stage 1
-  ended (11767081, best epoch 196, RMSE_F 115.93 meV/Å), stage 2 job 11778591 running (start checks pass);
-  v3b trained with MACE's Huber (`universal`) loss, not its configured MSE (journal
-  2026-12-09); ablations A2 (no replay, Huber) and A3 (no replay, MSE) running
-  (`docs/v3-ablations.md`, ID-8, ID-9; start checks pass; smokes registered); epoch-71 preview on interface-1: S-yes, RDFs
-  framework yes, water and Na inconclusive, G1 stays (journal 2026-12-06); RDF first-peak
-  window set by noise in 7 of 26 AIMD pairs (ID-3 held); ID-1–ID-3, ID-6–ID-9 pending; V7
-  in `pb-mace-store/manuscript/`.
+- Updated: 2026-12-13 — sdumont
+- State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
+  PB(100)/water slab (ADR-0015), `data/slab100-thick/`, a 3×3 in float32 (ID-7).
+  Production candidate: A3 (ADR-0020; no replay, MSE, MP-0b3 medium + ZBL), ID-10
+  (`docs/a3-validation.md`): LAMMPS = MACE PASS, G1 78.420 ≤ 80.82, G2 r_Na 0.329 ≤ 0.5;
+  stability and RDFs pending. RDF window: ADR-0019. v3 (stage 2, epoch 392) above G1, not
+  used; ID-8 Q1 yes, ID-9 inconclusive; frozen (ADR-0020): A1, A2's stability, v4, v3's
+  ID-6/G1/G2, isolated-H2O E0s. Na labels: legacy (ADR-0017, ID-4 yes). Pending: ID-1,
+  ID-2, ID-7, ID-10. V7 in `pb-mace-store/manuscript/`.
 - Now (neumann): none (training and MLMD run on SDumont).
 - Now (SDumont):
-  - v3 stage 2: job 11778591 (`runs/pb_mace_v3b_s2`, `sequana_gpu`, 4 days; RUNNING since 2026-12-09 09:59, ~23.9 min per epoch, end estimated 2026-12-12 ~20:00, limit 2026-12-13 09:59; start checks pass; runs until the Q1/Q3 reading, then the owner decides whether to cancel it, journal 2026-12-09): when ended: model v3 (stage 1 epoch 196 or stage 2, lower head-`Default` loss), register, LAMMPS export float64 and float32 (`--head Default`), then ID-6, G1, G2 (ask each job).
-  - Ablations (`docs/v3-ablations.md`, ID-8, ID-9): A2 11778646 and A3 11778647 (`runs/pb_mace_a{2,3}`, `sequana_gpu`, 36 h; RUNNING since 2026-12-09 09:59, end estimated 2026-12-10 ~12:05, limit 2026-12-10 21:59; start checks and ZBL pass, journal 2026-12-09): when ended: register the MACE logs (A2, A3, v1, v3b stage 1), `src/training_log.py`, Q1 and Q3; then Q2 (ask each job); A1 only if A2 is not stable.
+  - ID-10 MLMD: 11784930 (cubo-puro), 11784931 (cubo222), 11784932 (interface-1),
+    `runs/mlmd-a3-<system>`, `sequana_gpu`, PENDING at session end. When they end: each
+    replica DONE/UNSTABLE; `src/rdf.py configs/rdf/mlmd_pb_mace_a3.json runs/mlmd-a3-rdf`;
+    `src/rdf_compare.py` (`--unstable`); register; read ID-10.
+  - If ID-10 is yes: A3 float32 export, the 3×3 float32 eval comparison (dev job), the 3×3
+    float32 production config, the ID-7 analysis script with tests (`docs/slab-thick.md`).
+    Ask each job.
 - Later:
-  - ID-3: MLMD RDFs (`configs/rdf/mlmd_pb_mace_v2.json`), `src/rdf_compare.py --unstable cubo222_r4,interface-1_r2,interface-1_r3,interface-1_r5`, register, apply the rule; held until the window decision (Waiting on owner).
-  - RDF comparison figure script (session scratchpad, 2026-12-06) into `src/` with a test, if ID-3 or ID-6 needs it.
-  - Before the slab production: float32 eval comparison of the 3×3 (LAMMPS = MACE, dev job); 3×3 float32 production config; ID-7 analysis script with tests (`docs/slab-thick.md`, TODO(agent)).
+  - ID-1, ID-2: test metrics in `runs/pb_mace_v{1,2}-test/` (written 2026-11-20, unlogged); register both, apply their rules; V7 `[PENDING]`s.
+  - A3's RMSE_E ~5.5 meV/atom per interface `config_type` (`results/pb-mace-a3-valid/`): check for a per-composition (E0s) offset before any energetic use of A3.
+  - RDF comparison figure script (session scratchpad, 2026-12-06) into `src/` with a test, if ID-10 needs it.
   - Slab for a paper: slab-thickness and lateral convergence, a Na reference other than the 400/60 AIMD (ADR-0015).
-  - ID-1, ID-2: test metrics in `runs/pb_mace_v{1,2}-test/` (written 2026-11-20, unlogged), register both, apply their rules; V7 `[PENDING]`s.
-  - Into `src/` with tests: Fe-motif coverage, training NN range, Fe56 site check (journal 2026-11-21); then diagnose cubo222 rep4.
-  - `prep_mlmd.py --check` parses only IN_CHECK: also run the production input briefly (2026-11-21 failure); it also refuses `replicas: 1` under `--check`.
-  - `tests/test_prep_mace_train.py` run alone fails on its import order (it already did before; the suite is fine).
+  - Into `src/` with tests: Fe-motif coverage, training NN range, Fe56 site check (journal 2026-11-21).
+  - `prep_mlmd.py --check` parses only IN_CHECK: also run the production input briefly (2026-11-21 failure); it refuses `replicas: 1` under `--check`.
+  - `tests/test_prep_mace_train.py` run alone fails on its import order (the suite is fine).
   - Na doc "Not known" items (journal 2026-11-20; diff first); prep `grid_points()` gives 250, CP2K 256 at 1600 Ry: fix before reuse.
   - `sdumont.yaml`: GROMACS modules exist; login node has 2 V100 (diff first).
-  - Multi-GPU LAMMPS (domain decomposition): `bash -c` inside `srun --mpi=pmi2` fails at MPI_Init (11766975); direct `srun` untested; only if a larger slab is needed.
+  - Multi-GPU LAMMPS: `bash -c` inside `srun --mpi=pmi2` fails at MPI_Init (11766975); only if a larger slab is needed.
   - `template` remote on SDumont once lab-template is on GitHub (ADR-0012).
-  - `prep_mace_train.py`: refuse `--max-chain` > 0 on a `*_dev` partition (one job at a time there; 11778592, journal 2026-12-09).
+  - `prep_mace_train.py`: refuse `--max-chain` > 0 on a `*_dev` partition (11778592, journal 2026-12-09).
 - Waiting on owner:
-  - RDF first-peak window set by noise in 7 of 26 AIMD pairs: agent's proposal (journal 2026-12-09, second entry): extremum within ±0.1 Å on the 5-bin mean, ADR-0019, new claim ID-10, ID-3 withdrawn unread; before ID-3 and the v3 RDFs.
   - Dataset: which labelled subsystems outside `consolidado` exist (all 20 config types are in already); which run "nem chegou a evoluir".
   - Paper on cubo222 and the interface: scope of dynamics (diffusion), DFT single points on MLMD frames (agent's proposals 2026-12-06).
   - v3: brief sha256 mismatch; the duplicate v3 files in `/scratch/acmes/eudes.fileti3/` (delete?); (a) targeted DFT data "vamos discutir mais".
-  - Slab: the v2 `--check` in `runs/slab100-thick-check-v2` (4×4, v2) is obsolete now that the slab runs v3 in float32: drop it?; production start frame (frame 1352 holds the Fe56 site); `configs/mlmd/slab100_test.json` (3×3, thin water) still needed?
+  - Slab: `runs/slab100-thick-check-v2` (4×4, v2) obsolete: drop it?; production start frame (frame 1352 holds the Fe56 site); `configs/mlmd/slab100_test.json` still needed?
   - Slab paper: the 2–3 central questions (agent's proposal 2026-11-25).
   - ID-1/ID-2: which files to register; add the Na grid-error limit to both (diff first).
   - SDumont: cost unit (ADR-0005), `/scratch` purge rule, Slurm e-mail at job end.
-  - neumann: isolated-H2O check of the v3 E0s (agent's proposal 2026-12-02; one small CP2K job): run or not.
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): dataset generation is out of scope now.
 - Last sync — neumann: 2026-12-04, end-of-session commit on top of `dc9b005`
-- Last sync — sdumont: 2026-12-09, end-of-session commit on top of `6ef4e6a`
+- Last sync — sdumont: 2026-12-13, end-of-session commit on top of `f044389`
 <!-- END STATUS -->
