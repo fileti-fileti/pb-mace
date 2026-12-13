@@ -15,6 +15,35 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-13 — sdumont — ID-10 MLMD: cubo-puro 5/5 DONE; cubo222 and interface-1 running
+- Goal: follow the ID-10 MLMD jobs (11784930–32). Owner: "vamos esperar os tres
+  terminarem".
+- Done:
+  - `/start-session`: clean, in sync with `origin/main` at `50d57ca`; no pull. 11784930
+    RUNNING; 11784931 and 11784932 PENDING (Priority).
+  - 11784930 (`mlmd-a3-cubo-puro`) COMPLETED, exit 0:0, elapsed 00:27:35. rep1–rep5 DONE,
+    from the job's own classifier (`prep_mlmd.py`): rc 0, `Total wall time` in
+    `log.lammps`, no `Lost atoms`, `Non-numeric`, nan or inf. All five reached step 8666.
+  - 11784931 (cubo222, start 14:48:14) and 11784932 (interface-1, start 14:50:26) RUNNING
+    at session end.
+  - Ledger: 1 row (11784930); 0 outside the project.
+  - No result registered: ID-10 is read once the three jobs have ended.
+- Results: none. ID-10 is pending; one system of three has ended.
+- Decisions:
+  - Owner, "vamos esperar os tres terminarem": no RDF or other work before the three jobs
+    end. The session closed with two jobs running.
+- Problems:
+  - Cubo-puro took 27 min 35 s for 5 replicas; the J1 speed (13.852 timesteps/s) gave
+    0.9 h (`docs/a3-validation.md`). Cause not known.
+- Next:
+  - When 11784931 and 11784932 end:
+    - each replica DONE or UNSTABLE;
+    - `src/rdf.py configs/rdf/mlmd_pb_mace_a3.json runs/mlmd-a3-rdf`;
+    - `src/rdf_compare.py` with `--unstable`;
+    - register; read ID-10.
+  - If ID-10 is yes: A3 float32 export, the 3×3 float32 eval comparison, then ID-7 (ask
+    each job). If no: the owner decides (ADR-0020).
+
 ## 2026-12-13 — sdumont — A2/A3 read; A3 the single candidate (ADR-0020, ID-10): G1, G2 pass, MLMD queued
 - Goal:
   - read the ended jobs (v3 stage 2, A2, A3);

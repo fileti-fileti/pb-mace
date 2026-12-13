@@ -148,10 +148,10 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   ID-2, ID-7, ID-10. V7 in `pb-mace-store/manuscript/`.
 - Now (neumann): none (training and MLMD run on SDumont).
 - Now (SDumont):
-  - ID-10 MLMD: 11784930 (cubo-puro), 11784931 (cubo222), 11784932 (interface-1),
-    `runs/mlmd-a3-<system>`, `sequana_gpu`, PENDING at session end. When they end: each
-    replica DONE/UNSTABLE; `src/rdf.py configs/rdf/mlmd_pb_mace_a3.json runs/mlmd-a3-rdf`;
-    `src/rdf_compare.py` (`--unstable`); register; read ID-10.
+  - ID-10 MLMD, `runs/mlmd-a3-<system>`, `sequana_gpu`: 11784930 (cubo-puro) COMPLETED,
+    5/5 DONE; 11784931 (cubo222), 11784932 (interface-1) RUNNING at session end. When
+    they end: each replica DONE/UNSTABLE; `src/rdf.py configs/rdf/mlmd_pb_mace_a3.json
+    runs/mlmd-a3-rdf`; `src/rdf_compare.py` (`--unstable`); register; read ID-10.
   - If ID-10 is yes: A3 float32 export, the 3×3 float32 eval comparison (dev job), the 3×3
     float32 production config, the ID-7 analysis script with tests (`docs/slab-thick.md`).
     Ask each job.
@@ -180,5 +180,5 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): dataset generation is out of scope now.
 - Last sync — neumann: 2026-12-04, end-of-session commit on top of `dc9b005`
-- Last sync — sdumont: 2026-12-13, end-of-session commit on top of `f044389`
+- Last sync — sdumont: 2026-12-13, end-of-session commit on top of `50d57ca`
 <!-- END STATUS -->
