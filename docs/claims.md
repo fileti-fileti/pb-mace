@@ -247,7 +247,7 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Method: `docs/v3-ablations.md`. Jobs: 11778646 (A2), 11778647 (A3). Cost:
   `scripts/cost_ledger.py sum --jobs 11778646,11778647`
 
-### ID-10. Is A3 fit for the production MLMD: stable on the ID-3 systems, within G1 and G2, and with the AIMD first shells of the framework and the water? (pending)
+### ID-10. Is A3 fit for the production MLMD: stable on the ID-3 systems, within G1 and G2, and with the AIMD first shells of the framework and the water? (final: yes)
 - Rule, fixed 2026-12-13 before any A3 job (`docs/a3-validation.md`; ADR-0020, owner
   "aprovo"; verdict rule: "ok. aprovo."):
   - Model: `runs/pb_mace_a3/MACE_models/pb_mace_a3.model` (sha256 `8cedec19…07c26`), float64
@@ -261,18 +261,38 @@ result and never changed afterwards; a changed rule makes a new claim.
   - **yes** (A3 goes to the slab, ID-7) if S-yes, G1 and G2 pass, and no framework or water
     group of the three systems is no; **no** otherwise (the owner decides, ADR-0020). Na
     groups and inconclusive groups are reported and do not block.
-- Numbers (partial, 2026-12-13):
+- Numbers (2026-12-13):
   - LAMMPS = MACE: PASS on the 3 systems.
   - G1: all-atom RMSE_F 78.420 meV/Å, equal to the log's 78.420.
   - G2: r_Na 0.329, A_Na 122.9 < B_Na 319.5 meV/Å.
-  - Stability and RDFs: pending (MLMD jobs 11784930–32).
-- Reading (partial): G1 passes; G2 passes; the verdict waits for S and the RDF groups.
+  - Stability: 15 of 15 replicas DONE (rc 0, no lost atoms, no non-finite values), 0
+    UNSTABLE.
+  - RDF groups (`verdicts.tsv`):
+
+    | System | Framework | Water | Na |
+    |---|---|---|---|
+    | cubo-puro | yes | (none) | inconclusive |
+    | cubo222 | yes | inconclusive | no |
+    | interface-1 | yes | inconclusive | no |
+
+  - Water inconclusive from cubo222 N-H r1, O-O r1 and n1, and interface-1 Fe3-O r1, N-H
+    r1 and n1: every |Δ| is within its tolerance, |Δ| + 2σ is not.
+  - Na no from cubo222 Na-O n1 (AIMD 0.0756, MLMD 0.0102, tolerance 0.0038) and
+    interface-1 Na-N r1 (AIMD 2.687, MLMD 2.9205 Å, tolerance 0.05 Å).
+- Reading: S-yes; G1 passes; G2 passes; framework yes on the three systems, water
+  inconclusive on cubo222 and interface-1, so no framework or water group is no. **ID-10 is
+  yes: A3 goes to the slab (ID-7).** Na (no on cubo222 and interface-1) is reported and
+  does not gate.
 - Limits: reproduction, not transfer (the AIMD frames are in the training set); 5 replicas
   of AIMD length per system; G1 is not independent of A3's choice (same split); Na does not
-  gate (AIMD Na reference with the grid error, ID-3 limit 7); one training seed.
-- Evidence (partial): `results/mlmd-a3-check/` (`check.tsv`), `results/pb-mace-a3-valid/`
+  gate (AIMD Na reference with the grid error, ID-3 limit 7); one training seed. Water
+  is inconclusive on both water systems: its first shell is not refuted, not shown to
+  match, at 5 replicas.
+- Evidence: `results/mlmd-a3-check/` (`check.tsv`), `results/pb-mace-a3-valid/`
   (`errors/errors.tsv`, row `all`), `results/na-model-check-a3/`
-  (`analysis/verdict.json`).
+  (`analysis/verdict.json`), `results/mlmd-a3-{cubo-puro,cubo222,interface-1}/`
+  (`rep*/log.lammps`), `results/mlmd-a3-compare/` (`column -t -s$'\t'
+  results/mlmd-a3-compare/verdicts.tsv`; per pair: `compare.tsv`).
 - Method: `docs/a3-validation.md`. Jobs: 11784921, 11784929, 11784933; MLMD 11784930,
-  11784931, 11784932 (pending). Cost: `scripts/cost_ledger.py sum --jobs
-  11784921,11784929,11784933` (MLMD pending)
+  11784931, 11784932. Cost: `scripts/cost_ledger.py sum --jobs
+  11784921,11784929,11784933,11784930,11784931,11784932`

@@ -1,8 +1,8 @@
 # A3 validation: stable MLMD and AIMD-like first shells on the ID-3 systems (ID-10)
 
-**Status: draft, 2026-12-13 (SDumont).** Decision: ADR-0020 (owner, 2026-12-13,
+**Status: read, 2026-12-13 (SDumont): ID-10 yes.** Decision: ADR-0020 (owner, 2026-12-13,
 "aprovo"). The reading rule below is fixed on 2026-12-13, before any A3 job. Claim:
-`docs/claims.md` ID-10 (pending).
+`docs/claims.md` ID-10 (final: yes).
 
 ## Question
 - Is A3 fit for the production MLMD, the slab (ID-7)? That needs three things:
@@ -127,10 +127,24 @@ root.
   - J3, 11784933 (`results/na-model-check-a3/`): r_Na 0.329, A_Na 122.9 < B_Na 319.5
     meV/Å. **G2 passes** (v2: r_Na 0.169).
   - MLMD J4–J6: 11784930 (cubo-puro, `--time 01:30:00`), 11784931 (cubo222, 04:00:00),
-    11784932 (interface-1, 03:00:00). PENDING at the end of the session. Times are from the
-    J1 speeds: 0.9, 2.3 and 1.6 h for 5 replicas.
+    11784932 (interface-1, 03:00:00), all COMPLETED, exit 0:0. Times were set from the J1
+    speeds: 0.9, 2.3 and 1.6 h for 5 replicas. 15 of 15 replicas DONE, 0 UNSTABLE
+    (`results/mlmd-a3-{cubo-puro,cubo222,interface-1}/`): **S-yes**.
+  - RDFs: `src/rdf.py` on the login node (45 s CPU) → `runs/mlmd-a3-rdf`;
+    `src/rdf_compare.py … --replicas 5`, no `--unstable` → `results/mlmd-a3-compare/`.
+    Framework yes on the three systems; water inconclusive on cubo222 and interface-1; Na
+    inconclusive (cubo-puro), no (cubo222, interface-1).
+  - **ID-10: yes** (S-yes, G1, G2; no framework or water group is no). A3 goes to the slab
+    (ID-7).
 - **Reported only** (`results/pb-mace-a3-valid/` against `results/pb-mace-v2-valid/`):
   - force RMSE, A3 vs v2: Fe 105.2 vs 89.2, N 87.1 vs 73.7, H 15.0 vs 19.3 meV/Å;
   - RMSE_E ~5.5 meV/atom in every interface `config_type`, against 0.4–1.4 for v2.
   - Agent's hypothesis, no claim: a per-composition energy offset (E0s), not random error.
     It does not enter the NVT forces.
+  - MLMD timesteps/s (`Loop time` in `rep*/log.lammps`): cubo-puro 26.886–26.993, cubo222
+    3.525–3.562, interface-1 5.728–5.840. Cubo-puro ran about twice J1's 13.852; cause not
+    known.
+  - Na-O: no Na–O pair within r_c in 3 of 5 cubo222 replicas and 4 of 5 interface-1
+    replicas (`runs/mlmd-a3-rdf/rdf_<system>_r<k>_Na-O.dat`). `rdf_compare.py` then takes
+    r1 at the first bin for that replica (argmax of an all-zero g), so the Na-O r1 means
+    (0.905 and 0.471 Å) are not peak positions. Na does not gate.
