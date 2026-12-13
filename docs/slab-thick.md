@@ -1,7 +1,7 @@
 # Thick-water PB(100) slab: build, and the bulk-water test
 
-Claim: `docs/claims.md` ID-5 (pending). Context: ADR-0015 (the slab is the main MLMD
-object) and ADR-0017 (labels).
+Claim: `docs/claims.md` ID-7 (pending; it replaced ID-5 on 2026-12-02). Context: ADR-0015
+(the slab is the main MLMD object) and ADR-0017 (labels).
 
 ## Question
 In the PB(100)/water slab with 17.5 Å of water on each side, does the water reach bulk
@@ -19,7 +19,9 @@ behaviour? If so, from which distance D from the PB surface?
 - **Build.** `scripts/build_slab_thick.py`, on neumann, writing to `data/slab100-thick/`
   (`slab.xyz`, `info.json`, `SHA256SUMS`). It starts from `data/consolidado/train.xyz`:
   - **Slab frame:** the first `interface_longa` frame (frame 1352, group
-    `interface_longa:1`), the start of the ID-3 interface-1 MLMD.
+    `interface_longa:1`), the start of the ID-3 interface-1 MLMD. Kept for the ID-7
+    production (owner, 2026-12-13: "mantém o frame 1352"; the ID-10 interface-1 MLMD of A3
+    started from this frame, 5 of 5 replicas DONE, 0 UNSTABLE).
   - **Bulk water:** the first `agua_350K` frame (frame 139): 128 waters, 15.665 Å cube,
     0.03330 Å⁻³.
   - **Cell.** The outermost Fe planes are 15.295 Å apart. One cell is
@@ -95,8 +97,23 @@ criterion.
   - The same profiles for `slab100-thick-1x1`, the lateral finite-size check against the
     4×4.
   - The same profiles for `slab100-train-1x1`, the thin water of the AIMD cell.
-- **Analysis script.** TODO(agent): write it with tests before the production run,
-  implementing this rule.
+- **Analysis script:** `src/slab_water.py`, tests in `tests/test_slab_water.py` (written
+  2026-12-13, before the production run). Implementation points the rule left open
+  (agent's proposal; owner, 2026-12-13: "ok, pode implementar os cinco pontos"):
+  1. Windows: [0, 0.5), [0.5, 1.5), ..., [16.5, midplane], the only 1 Å grid that tiles the
+     band [12.5, 17.5] and ends at 17.5. The top window ends at each frame's midplane,
+     (Lz − plane distance)/2, with that frame's volume.
+  2. Planes: the build's definition (the Fe within 1 Å of the lowest and of the highest Fe,
+     heights from the middle of the Fe-free gap); members fixed in the start frame (36 per
+     plane in the 3×3), mean height per frame.
+  3. Water: each H goes to its nearest O (minimum image). ρ_O counts every O; ⟨cos θ⟩ only
+     the O with exactly 2 H, dipole = sum of the two O→H vectors. O and Na between the two
+     outermost planes (inside the slab) are left out of the profiles and counted.
+  4. Errors: 10 contiguous blocks (5 per replica, after the 20 ps), SE = sd/√10; values
+     from all frames pooled. `water-bulk`: the same 20 ps discard.
+  5. Band O–O RDF: centres the O with d ≥ 12.5 Å, neighbours every O; dr 0.02 Å; r1 and n1
+     as `src/rdf_compare.py` (ADR-0019), in the window up to `water-bulk`'s first minimum;
+     |Δ| against 0.05 Å and 5 % (the rule has no 2σ margin); block errors reported.
 
 ## How to run
 1. **Build** (done on neumann; Results):
@@ -108,6 +125,10 @@ criterion.
    - It reports LAMMPS vs MACE eval for the four systems, and timesteps/s.
 4. **Production:** after the owner's model decision. Use a new config with that model and
    `nsteps` set from the check's speed.
+5. **Analysis** (clean tree; the mace_env python):
+   `<env>/bin/python src/slab_water.py --ref runs/<water-bulk run> --slab runs/<3x3 run> --reported runs/<1x1 runs> <outdir>`.
+   About 0.15 s per 3×3 frame (start frame, login node; its CPU limit is 1800 s per
+   process).
 
 ## Results
 - Build, 2026-11-29 on neumann, commit `a3a9f33`:
