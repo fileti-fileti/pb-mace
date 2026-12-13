@@ -337,6 +337,12 @@ class TestEndToEnd(unittest.TestCase):
         blocks = np.loadtxt(os.path.join(self.out, "rdf_OO_slab-3x3_blocks.dat"))
         self.assertEqual(blocks.shape[1], 1 + 2 * 10)
 
+    def test_parse_args(self):
+        a = self.sw.parse_args(["--ref", "r", "--slab", "s", "--reported", "a",
+                                "--reported", "b", "out"])
+        self.assertEqual((a.ref, a.slab, a.reported, a.outdir), ("r", "s", ["a", "b"], "out"))
+        self.assertEqual(self.sw.parse_args(["--ref", "r", "--slab", "s", "out"]).reported, [])
+
     def test_refusals(self):
         sw = self.sw
         with tempfile.TemporaryDirectory() as t:

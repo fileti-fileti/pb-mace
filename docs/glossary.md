@@ -10,6 +10,7 @@ One line per term.
 - **Brief**: a handoff file for the other machine's session (instructions or a result), carried by the owner outside git, e.g. `data/sdumont_brief_na_model_check.md` and `data/neumann_brief_na_model_check_result.md`.
 - **Bulk distance D**: in the thick slab, the distance from the outermost Fe plane beyond which the water density and orientation match bulk water (claim ID-5, `docs/slab-thick.md`).
 - **C2K / REF labels**: in the Na model check, C2K = converged labels of the same frames (Na q9 at 2000/70), REF = the legacy 700/70 training labels (`docs/na-model-check.md`).
+- **Central band**: in the thick slab, the water with d ≥ 12.5 Å from the nearest outermost Fe plane, up to the midplane; the ID-7 verdict is read on it (`docs/slab-thick.md`).
 - **Claim**: a statement in `docs/claims.md` with a reading rule fixed before the result.
 - **Committee**: models trained on the same data with the same protocol but different seeds; their disagreement on a configuration estimates the model's uncertainty there (proposed for the nanocube edges, not decided).
 - **Continuation**: a new model trained from another run's checkpoint (weights, optimizer and LR-scheduler state) with `prep_mace_train.py --init-checkpoint`; e.g. `pb_mace_v2` from epoch 199 of `pb_mace_v1`.
@@ -34,6 +35,7 @@ One line per term.
 - **LAMMPS export**: the `*.model-lammps.pt` TorchScript file written from a MACE model for `pair_style mace`, in float64 or float32; the slab runs the float32 one, which needs about half the GPU memory (C5).
 - **Ledger**: `results/cost_ledger_<machine>.csv`, one row per ended job.
 - **MACE**: the equivariant message-passing MLFF architecture trained in this project.
+- **Midplane**: in the thick slab, the plane through the water halfway between the two outermost Fe planes; its distance from each, d_mid = (Lz − plane distance)/2, is taken per frame (17.5 Å in the build) and closes the top 1 Å window (`src/slab_water.py`).
 - **MLFF**: machine-learned force field; maps a structure to its energy and forces.
 - **MLMD**: molecular dynamics driven by an MLFF.
 - **Multihead replay**: MACE fine-tuning that keeps a second head trained on a replay subset of the foundation's training data (`--multiheads_finetuning True`, `--pt_train_file`, `--num_samples_pt`, `--weight_pt_head`); v1 and v2 used plain fine-tuning (`False`). Chosen for v3 (owner, 2026-11-29; ADR-0018 Proposed).

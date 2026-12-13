@@ -15,6 +15,59 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-13 — sdumont — ID-7: analysis script, production config, four jobs submitted
+- Goal: the ID-7 analysis script with tests before the production; then the production
+  config and its jobs.
+- Done:
+  - `/start-session`: in sync with `origin` at `3df5871`; queue empty; 31 registered results,
+    checksums OK.
+  - `src/slab_water.py` and `tests/test_slab_water.py` (the `docs/slab-thick.md` rule with
+    the five implementation points), recorded in `docs/slab-thick.md` (`84c6289`). Full
+    suite: 224 tests OK under `python3 -I` and under the mace_env python.
+  - The script on the real 3×3 start (`runs/mlmd-a3-slab-f32-check/slab100-thick-3x3/
+    start.extxyz`; the build, not an MLMD result): 36 Fe per outermost plane, midplane
+    17.5000 Å, 18 windows, 0 O and 72 Na inside the slab, 0 O without exactly 2 H; band
+    333 O (0.03636 Å⁻³, one frame); 0.149 s per frame on the login node.
+  - Production config `configs/mlmd/pb_mace_a3_slab_f32.json` (`c3adf41`): the f32 check
+    config with nsteps 60000, seed_base 4000, no eval keys. Runs prepared by
+    `prep_mlmd.py` at `c3adf41`: `runs/mlmd-a3-f32-{slab100-thick-3x3,water-bulk,
+    slab100-thick-1x1,slab100-train-1x1}`; the 3×3 and `water-bulk` `start.data` are
+    identical to the f32 check's (11785201), and `water-bulk` maps `O H` as in that check.
+  - Submitted: 11785271 (3×3, `-t 4-00:00:00`), 11785272 (`water-bulk`), 11785273
+    (thick-1x1), 11785274 (train-1x1), `-t 1-00:00:00` each; all PENDING (Priority) at
+    the end of the session.
+  - `src/slab_water.py`: `--reported` now takes one run per flag (`action="append"`); with
+    `nargs="*"` it swallowed OUTDIR (checked: argparse error). Test added; the
+    `docs/slab-thick.md` command fixed. This commit.
+  - Ledger: 0 rows added (no project job ended); 0 outside the project.
+- Results: none (no run ended).
+- Decisions:
+  - Owner, "ok, mantém o frame 1352 e começa pelo script": the slab start frame stays
+    1352. A3's ID-10 interface-1 MLMD started from it: 5 of 5 replicas DONE, 0 UNSTABLE.
+  - Owner, "ok, pode implementar os cinco pontos" (agent's proposal, the points the ID-7
+    rule left open; text in `docs/slab-thick.md`): half-integer window edges, the top
+    window to each frame's midplane; plane members fixed in the start frame; H to its
+    nearest O, cos only for O with 2 H, O and Na inside the slab counted; 10 blocks (5 per
+    replica); band O–O RDF as `src/rdf_compare.py` (ADR-0019), plain |Δ| against the
+    tolerances.
+  - Owner, "ok, aplica, commita e prepara os quatro runs": 60 ps per replica, frames every
+    0.1 ps, 2 replicas, seed_base 4000, one job per system on `sequana_gpu`, the two 1×1
+    included (reported only).
+  - Owner, "ok, submete os quatro".
+- Problems:
+  - The status block placed the analysis script "before the production output is read",
+    `docs/slab-thick.md` "before the production run"; the stricter was followed.
+  - The 3×3 runs its two replicas in turn in one job, with no restart: a failure mid-replica
+    restarts that replica from step 0. Its wall (about 67 h) is estimated from a 50-step
+    bench (11785201), against the 4-day limit.
+  - In this shell `cp` is `cp -i`: a `cp` over an existing file waited for input until
+    stopped; `command cp` used.
+- Next:
+  - Monitor 11785271–11785274; at each end: ledger, DONE/UNSTABLE per replica.
+  - When the 3×3 and `water-bulk` have both replicas DONE: `src/slab_water.py` (clean tree;
+    command in `docs/slab-thick.md`, How to run 5), register the output, apply the ID-7
+    rule.
+
 ## 2026-12-13 — sdumont — ID-10 yes; A3 float32 export checked on the ID-7 systems
 - Goal: read ID-10 once the three MLMD jobs ended; A3 float32 export and its check on the
   ID-7 systems; close the ledger.

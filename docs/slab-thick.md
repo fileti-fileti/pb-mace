@@ -125,8 +125,16 @@ criterion.
    - It reports LAMMPS vs MACE eval for the four systems, and timesteps/s.
 4. **Production:** after the owner's model decision. Use a new config with that model and
    `nsteps` set from the check's speed.
+   - ID-7, 2026-12-13 (agent's proposal; owner: "ok, aplica, commita e prepara os quatro
+     runs", then "ok, submete os quatro"): `configs/mlmd/pb_mace_a3_slab_f32.json`
+     (`c3adf41`), A3's float32 export, the four systems. 60 ps per replica (20 ps
+     discarded + 40 ps: 5 blocks of 8 ps), frames every 0.1 ps, 2 replicas (seeds 4001,
+     4002). One job per system on `sequana_gpu`, 1 V100: 11785271 (3×3, 4 days),
+     11785272 (`water-bulk`), 11785273 (thick-1x1), 11785274 (train-1x1), 1 day each.
+     Wall estimated from the check's 50-step speeds: 3×3 about 67 h, the others 10–13 h.
+     Replicas run in turn, with no restart.
 5. **Analysis** (clean tree; the mace_env python):
-   `<env>/bin/python src/slab_water.py --ref runs/<water-bulk run> --slab runs/<3x3 run> --reported runs/<1x1 runs> <outdir>`.
+   `<env>/bin/python src/slab_water.py --ref runs/<water-bulk run> --slab runs/<3x3 run> --reported runs/<1x1 run> --reported runs/<other 1x1 run> <outdir>`.
    About 0.15 s per 3×3 frame (start frame, login node; its CPU limit is 1800 s per
    process).
 

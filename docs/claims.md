@@ -157,7 +157,9 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Limits: NVT at the training-water density; one build (seed 20261129); 2 replicas; 3×3
   lateral size (lateral convergence not tested); float32.
 - Evidence: pending
-- Method: `docs/slab-thick.md`; `docs/mace-v3.md`, C5. Jobs: pending. Cost: pending
+- Method: `docs/slab-thick.md` (analysis `src/slab_water.py`); `docs/mace-v3.md`, C5.
+  Jobs: 11785271 (3×3), 11785272 (`water-bulk`); reported only: 11785273
+  (`slab100-thick-1x1`), 11785274 (`slab100-train-1x1`). Cost: pending
 
 ### ID-8. Does the multihead replay (C1) keep v3b's validation force RMSE above v1's, and is the model stable on interface-1 without it? (final: Q1 yes; Q2 withdrawn)
 - Rule, fixed before any ablation run (2026-12-08, `docs/v3-ablations.md`; plan: owner,

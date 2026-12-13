@@ -3,12 +3,12 @@
 (docs/slab-thick.md, fixed 2026-11-29; ID-7 since 2026-12-02; implementation points,
 owner "ok" 2026-12-13).
 
-    <env>/bin/python src/slab_water.py --ref RUN --slab RUN [--reported RUN ...] OUTDIR
+    <env>/bin/python src/slab_water.py --ref RUN --slab RUN [--reported RUN]... OUTDIR
 
 RUN: a prep_mlmd.py production run dir (run_info.json, repK/traj.xyz, repK/DONE for every
 replica). --ref: water-bulk (the reference). --slab: the system read by the rule (the
-3x3; its start must have the rule's geometry, a midplane at 17.5 A). --reported: other
-slabs, profiles only (the 1x1 lateral checks).
+3x3; its start must have the rule's geometry, a midplane at 17.5 A). --reported (one flag per
+run): other slabs, profiles only (the 1x1 lateral checks).
 
 Method (frames with t >= 20 ps; every replica):
 - d: distance along z from the nearest outermost Fe plane. Plane members: the Fe within 1 A
@@ -556,13 +556,17 @@ def git_commit():
     return subprocess.check_output(["git", "-C", REPO, "rev-parse", "HEAD"]).decode().strip()
 
 
-def main(argv=None):
+def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--ref", required=True)
     ap.add_argument("--slab", required=True)
-    ap.add_argument("--reported", nargs="*", default=[])
+    ap.add_argument("--reported", action="append", default=[])
     ap.add_argument("outdir")
-    a = ap.parse_args(argv)
+    return ap.parse_args(argv)
+
+
+def main(argv=None):
+    a = parse_args(argv)
     if os.path.exists(a.outdir):
         sys.exit("{}: exists; pick a new OUTDIR".format(a.outdir))
     commit = git_commit()
