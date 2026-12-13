@@ -15,6 +15,66 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-13 — sdumont — ID-10 yes; A3 float32 export checked on the ID-7 systems
+- Goal: read ID-10 once the three MLMD jobs ended; A3 float32 export and its check on the
+  ID-7 systems; close the ledger.
+- Done:
+  - 11784931 (cubo222, 7832 s) and 11784932 (interface-1, 4748 s) COMPLETED, exit 0:0.
+    With 11784930: 15 of 15 replicas DONE, 0 UNSTABLE.
+  - RDFs: `src/rdf.py` on the login node → `runs/mlmd-a3-rdf`; `src/rdf_compare.py …
+    --replicas 5`, no `--unstable`. Registered `results/mlmd-a3-{cubo-puro,cubo222,
+    interface-1}/` and `results/mlmd-a3-compare/`; ID-10 read (`410fbaf`).
+  - A3 float32 LAMMPS export: `runs/pb_mace_a3/MACE_models/f32/pb_mace_a3.model-lammps.pt`,
+    sha256 `86992c26…d8c8f`; `f32/pb_mace_a3.model` is a symlink to the source model
+    (`8cedec19…07c26`).
+  - `prep_mlmd.py`: optional top keys `eval_device` (cuda|cpu) and `eval_dtype`
+    (float64|float32) for the `--check` eval, with tests; config
+    `configs/mlmd/pb_mace_a3_slab_f32_check.json` (`955f833`).
+  - 11785201 (`runs/mlmd-a3-slab-f32-check`, `sequana_gpu_dev`, commit `955f833`)
+    COMPLETED, exit 0:0, 382 s: the float32 export in LAMMPS against a float64 MACE eval of
+    the source model on CPU, on the four ID-7 systems. Registered
+    `results/mlmd-a3-slab-f32-check/` (`--check` OK).
+  - Ledger: 3 rows (11784931, 11784932, 11785201); 0 outside the project.
+- Results:
+  - **ID-10 final: yes** (`docs/claims.md`, `docs/a3-validation.md`): S-yes, G1 and G2
+    pass; framework yes on the three systems; water inconclusive on cubo222 and
+    interface-1; Na inconclusive on cubo-puro, no on cubo222 and interface-1 (does not
+    gate). A3 goes to the slab (ID-7).
+  - Float32 check (`results/mlmd-a3-slab-f32-check/check.tsv`), reported, no verdict (the
+    float64 PASS tolerances do not apply; the FAIL column is theirs):
+
+    | System | Atoms | dE (eV/atom) | max dF (eV/Å) | timesteps/s |
+    |---|---|---|---|---|
+    | water-bulk | 384 | 2.486e-06 | 5.020e-05 | 2.496 |
+    | slab100-train-1x1 | 267 | 3.119e-06 | 1.268e-04 | 3.422 |
+    | slab100-thick-1x1 | 411 | 1.122e-06 | 1.743e-04 | 2.585 |
+    | slab100-thick-3x3 | 3699 | 1.196e-06 | 1.911e-04 | 0.499 |
+
+    Same order as v3's float32 export on interface-1 (2.763e-6, 1.258e-4; 3×3 at 0.486
+    timesteps/s; journal 2026-12-02). The 3×3 ran on one V100 without running out of memory;
+    peak GPU memory not recorded.
+- Decisions:
+  - Owner, "ok" (recorded in the config's description): the float32 check before the slab
+    production. Eval on CPU: the float64 GPU eval of the 3×3 ran out of memory (11766959).
+  - Owner, "pode seguir, fecha o ledger e registra o 11785201".
+- Problems:
+  - The work after `48c15e3` (`410fbaf`, `955f833`, 11785201) had no `/end-session`: no
+    journal entry, status block or ledger rows, not pushed. Closed in this entry.
+  - The config's description abbreviates the export hash as `86992c26...c8d8f`; the file's
+    is `…d8c8f` (full and correct in `runs/mlmd-a3-slab-f32-check/run_info.json`). Left as
+    is: the config's sha256 (`7941746f…`) is recorded in that run_info.
+  - The float32 export command is not recorded in the repo.
+  - Na-O with no pair within r_c in some replicas: `rdf_compare.py` takes r1 at the first
+    bin (argmax of an all-zero g); the Na-O r1 means of cubo222 and interface-1 are not
+    peak positions (`docs/a3-validation.md`).
+  - Cubo-puro ran about twice J1's speed; cause not known (carried over).
+- Next:
+  - ID-7: the production start frame (owner; frame 1352 holds the Fe56 site), then the 3×3
+    float32 production config (A3 export; `water-bulk` with the same model and dtype);
+    ask the job.
+  - The ID-7 analysis script with tests (`docs/slab-thick.md` rule), before the
+    production output is read.
+
 ## 2026-12-13 — sdumont — ID-10 MLMD: cubo-puro 5/5 DONE; cubo222 and interface-1 running
 - Goal: follow the ID-10 MLMD jobs (11784930–32). Owner: "vamos esperar os tres
   terminarem".

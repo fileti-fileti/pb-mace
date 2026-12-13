@@ -140,25 +140,26 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 - Updated: 2026-12-13 — sdumont
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
   PB(100)/water slab (ADR-0015), `data/slab100-thick/`, a 3×3 in float32 (ID-7).
-  Production candidate: A3 (ADR-0020; no replay, MSE, MP-0b3 medium + ZBL), ID-10
-  (`docs/a3-validation.md`): LAMMPS = MACE PASS, G1 78.420 ≤ 80.82, G2 r_Na 0.329 ≤ 0.5;
-  stability and RDFs pending. RDF window: ADR-0019. v3 (stage 2, epoch 392) above G1, not
-  used; ID-8 Q1 yes, ID-9 inconclusive; frozen (ADR-0020): A1, A2's stability, v4, v3's
-  ID-6/G1/G2, isolated-H2O E0s. Na labels: legacy (ADR-0017, ID-4 yes). Pending: ID-1,
-  ID-2, ID-7, ID-10. V7 in `pb-mace-store/manuscript/`.
+  Production model: A3 (ADR-0020; no replay, MSE, MP-0b3 medium + ZBL), ID-10 yes
+  (`docs/a3-validation.md`): 15/15 replicas stable, G1 and G2 pass, framework yes, water
+  inconclusive, Na reported (no on cubo222 and interface-1, does not gate). A3 float32
+  export (`f32/`, sha256 `86992c26…d8c8f`) checked on the four ID-7 systems
+  (`results/mlmd-a3-slab-f32-check/`). RDF window: ADR-0019. v3 (stage 2, epoch 392)
+  above G1, not used; ID-8 Q1 yes, ID-9 inconclusive; frozen (ADR-0020): A1, A2's
+  stability, v4, v3's ID-6/G1/G2, isolated-H2O E0s. Na labels: legacy (ADR-0017, ID-4
+  yes). Pending: ID-1, ID-2, ID-7. V7 in `pb-mace-store/manuscript/`.
 - Now (neumann): none (training and MLMD run on SDumont).
 - Now (SDumont):
-  - ID-10 MLMD, `runs/mlmd-a3-<system>`, `sequana_gpu`: 11784930 (cubo-puro) COMPLETED,
-    5/5 DONE; 11784931 (cubo222), 11784932 (interface-1) RUNNING at session end. When
-    they end: each replica DONE/UNSTABLE; `src/rdf.py configs/rdf/mlmd_pb_mace_a3.json
-    runs/mlmd-a3-rdf`; `src/rdf_compare.py` (`--unstable`); register; read ID-10.
-  - If ID-10 is yes: A3 float32 export, the 3×3 float32 eval comparison (dev job), the 3×3
-    float32 production config, the ID-7 analysis script with tests (`docs/slab-thick.md`).
-    Ask each job.
+  - ID-7: the 3×3 float32 production config (A3 export; `water-bulk` with the same model
+    and dtype), after the owner picks the start frame (Waiting on owner); ask the job.
+  - ID-7 analysis script with tests (`docs/slab-thick.md` rule), before the production
+    output is read.
 - Later:
   - ID-1, ID-2: test metrics in `runs/pb_mace_v{1,2}-test/` (written 2026-11-20, unlogged); register both, apply their rules; V7 `[PENDING]`s.
   - A3's RMSE_E ~5.5 meV/atom per interface `config_type` (`results/pb-mace-a3-valid/`): check for a per-composition (E0s) offset before any energetic use of A3.
-  - RDF comparison figure script (session scratchpad, 2026-12-06) into `src/` with a test, if ID-10 needs it.
+  - RDF comparison figure script (session scratchpad, 2026-12-06) into `src/` with a test: ID-10 was read without it; only if a figure is needed.
+  - `rdf_compare.py`: r1 of an all-zero g(r) is the first bin (Na-O, `docs/a3-validation.md`); report it as missing instead (diff first).
+  - A3 float32 export command not recorded: write it down (or script it) before any re-export.
   - Slab for a paper: slab-thickness and lateral convergence, a Na reference other than the 400/60 AIMD (ADR-0015).
   - Into `src/` with tests: Fe-motif coverage, training NN range, Fe56 site check (journal 2026-11-21).
   - `prep_mlmd.py --check` parses only IN_CHECK: also run the production input briefly (2026-11-21 failure); it refuses `replicas: 1` under `--check`.
@@ -172,7 +173,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Dataset: which labelled subsystems outside `consolidado` exist (all 20 config types are in already); which run "nem chegou a evoluir".
   - Paper on cubo222 and the interface: scope of dynamics (diffusion), DFT single points on MLMD frames (agent's proposals 2026-12-06).
   - v3: brief sha256 mismatch; the duplicate v3 files in `/scratch/acmes/eudes.fileti3/` (delete?); (a) targeted DFT data "vamos discutir mais".
-  - Slab: `runs/slab100-thick-check-v2` (4×4, v2) obsolete: drop it?; production start frame (frame 1352 holds the Fe56 site); `configs/mlmd/slab100_test.json` still needed?
+  - Slab: production start frame, blocks the ID-7 config (frame 1352 holds the Fe56 site); `runs/slab100-thick-check-v2` (4×4, v2) obsolete: drop it?; `configs/mlmd/slab100_test.json` still needed?
   - Slab paper: the 2–3 central questions (agent's proposal 2026-11-25).
   - ID-1/ID-2: which files to register; add the Na grid-error limit to both (diff first).
   - SDumont: cost unit (ADR-0005), `/scratch` purge rule, Slurm e-mail at job end.
@@ -180,5 +181,5 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): dataset generation is out of scope now.
 - Last sync — neumann: 2026-12-04, end-of-session commit on top of `dc9b005`
-- Last sync — sdumont: 2026-12-13, end-of-session commit on top of `50d57ca`
+- Last sync — sdumont: 2026-12-13, end-of-session commit on top of `955f833`
 <!-- END STATUS -->
