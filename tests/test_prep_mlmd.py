@@ -166,8 +166,20 @@ class PrepMlmdTest(unittest.TestCase):
         job = (rd / "job.sbatch").read_text()
         src = (self.store / "runs/train/m.model").resolve()
         for s in ("for s in box; do", '--model "{}"'.format(src), "compare_lammps_eval.py",
-                  "check.tsv"):
+                  "check.tsv", "--device cuda --default_dtype float64 --batch_size 1"):
             self.assertIn(s, job)
+        info = json.loads((rd / "run_info.json").read_text())
+        self.assertEqual(info["eval"], {"device": "cuda", "dtype": "float64"})
+
+    def test_check_eval_on_cpu(self):
+        self.cfg.update(eval_device="cpu", eval_dtype="float64")
+        self.write_cfg()
+        rd = self.prep(check=True, system=None, name="chk", partition="gpu_dev", time="00:20:00")
+        self.assertIn("--device cpu --default_dtype float64 --batch_size 1",
+                      (rd / "job.sbatch").read_text())
+        info = json.loads((rd / "run_info.json").read_text())
+        self.assertEqual(info["eval"], {"device": "cpu", "dtype": "float64"})
+        self.assertNotIn("eval", json.loads((self.prep(name="p") / "run_info.json").read_text()))
 
     def test_refusals(self):
         self.refused(partition="cpu")
@@ -195,6 +207,11 @@ class PrepMlmdTest(unittest.TestCase):
         self.write_cfg()
         self.refused()
         del self.cfg["extra"]
+        for k, bad in (("eval_device", "gpu"), ("eval_dtype", "float16")):
+            self.cfg[k] = bad
+            self.write_cfg()
+            self.refused()
+            del self.cfg[k]
         for bad in ([0, 1, 1], [1, 1], [1.5, 1, 1], [True, 1, 1], "2x2x1"):
             self.cfg["systems"]["box"]["replicate"] = bad
             self.write_cfg()
