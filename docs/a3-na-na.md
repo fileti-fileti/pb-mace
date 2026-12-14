@@ -45,8 +45,11 @@ float32 LAMMPS export is then the next suspect.
 - **Model.** A3 float64, `runs/pb_mace_a3/MACE_models/pb_mace_a3.model` (sha256
   `8cedec19797005ecc9096679e2678d16e51c250db4a0fd67edfe4a4b97d07c26`, checked
   2026-12-14).
-  - Evaluated by `mace_eval_configs` through `scripts/prep_mace_eval.py` (float64, one
-    GPU). It is evaluated only; nothing is trained.
+  - Evaluated by `mace_eval_configs` through `scripts/prep_mace_eval.py` (float64). It is
+    evaluated only; nothing is trained.
+  - Device, changed 2026-12-14 before any output was read (rule unchanged): on CPU, not
+    one V100. The float64 GPU evaluation ran out of memory (job 11785980, as 11766959 and
+    11767064 in `docs/mace-v3.md`).
 - **Fair comparison.** One model, one frame. There is no comparison between models.
 
 ## Reading rule (fixed 2026-12-14, before the evaluation)
@@ -82,9 +85,11 @@ windows and thresholds.
      for the 3×3 rep1 and the four DONE replicas of 11785273 and 11785274 (`water-bulk`
      has no Na).
 3. Evaluation (ask before submitting):
-   `scripts/prep_mace_eval.py runs/pb_mace_a3/MACE_models/pb_mace_a3.model data/na-pair-scan-a3-3x3-f109/scan.xyz --name na-pair-scan-a3 --partition sequana_gpu_dev --exclude sdumont8042 --batch-size 1`.
+   `scripts/prep_mace_eval.py runs/pb_mace_a3/MACE_models/pb_mace_a3.model data/na-pair-scan-a3-3x3-f109/scan.xyz --name na-pair-scan-a3-cpu --partition sequana_cpu --device cpu --cpus 48 --time 02:00:00 --batch-size 1`.
+   - 11785980 (`na-pair-scan-a3`, `sequana_gpu_dev`, one V100): CUDA out of memory,
+     FAIL after 2:34.
 4. Reading (clean tree):
-   `python3 src/na_pair_scan.py read data/na-pair-scan-a3-3x3-f109 runs/na-pair-scan-a3/eval.xyz <outdir>`.
+   `python3 src/na_pair_scan.py read data/na-pair-scan-a3-3x3-f109 runs/na-pair-scan-a3-cpu/eval.xyz <outdir>`.
    Register it, then apply the rule.
 
 ## Results

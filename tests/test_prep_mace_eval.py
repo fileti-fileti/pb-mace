@@ -15,7 +15,7 @@ def sha(text):
 def args(**kw):
     d = dict(model="runs/train/m.model", configs="data/ds/test.xyz", name="m-test",
              partition="gpu_dev", exclude="", time="00:20:00", cpus=12, batch_size=2,
-             env="mace_env")
+             env="mace_env", device="cuda")
     d.update(kw)
     return argparse.Namespace(**d)
 
@@ -69,12 +69,26 @@ class PrepEvalTest(unittest.TestCase):
         self.assertEqual(info["model"]["sha256"], sha("model"))
         self.assertEqual(info["configs"]["sha256"], sha("x"))
         self.assertNotIn("--exclude", (self.prep(name="b") / "job.sbatch").read_text())
+        for s in ("#SBATCH --gres=gpu:1\n", "nvidia-smi", "--device cuda "):
+            self.assertIn(s, job)
+        self.assertEqual(info["device"], "cuda")
+
+    def test_cpu_device(self):
+        rd = self.prep(device="cpu", cpus=48, partition="gpu")
+        job = (rd / "job.sbatch").read_text()
+        for s in ("#SBATCH -c 48\n", "export OMP_NUM_THREADS=48\n", "--device cpu ",
+                  "--default_dtype float64"):
+            self.assertIn(s, job)
+        for s in ("--gres", "nvidia-smi", "cuda"):
+            self.assertNotIn(s, job)
+        self.assertEqual(json.loads((rd / "run_info.json").read_text())["device"], "cpu")
 
     def test_refusals(self):
         self.refused(partition="cpu")
         self.refused(env="other")
         self.refused(batch_size=0)
         self.refused(time="20m")
+        self.refused(device="tpu")
         self.refused(name="../x")
         self.refused(model="runs/train/missing.model")
         self.refused(configs="data/ds/missing.xyz")
