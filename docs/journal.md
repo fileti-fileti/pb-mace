@@ -15,6 +15,92 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-14 — sdumont — ID-7 3×3 unstable (Na-Na collapse), ID-7 withdrawn, ID-11 set up
+- Goal: `/start-session` recap; check the ID-7 jobs.
+- Done:
+  - `/start-session`: in sync with `origin` at `3218761`; 31 registered results,
+    checksums OK. 11785272–11785274 COMPLETED (exit 0:0), 2 of 2 replicas DONE each, no
+    error lines; 11785271 (3×3) RUNNING in rep1.
+  - Health check of the six DONE replicas (session scratchpad scripts, not registered).
+    T over 20–60 ps is 349.0–350.9 K per replica. There is no non-O-H pair below 0.85 Å
+    and no H–H pair, and framework atoms move at most 0.9 Å per 0.1 ps.
+  - 3×3 rep1 broke at about 11 ps.
+    - Registered: the Na pair 2732/3550 went from 2.2420 Å at frame 109 (step 10900) to
+      1.2774 Å at frame 110 (`results/na-distance-reports-a3/`), and the log has
+      temperature spikes up to 41666 K at 16.7 ps (`results/mlmd-a3-f32-slab100-thick-3x3/`).
+    - Session diagnostic: framework atoms then moved more than 10 Å per 0.1 ps, and H–H
+      pairs at about 0.70 Å appeared from about 15 ps.
+    - The job's `status()` checks only lost atoms and non-finite values, so it would
+      have marked the replica DONE, and `slab_water.py` would have accepted it.
+  - ID-10 runs: the highest T after 0.5 ps is 469.7 K or less in all 15 replicas
+    (thermo only, session diagnostic).
+  - 11785271 cancelled at 05:25:19 (owner: "ok, cancela o 11785271"); rep1 ended at
+    step 20100, and rep2 never started.
+  - Agent's analysis of the start configuration (owner asked "será que o problema não é
+    essa conf inicial?"):
+    - frame 0 is within the training coverage (Na-Na 4.49, Na-C 2.41, Na-N 2.36 Å), and
+      the 1×1 runs from it are stable;
+    - in the 3×3, a Na pair drifted below the training minimum and then collapsed.
+  - Restraint options discussed. The one-sided harmonic restraint (`fix restrain lbound`)
+    works in our LAMMPS build: a toy with 2 atoms, K 10 eV/Å² and r0 3.5 Å gave E 22.5 /
+    10 / 2.5 / 0 / 0 eV at d 2.0 / 2.5 / 3.0 / 3.5 / 4.0 Å. The build has
+    `hybrid/overlay`, `table`, `fix spring/self` and `fix restrain`, but not
+    `harmonic/cut`. The choice between A and B waits for ID-11.
+  - `22f946a`:
+    - `src/na_pair_scan.py` (build/read/track/coverage) with 9 tests;
+    - `configs/na_pair_scan/a3_3x3_rep1_f109.json` and `docs/a3-na-na.md`;
+    - ID-7 withdrawn, a dated limit note in ID-10, ID-11 pending, a note in
+      `docs/slab-thick.md`.
+  - Scan built: `data/na-pair-scan-a3-3x3-f109/scan.xyz`, 32 frames, sha256
+    `b07048bd…d6ef9`, d_orig 2.2420 Å. ASE cross-check: pair distance within 1e-8 Å of d,
+    other atoms unmoved.
+  - `b105a47`: registered `results/mlmd-a3-f32-slab100-thick-3x3/` (rep1 log, slurm
+    out, inputs), `results/na-distance-reports-a3/` (coverage and track) and
+    `results/na-pair-scan-a3-3x3-f109/` (info.json, SHA256SUMS).
+  - 11785980 (`na-pair-scan-a3`, `sequana_gpu_dev`): FAILED after 154 s, out of GPU
+    memory (Problems).
+  - `2fcd0ef`: `scripts/prep_mace_eval.py --device cpu` with a test; the device change
+    noted in `docs/a3-na-na.md` (rule unchanged).
+  - 11785985 (`na-pair-scan-a3-cpu`, `sequana_cpu`, 48 CPUs, 2 h): submitted; PENDING
+    at session end.
+  - Ledger: 5 rows (11785271–11785274, 11785980; elapsed 38176, 27329, 25772, 15843 and
+    154 s); 0 jobs outside the project skipped; cost unknown (no unit).
+- Results:
+  - ID-7 withdrawn: the rule cannot be applied (rep1 unstable, rep2 not run). It is not
+    a "no" on the water.
+  - Na distances (`results/na-distance-reports-a3/`):
+    - `train.xyz`: Na-Na at least 3.53 Å, Na-C at least 2.32, Na-N at least 2.17
+      (1141 frames with Na);
+    - the four 1×1 replicas: Na-Na minimum 3.26–3.46 Å;
+    - the 3×3 rep1: 2.2420 Å at frame 109, then 1.2774 Å at frame 110.
+  - ID-11 pending; nothing of the scan has been read.
+- Decisions (owner):
+  - cancel 11785271 ("ok, cancela o 11785271");
+  - keep the stability criterion as it is, "pq é possível que essa temperatura suba no
+    início de uma simulação que ainda esteja fora do equilíbrio";
+  - withdraw ID-7, add the ID-10 note, and fix the ID-11 rule with thresholds 0.5 and
+    2.0 eV ("ok, segue com os passos sem job");
+  - prefer harmonic restraints over a "wall"; agent: a one-sided harmonic on all Na-Na
+    pairs (A) or tethering each Na to its site (B), chosen after ID-11;
+  - CPU float64 evaluation ("ok, aplica, commita e submete o na-pair-scan-a3-cpu").
+- Problems:
+  - 11785271 rep1: Na-Na collapse at 11.0 ps, not caught by the job's UNSTABLE test (it
+    looks only for lost atoms and non-finite values). ID-11 examines the cause.
+  - 11785980: "RuntimeError: CUDA out of memory. Tried to allocate 10.47 GiB … 27.75 GiB
+    is allocated by PyTorch". Root cause: a float64 evaluation of the 3×3 does not fit on
+    one V100. This was already known (11766959, 11767064, `docs/mace-v3.md`); the agent
+    prepared the job on GPU without checking.
+  - Login node: an ASE/numpy diagnostic used user 4:37 plus sys 14:10 of CPU across its
+    threads, close to the 1800 s per-process limit. Later runs used one thread.
+- Next:
+  - When 11785985 ends: run the ledger, then `src/na_pair_scan.py read` (clean tree),
+    register the output, and apply the ID-11 rule (diff first).
+  - After ID-11:
+    - restraint A or B, with an ADR;
+    - a dev check that LAMMPS with the restraint inactive matches MACE;
+    - a short 3×3 test counting how often the restraint acts;
+    - then a new slab-water claim.
+
 ## 2026-12-13 — sdumont — ID-7 jobs running (check only)
 - Goal: `/start-session` recap; check the four ID-7 jobs.
 - Done:

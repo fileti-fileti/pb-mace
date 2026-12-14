@@ -79,3 +79,5 @@ One line per term.
 - **Guards G1, G2**: accuracy conditions, training side only, for using a model in the slab: G1, all-atom force RMSE on `valid.xyz` ≤ 80.82 meV/Å (1.1 × v2's); G2, Na model check r_Na ≤ 0.5 (ID-6, now ID-10).
 - **R(run, N)**: head-`Default` validation force RMSE of the epoch with the lowest validation loss among a run's first N epochs, i.e. the model MACE keeps after N epochs (`src/training_log.py`, `docs/v3-ablations.md`).
 - **UNSTABLE replica**: an MLMD replica that lost atoms or gave non-finite values (`prep_mlmd.py`); the stability rules count it as a model failure.
+- **Na-Na pair scan**: two Na of one MLMD frame moved symmetrically along the line joining them, every other atom fixed, and the model energy read against their separation d (ID-11, `src/na_pair_scan.py`, `docs/a3-na-na.md`).
+- **One-sided harmonic restraint**: E = K(r0 − r)² only for r < r0, zero above (LAMMPS `fix restrain lbound`, checked in the SDumont build 2026-12-14); a candidate guard against Na-Na collapse, pending ID-11 and an ADR.
