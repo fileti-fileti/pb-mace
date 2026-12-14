@@ -15,6 +15,27 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-13 — sdumont — ID-7 jobs running (check only)
+- Goal: `/start-session` recap; check the four ID-7 jobs.
+- Done:
+  - `/start-session`: in sync with `origin` at `7551420`; 31 registered results, checksums
+    OK.
+  - 11785271–11785274 RUNNING, all in rep1; no error lines in the `log.lammps` or
+    `slurm-*.out` files; T 330–370 K (target 350 K). Steps at 21:22 (`log.lammps`):
+    3×3 5000 (start 18:49), `water-bulk` 23900, thick-1x1 25500, train-1x1 41800 (start
+    19:50). At that pace (agent's estimate; the log may be buffered): train-1x1 ends
+    about 00:15 on 12-14, thick-1x1 about 03:00, `water-bulk` about 03:30, the 3×3 about
+    61 h in all (about 07:30 on 12-16), within its 4 days.
+  - `src/slab_water.py` refuses a replica without DONE: no reading before the jobs end.
+  - Ledger: 0 rows added (no project job ended); 0 outside the project.
+- Results: none (no run ended).
+- Decisions: none.
+- Problems: none.
+- Next:
+  - At each end: ledger, DONE/UNSTABLE per replica.
+  - When the 3×3 and `water-bulk` have both replicas DONE: `src/slab_water.py` (clean tree;
+    `docs/slab-thick.md`, How to run 5), register the output, apply the ID-7 rule.
+
 ## 2026-12-13 — sdumont — ID-7: analysis script, production config, four jobs submitted
 - Goal: the ID-7 analysis script with tests before the production; then the production
   config and its jobs.

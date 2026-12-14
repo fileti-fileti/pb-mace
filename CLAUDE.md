@@ -152,7 +152,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   `src/slab_water.py`. V7 in `pb-mace-store/manuscript/`.
 - Now (neumann): none (training and MLMD run on SDumont).
 - Now (SDumont):
-  - ID-7 jobs: 11785271 (3×3, about 67 h), 11785272 (`water-bulk`), 11785273, 11785274 (1×1, reported); at each end: ledger, DONE/UNSTABLE per replica.
+  - ID-7 jobs: 11785271 (3×3, about 61 h at the 12-13 pace, ends about 12-16 07:30), 11785272 (`water-bulk`), 11785273, 11785274 (1×1, reported); at each end: ledger, DONE/UNSTABLE per replica.
   - ID-7 reading: once the 3×3 and `water-bulk` have both replicas DONE, `src/slab_water.py` (`docs/slab-thick.md`, How to run 5), register, apply the rule.
 - Later:
   - ID-1, ID-2: test metrics in `runs/pb_mace_v{1,2}-test/` (written 2026-11-20, unlogged); register both, apply their rules; V7 `[PENDING]`s.
@@ -181,5 +181,5 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): dataset generation is out of scope now.
 - Last sync — neumann: 2026-12-04, end-of-session commit on top of `dc9b005`
-- Last sync — sdumont: 2026-12-13, end-of-session commit on top of `c3adf41`
+- Last sync — sdumont: 2026-12-13, end-of-session commit on top of `7551420`
 <!-- END STATUS -->
