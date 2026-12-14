@@ -9,8 +9,10 @@ rules and conventions only. Keep it under ~160 lines; history goes to `docs/jour
   labelled Prussian-blue dataset; test and validate it; run MLMD with it and compare its
   RDFs with the AIMD RDFs (owner, 2026-11-17). Main MLMD object: the PB(100)/water slab
   (ADR-0015). Na labels: the legacy 700/70 labels are kept, no Na relabelling (ADR-0017,
-  claim ID-4; ADR-0016 superseded). Out of scope now: dataset generation (new AIMD,
-  interface-2, relabelling), active learning.
+  claim ID-4; ADR-0016 superseded). Dataset generation and labelling (AIMD, CP2K single
+  points on neumann) are in scope (ADR-0021): one project on both machines; new labels use
+  the `consolidado` protocol. Out of scope now: interface-2, Na relabelling, active
+  learning.
 - Dataset: neumann `~/prussian-blue/cubo/dataset/consolidado/` (2026-11-16): MACE extxyz
   train/valid/test split by groups, `REF_energy`/`REF_forces` (eV, eV/Å), labels qz; no
   stress/virial for Prussian blue. To SDumont from the owner's Mac (sha256: journal
@@ -19,7 +21,9 @@ rules and conventions only. Keep it under ~160 lines; history goes to `docs/jour
   cubo-puro; their RDFs compared with AIMD RDFs of the same systems, computed on neumann.
 - Machines: training and MLMD on SDumont, clone and store in
   `/scratch/acmes/eudes.fileti3/projects/` (ADR-0014; purge rule unknown: keep anything
-  irreplaceable elsewhere too); neumann: setup and the AIMD RDFs.
+  irreplaceable elsewhere too); neumann: dataset generation and labelling (CP2K), the AIMD
+  RDFs. Transfers go through the Mac: `results/<name>/SHA256SUMS` and a journal entry
+  before the files leave; sha256 checked on arrival (ADR-0021).
 - Legacy (read-only, ADR-0008): neumann `~/prussian-blue` (owner's CP2K/AIMD work).
 - Unpublished work: private repo; data and results stay on the owner's machines.
 - Started from lab-template `24a7f02` (2026-11-17, `docs/new-project.md`); remote
@@ -154,7 +158,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     Frozen (ADR-0020): A1, A2's stability, v4, v3's ID-6/G1/G2, isolated-H2O E0s.
   - Na labels: legacy (ADR-0017, ID-4 yes). Pending: ID-1, ID-2, ID-11. V7 in
     `pb-mace-store/manuscript/`.
-- Now (neumann): none (training and MLMD run on SDumont).
+- Now (neumann): first session after ADR-0021: new-clone checklist on `~/pb-mace`.
 - Now (SDumont):
   - ID-11: 11785985 (`na-pair-scan-a3-cpu`, `sequana_cpu`, 2 h; PENDING at the 12-14 end). At its end: ledger; `src/na_pair_scan.py read data/na-pair-scan-a3-3x3-f109 runs/na-pair-scan-a3-cpu/eval.xyz <outdir>` (clean tree); register; apply the rule (diff first).
 - Later:
@@ -187,7 +191,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - SDumont: cost unit (ADR-0005), `/scratch` purge rule, Slurm e-mail at job end.
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
-  - Independent test set (no test frames of cubo222 or the interface-1 AIMD): dataset generation is out of scope now.
+  - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
 - Last sync — neumann: 2026-12-04, end-of-session commit on top of `dc9b005`
 - Last sync — sdumont: 2026-12-14, end-of-session commit on top of `2fcd0ef`
 <!-- END STATUS -->

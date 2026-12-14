@@ -21,12 +21,13 @@ teach-back (ADR-0013, superseding that part of ADR-0001).
 | [0012](0012-github-origin-and-sdumont-locations.md) | GitHub as origin; SDumont locations | Accepted; SDumont clone location superseded by 0014 |
 | [0013](0013-lighter-decision-process.md) | Lighter decision process: the owner's ok replaces the teach-back | Accepted |
 | [0014](0014-sdumont-clone-in-scratch.md) | SDumont clone in /scratch | Accepted |
-| [0015](0015-main-object-pb100-slab.md) | Main MLMD object: the PB(100)/water slab; Na relabelling in scope | Accepted; Na relabelling clause superseded by 0017 |
+| [0015](0015-main-object-pb100-slab.md) | Main MLMD object: the PB(100)/water slab; Na relabelling in scope | Accepted; Na relabelling clause superseded by 0017; dataset-generation clause superseded by 0021 |
 | [0016](0016-na-label-protocol-q1.md) | Na label protocol: GTH-PBE-q1 at 700/70 | Superseded by 0017 |
 | [0017](0017-na-labels-keep-legacy.md) | Na labels: keep the legacy 700/70 labels; q1 rejected; no Na relabelling | Accepted |
 | [0018](0018-v3-training-protocol.md) | Training protocol of the v3 model: multihead replay fine-tuning against MLMD instability | Accepted; slab clause superseded by 0020 |
 | [0019](0019-rdf-first-peak-window.md) | RDF first-shell window: an extremum must hold on the 5-bin running mean (±0.1 Å) | Accepted |
 | [0020](0020-a3-single-candidate.md) | Production model: A3 as the single candidate, one validation pass; ablations and the v3 track frozen | Accepted |
+| [0021](0021-scope-dataset-generation.md) | Scope: one Prussian-blue project on both machines; dataset generation and labelling in scope | Accepted |
 
 ## Template
 
