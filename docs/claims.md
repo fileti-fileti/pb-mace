@@ -139,7 +139,16 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Evidence: pending
 - Method: `docs/mace-v3.md`, ADR-0018. Jobs: pending. Cost: pending
 
-### ID-7. Does the water of the thick PB(100) slab, 3×3 (17.5 Å per side), reach bulk behaviour, and from which distance D? (pending)
+### ID-7. Does the water of the thick PB(100) slab, 3×3 (17.5 Å per side), reach bulk behaviour, and from which distance D? (withdrawn)
+- Withdrawn 2026-12-14, before any water quantity was computed (owner: "ok, cancela o
+  11785271", then "ok, segue com os passos sem job"). Replica 1 of the 3×3 (job 11785271)
+  became unstable at about 11 ps. Two framework Na collapsed onto each other, the
+  temperature spiked and the framework broke up. The job's UNSTABLE test (lost atoms,
+  non-finite values) did not catch it. The job was cancelled at 20.1 ps and replica 2
+  never started. The rule needs both replicas from 20 to 60 ps, so it cannot be applied.
+  This is not a "no" on the water. ID-11 examines the cause; any new slab claim comes
+  after it. Jobs 11785272–11785274 (`water-bulk`, thick-1x1, train-1x1) ended with 2 of 2
+  replicas DONE; this claim does not use them.
 - Rule, fixed before any MLMD of this system (2026-12-02, `docs/slab-thick.md`; owner: "sim,
   prossiga", closing C5): the ID-5 rule with `slab100-thick-3x3` (3699 atoms,
   30.261 × 30.261 × 50.295 Å) in place of the 4×4. Both replicas, first 20 ps discarded;
@@ -156,7 +165,8 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Reading: pending
 - Limits: NVT at the training-water density; one build (seed 20261129); 2 replicas; 3×3
   lateral size (lateral convergence not tested); float32.
-- Evidence: pending
+- Evidence: `results/mlmd-a3-f32-slab100-thick-3x3/` (`rep1/log.lammps`, thermo block;
+  `slurm-11785271.out`); Na distances: ID-11.
 - Method: `docs/slab-thick.md` (analysis `src/slab_water.py`); `docs/mace-v3.md`, C5.
   Jobs: 11785271 (3×3), 11785272 (`water-bulk`); reported only: 11785273
   (`slab100-thick-1x1`), 11785274 (`slab100-train-1x1`). Cost: pending
@@ -290,6 +300,9 @@ result and never changed afterwards; a changed rule makes a new claim.
   gate (AIMD Na reference with the grid error, ID-3 limit 7); one training seed. Water
   is inconclusive on both water systems: its first shell is not refuted, not shown to
   match, at 5 replicas.
+- Added 2026-12-14 (the reading above is unchanged): stability was tested only on the
+  ID-3 systems. On the 3×3 slab (ID-7, float32 export), a replica became unstable at
+  about 11 ps after two framework Na collapsed (ID-7, withdrawn); ID-11 examines it.
 - Evidence: `results/mlmd-a3-check/` (`check.tsv`), `results/pb-mace-a3-valid/`
   (`errors/errors.tsv`, row `all`), `results/na-model-check-a3/`
   (`analysis/verdict.json`), `results/mlmd-a3-{cubo-puro,cubo222,interface-1}/`
@@ -298,3 +311,27 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Method: `docs/a3-validation.md`. Jobs: 11784921, 11784929, 11784933; MLMD 11784930,
   11784931, 11784932. Cost: `scripts/cost_ledger.py sum --jobs
   11784921,11784929,11784933,11784930,11784931,11784932`
+
+### ID-11. In the 3×3 slab frame 0.1 ps before its Na-Na collapse, does A3 let the two Na come closer than 2 Å without an energy barrier? (pending)
+- Rule, fixed 2026-12-14 before the evaluation (`docs/a3-na-na.md`; owner: "ok, segue com
+  os passos sem job", on the agent's proposal with these windows and thresholds):
+  - Frame: `runs/mlmd-a3-f32-slab100-thick-3x3/rep1/traj.xyz`, frame 109 (step 10900).
+    Na pair 2732 and 3550 (0-based; LAMMPS ids 2733 and 3551), at 2.24 ± 0.01 Å (checked
+    at build). Config: `configs/na_pair_scan/a3_3x3_rep1_f109.json`.
+  - Scan: the two Na move symmetrically about their midpoint along the line joining
+    them, every other atom fixed; d = 1.0–4.0 Å in steps of 0.1 Å, plus the unmodified
+    frame.
+  - Model: A3 float64 (`pb_mace_a3.model`, sha256 `8cedec19…07c26`), evaluated by
+    `mace_eval_configs` through `scripts/prep_mace_eval.py`.
+  - ΔE_min = min over 1.0 ≤ d ≤ 2.0 Å of E(d) − E(2.5 Å). **yes** (no short-range
+    barrier) if ΔE_min ≤ 0.5 eV; **no** if ΔE_min ≥ 2.0 eV; **inconclusive** otherwise.
+  - Reported only: F_sep(d); the nearest other atom per d; E(orig) − E(2.5 Å); the
+    Na-Na, Na-C and Na-N minima in `train.xyz` and in the ID-7 runs. The minima were
+    seen in session diagnostics before this rule was fixed.
+- Numbers: pending
+- Reading: pending
+- Limits: one frame and one pair. The path is rigid, with no relaxation of the
+  environment, so a yes is robust and a no does not prove stability. The float64 Python
+  model is evaluated, not the float32 LAMMPS export the MD used. No DFT reference.
+- Evidence: pending
+- Method: `docs/a3-na-na.md` (`src/na_pair_scan.py`). Jobs: pending. Cost: pending

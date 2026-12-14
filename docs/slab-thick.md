@@ -133,6 +133,9 @@ criterion.
      11785272 (`water-bulk`), 11785273 (thick-1x1), 11785274 (train-1x1), 1 day each.
      Wall estimated from the check's 50-step speeds: 3×3 about 67 h, the others 10–13 h.
      Replicas run in turn, with no restart.
+   - 2026-12-14: 11785272–11785274 ended with 2 of 2 replicas DONE. 11785271 (3×3) was
+     cancelled at 20.1 ps of replica 1, which became unstable at about 11 ps (Na-Na
+     collapse; `docs/a3-na-na.md`). ID-7 is withdrawn; step 5 is not run for it.
 5. **Analysis** (clean tree; the mace_env python):
    `<env>/bin/python src/slab_water.py --ref runs/<water-bulk run> --slab runs/<3x3 run> --reported runs/<1x1 run> --reported runs/<other 1x1 run> <outdir>`.
    About 0.15 s per 3×3 frame (start frame, login node; its CPU limit is 1800 s per
