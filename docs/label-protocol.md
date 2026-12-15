@@ -38,8 +38,16 @@ A different protocol needs its own ADR (ADR-0021).
 
 ## Interface SCF and run settings
 From `eventos/interface-1np/W4a/rotulos/j01/relabel.inp`:
-- `SCF_GUESS RESTART` from `base/chute.wfn`, `EXTRAPOLATION USE_GUESS`. The longa blocks
-  differ in one line only, `USE_PREV_WF`.
+- `SCF_GUESS RESTART` from `base/chute.wfn`, `EXTRAPOLATION USE_GUESS`: the seeded label
+  protocol (glossary). Session count, 2026-12-15: 74 of the 78 interface label inputs
+  (`eventos/interface-1np/*/rotulos/j*`, `interface-1np-new/longa/rotulos/b*`,
+  `interface-1np-new/rotulagem/*`) use it. The other four:
+  - N3 `j01` and W4a `j12`: ATOMIC, `USE_PREV_WF`;
+  - longa `b01`: RESTART, `USE_PREV_WF` (registered; it differs from W4a `j01` in that
+    line only);
+  - rotulagem `b01`: ATOMIC, `USE_GUESS`.
+
+  Three of them are listed in `docs/na-relabel.md`.
 - OT: DIIS, STEPSIZE 0.05, PRECONDITIONER FULL_ALL, ENERGY_GAP 0.01.
 - MAX_SCF 100 and OUTER_SCF MAX_SCF 10. `IGNORE_CONVERGENCE_FAILURE T`: the gate below
   drops frames whose SCF did not converge.

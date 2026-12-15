@@ -15,6 +15,112 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-15 — neumann — label protocol doc; legacy qz inputs registered; cp2k_label; label pilot 4660
+- Goal: `/start-session` recap (the first neumann session after ADR-0021). Find the
+  legacy CP2K inputs of `consolidado`, write the label-protocol doc, and build and submit
+  the label pilot.
+- Done:
+  - `/start-session`: fast-forward `5281139..ef7176a` (25 commits); registered results'
+    checksums OK; purge none.
+  - ADR-0021 new-clone checklist, already satisfied:
+    - `core.hooksPath` is `.githooks`;
+    - the `data`/`runs`/`logs` symlinks exist (2026-11-17);
+    - `machine_config.py detect` gives neumann;
+    - suite 253 OK (36 skipped) on `/usr/bin/python3` 3.6.8.
+  - Pilot frames from SDumont via the Mac (ADR-0021, item 3):
+    - first in `data/dc1-pilot/dc1-pilot/` (an `scp -r` into an existing dir);
+      `sha256sum -c` OK for `frames.xyz` and `manifest.tsv` against
+      `results/dc1-pilot/SHA256SUMS`;
+    - the owner then moved them to `data/dc1-pilot/` (16:52); OK against the local and
+      the registered SHA256SUMS.
+  - Legacy CP2K inputs found in neumann `~/prussian-blue/cubo/dataset/`. That tree is not
+    a git repo, which answers ADR-0021's TODO.
+    - Every `origem` in `consolidado/frames.tsv` is the `relabel.out` of a CP2K REFTRAJ
+      run, except `agua_300K_legado` (`agua-pura/REFTRAJ.out`).
+  - `39315bb`:
+    - `docs/label-protocol.md`;
+    - registered `results/legacy-label-protocol-qz/` (20 files; `--check` OK): label and
+      prep inputs, `COORD.inc`, `partida.xyz`, `BASIS_MOLOPT`, `POTENTIAL`, the ATOMIC
+      test, `filtra_relabel.py`, `consolida_dataset.py` (md5 as in `MANIFEST.txt`), the
+      run scripts and `MANIFEST.txt`;
+    - `docs/directed-cycle-1.md`: the blocker line now points to the doc.
+  - `7ed9874`: `src/cp2k_label.py build` (qz label inputs from a dc1 frame set and the
+    registered legacy templates), `tests/test_cp2k_label.py` (11 tests),
+    `configs/dc1/pilot_labels.json`.
+  - Config fixes: `4c81b5b` (`set_dir`); `4c1317b` (`dftd3.dat` and `chute.wfn` read in
+    place from the legacy base, read-only, sha256 checked by the build).
+  - Checks before the job:
+    - Fe kinds by index, against coordination, in both pilot frames (session script):
+      16 of 16 Fe match (Fe3: 5–6 N and no C within 2.4 Å; Fe2: 6 C and no N);
+    - the built inputs are identical to a dry run. Against the legacy W4a `j01` input,
+      only the D3 path, the cell format and STEPS/LAST_SNAPSHOT 1 change;
+    - `cp2k.psmp --check`: SUCCESS on the three inputs; `bash -n` OK on `job.sbatch`.
+  - 4660 (`dc1-pilot-labels`, `batch`, n11, 96 ranks × 1 thread, 24 h limit, commit
+    `4c1317b`):
+    - RUNNING since 17:04:28;
+    - f267 SCF from the `chute.wfn` restart: 14 OT DIIS steps at about 5.7 s each at the
+      first look.
+  - `docs/label-protocol.md`: one generalization corrected at the end of the session
+    (Problems).
+  - Glossary: spin gate, label pilot.
+  - Ledger: 0 rows added; 162 jobs outside the project skipped. Suite: 264 OK (36
+    skipped), `/usr/bin/python3` 3.6.8.
+- Results:
+  - Protocol (`docs/label-protocol.md`):
+    - physics: UKS PBE-D3(BJ); U 6 eV (Mulliken) on Fe3 only; 700/70 Ry;
+      DZVP-MOLOPT-SR-GTH; GTH-PBE (Fe q16); EPS_DEFAULT 1e-12, EPS_SCF 1e-6;
+    - interface: MULTIPLICITY 41, CHARGE 0;
+    - spin gate 3.90 / 0.70 on interface paths, 4.40 / 0.50 elsewhere;
+    - layout: one whole node, one rank per CPU, one thread.
+  - Interface label inputs (session count): 74 of 78 are seeded (RESTART from
+    `chute.wfn`, `USE_GUESS`). The other four are N3 `j01`, W4a `j12`, longa `b01` and
+    rotulagem `b01`.
+  - ATOMIC test of the interface (`teste_atomic`, 400/60 Ry, 96 ranks, 2301 s, 130 SCF
+    steps):
+    - the same Fe spin state as `chute.wfn` (16 Fe within 0.01);
+    - E 35.3 meV (1.297 mHa) higher; cause not known.
+  - `BASIS_MOLOPT`, `POTENTIAL` and `dftd3.dat` have the same sha256 in six legacy label
+    dirs; `vacancia-14wat/relabel_qz/c01` has no local copy.
+  - Legacy cost, for planning only (session read of the `relabel.out` timing lines, not
+    registered): the 23 interface blocks on 96 ranks (22 of 13 frames, 1 of 4) took
+    422–2551 s per frame. In the chat the agent first gave 420–1330 s, read from a
+    listing cut at 40 lines.
+- Decisions (owner):
+  - "ok, procura os inputs CP2K legados."
+  - The 411-atom choices (an ATOMIC prep at 400/60 Ry, then the 700/70 Ry label from its
+    wavefunction; gate 3.90 / 0.70; kinds by index plus the water), the doc and the
+    legacy registration: "ok, aprovado, escreve o doc e registra o legado".
+  - "ok, aplica o diff, commita e monta os inputs do piloto".
+  - `set_dir`: "ok, aplica o diff". Legacy files read in place: "ok, aplica o diff para
+    ler do legado e roda o build".
+  - "ok, submete o dc1-pilot-labels no n11".
+- Problems:
+  - The large files did not reach `data/`:
+    - the agent's copy of `chute.wfn` and `dftd3.dat` from the legacy base into `data/`
+      was denied by the auto-mode check;
+    - the owner's copies did not reach this host: `~/pb-mace-store/data/` was last
+      modified at 16:14:34, and no `legacy-label-protocol-qz` dir exists;
+    - resolved by reading both files in place (`4c1317b`).
+  - The agent's first draft of `docs/label-protocol.md` had invented tails in the
+    `BASIS_MOLOPT` and `POTENTIAL` sha256 abbreviations: only 12-character prefixes were
+    known. Corrected from `PROVENANCE.json` before `39315bb`.
+  - The same doc said "the longa blocks differ in one line only, USE_PREV_WF", a
+    generalization from `b01`. Corrected at the end of the session with the count above.
+  - Headnode: `module purge` plus `module load cp2k/2024.1-gcc-12.2.0-iy4ur5k` left no
+    module loaded and no `cp2k.psmp` on PATH. The syntax check used the binary path from
+    `module show`. On n11 the job's `module purge; module load` works (4660 runs).
+  - `ls` adds `-F` markers (`@`), which broke a scripted `ls -d` path list; use
+    `readlink -f`.
+- Next:
+  - When 4660 ends:
+    - ledger;
+    - the spin gate 3.90 / 0.70 with the registered `filtra_relabel.py`
+      (`PORTAO_F3MIN`/`PORTAO_F2MAX`);
+    - the time of each step (f267 label, f411 prep, f411 label) from the CP2K outputs
+      and `sacct`; the Mulliken spins of the 16 Fe;
+    - register; then decision 4 (label budget) from the measured cost.
+  - SDumont: B3, B2, B1 (status block).
+
 ## 2026-12-15 — sdumont — ADR-0023 step 3 FAIL; directed cycle 1 designed (B3, ID-12, ID-13); set A selected; label pilot
 - Goal: `/start-session` recap; read ADR-0023 step 3 (11787496); take the directed-cycle
   decisions; prepare frames for labelling on neumann.

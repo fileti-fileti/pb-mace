@@ -88,3 +88,5 @@ One line per term.
 - **Framework breakup** (ID-13): a framework pair (Fe-Fe, Fe-C, Fe-N, C-C, C-N, N-N) below 0.9 × its A3 training minimum; above that, exits are thermal noise (`docs/directed-cycle-1.md`).
 - **Sets A, B1, B2, B3** (directed cycle 1): A, flagged frames of the A3 1×1 runs; B1, driven windows on one pair in the 267-atom cell; B2, a DFT Na-Na scan (diagnostic); B3, Na motifs of pre-breakup 3×3 frames transplanted into the 411-atom cell (`docs/directed-cycle-1.md`).
 - **Anchor** (set A): per replica, the frame of the deepest flag of each pair kind, always kept by the selection (`src/dc1_frames.py set-a`).
+- **Spin gate** (qz labels): a label frame is accepted only if its SCF converged, every Fe3 has a Mulliken spin moment ≥ F3MIN and every Fe2 ≤ F2MAX (interface 3.90 / 0.70, other systems 4.40 / 0.50; `filtra_relabel.py`, `docs/label-protocol.md`).
+- **Label pilot** (directed cycle 1): two set A frames (267 and 411 atoms) labelled first with the qz protocol, to measure the cost of one single point of each size (decision 4) and check the 411-atom input (`results/dc1-pilot/`, `runs/dc1-pilot-labels/`, job 4660).

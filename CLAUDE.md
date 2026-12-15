@@ -143,7 +143,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-15 — sdumont
+- Updated: 2026-12-15 — neumann
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
   PB(100)/water slab (ADR-0015), `data/slab100-thick/`. Production model: A3 (ADR-0020;
   no replay, MSE, MP-0b3 medium + ZBL), ID-10 yes (`docs/a3-validation.md`): 15/15
@@ -163,6 +163,9 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     split; ID-12, ID-13 pending in `docs/claims.md`); decision 4 (label budget) open. Set
     A: 106 frames (`results/dc1-set-a-v3/`); label pilot of 2 frames
     (`results/dc1-pilot/`). A3 stays until A4 passes its claims.
+  - Labels: qz protocol in `docs/label-protocol.md`, from the legacy inputs
+    (`results/legacy-label-protocol-qz/`); inputs by `src/cp2k_label.py build`. The
+    label pilot (4660, n11) was RUNNING at the 12-15 end.
   - A3 float32 export (`f32/`, sha256 `86992c26…d8c8f`) was checked on the four ID-7
     systems (`results/mlmd-a3-slab-f32-check/`). RDF window: ADR-0019.
   - v3 (stage 2, epoch 392) is above G1 and not used; ID-8 Q1 yes, ID-9 inconclusive.
@@ -170,14 +173,14 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Na labels: legacy (ADR-0017, ID-4 yes). Pending: ID-1, ID-2. V7 in
     `pb-mace-store/manuscript/`.
 - Now (neumann):
-  - First session after ADR-0021: new-clone checklist on `~/pb-mace`.
-  - Label pilot (`results/dc1-pilot/`, 267 and 411 atoms; arrives via the Mac, sha256 against the registered SHA256SUMS): label-protocol doc from the legacy CP2K inputs; cost per single point (decision 4); template for 411 atoms; Fe spin state against the legacy labels.
+  - Label pilot: 4660 (`dc1-pilot-labels`, n11, 96 ranks, 24 h; RUNNING at the 12-15 end; `runs/dc1-pilot-labels/`). At its end: ledger; spin gate 3.90/0.70 with the registered `filtra_relabel.py` (`PORTAO_F3MIN`/`PORTAO_F2MAX`); time per step (f267 label, f411 prep, f411 label) and the 16 Fe spins; register; decision 4 from the cost.
 - Now (SDumont):
   - Set B3 transplant tool (`docs/directed-cycle-1.md`, §1) with a test.
   - Set B2 frames with `src/na_pair_scan.py build` (agent proposes the 1×1 frame and the Na pair).
   - Set B1 driven-window tool with the pair-zero check, then the 9 windows (job, ask first).
 - Later:
   - A slab-water claim in place of ID-7, with A4 after ID-13 (owner).
+  - `configs/dc1/pilot_labels.json` reads `chute.wfn` and `dftd3.dat` in place from `~/prussian-blue/.../interface-1np/base/` (the agent's copy was denied; the owner's did not reach neumann): copy them to `data/legacy-label-protocol-qz/` (owner) before the legacy tree can move.
   - Dataset `consolidado-dc1` assembly tool (valid blocks drawn with a fixed seed, SHA256SUMS), with a test, once labels exist.
   - `prep_mlmd.py`: refuse a `time` above the partition's limit (`sequana_gpu_dev` 20 min; 11787487 sat PENDING).
   - Structure check (non-O-H pairs < 0.85 Å, H–H pairs, per-frame displacement; session scratchpad 2026-12-14) into `src/` with a test, if a reading needs it.
@@ -197,7 +200,8 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - `prep_mace_train.py`: refuse `--max-chain` > 0 on a `*_dev` partition (11778592, journal 2026-12-09).
 - Waiting on owner:
   - Stability: the job's UNSTABLE test misses a structural breakup (the 3×3 rep1 would have been DONE). Owner: no stricter criterion now. Agent's proposal: the coverage screen (`src/coverage_screen.py`) as a required step of every MLMD reading.
-  - Directed cycle 1: decision 4 (label budget) from the neumann cost; where the legacy CP2K inputs of `consolidado` are on neumann; the template for the 411-atom frames.
+  - Directed cycle 1: decision 4 (label budget) from the cost measured by 4660.
+  - `docs/label-protocol.md` TODO: is `chute.wfn` the interface-1np AIMD wavefunction at i = 5500?
   - ID-7 runs 11785272–11785274 (DONE, not used by any claim): register their logs?
   - Dataset: which labelled subsystems outside `consolidado` exist (all 20 config types are in already); which run "nem chegou a evoluir".
   - Paper on cubo222 and the interface: scope of dynamics (diffusion), DFT single points on MLMD frames (agent's proposals 2026-12-06).
@@ -209,6 +213,6 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
-- Last sync — neumann: 2026-12-04, end-of-session commit on top of `dc9b005`
+- Last sync — neumann: 2026-12-15, end-of-session commit on top of `4c1317b`
 - Last sync — sdumont: 2026-12-15, end-of-session commit on top of `0a6b8c2`
 <!-- END STATUS -->
