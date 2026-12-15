@@ -15,6 +15,102 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-15 — sdumont — ADR-0023 step 3 FAIL; directed cycle 1 designed (B3, ID-12, ID-13); set A selected; label pilot
+- Goal: `/start-session` recap; read ADR-0023 step 3 (11787496); take the directed-cycle
+  decisions; prepare frames for labelling on neumann.
+- Done:
+  - `/start-session`: in sync with `origin` at `581bf20`; registered results' checksums
+    OK; purge rule unknown. 11787496 COMPLETED 0:0 (end 12:27:02), not yet in the ledger.
+  - Ledger: 11787496 (`e6b46fe`). At this end: 0 rows added, 0 jobs outside the project
+    skipped; cost unknown (no unit).
+  - ADR-0023 step 3 read: `src/coverage_screen.py traj` on rep1 and rep2 against
+    `runs/coverage-screen-a3/train.tsv` (about 20 s each, login node), into
+    `runs/mlmd-a3-restraint-f90/screen-rep{1,2}/`; `f_rNa` from the logs. Registered
+    `results/mlmd-a3-restraint-f90/` (12 files: inputs, logs, screens; `e6b46fe`).
+  - `docs/directed-cycle-1.md`: decisions 1–3, 5, 6 (`e6b46fe`); set B3 and the 0.9
+    breakup margin (`2a23d74`); wall-time TODO resolved (`b099838`); set A rule as run
+    (`9f12d3a`).
+  - `docs/claims.md`: ID-12 and ID-13 pending, fixed before A4 is trained (`b099838`).
+  - `src/dc1_frames.py`: `set-a` (`07efae2`), deepest first (`33ba029`), anchors
+    (`2372e52`), `pick` (`fe20ff9`); `configs/dc1/set_a.json`; `tests/test_dc1_frames.py`
+    (3 tests). Suite: 253 tests OK (36 skipped), `/usr/bin/python3` 3.6.8; the new tests
+    also pass on the env's 3.10.
+  - Set A: `runs/dc1-set-a/` (time order), `runs/dc1-set-a-v2/` (deepest first),
+    `runs/dc1-set-a-v3/` (anchors, then deepest first; registered
+    `results/dc1-set-a-v3/`, `9f12d3a`). v1 and v2 kept as a record, not used.
+  - Label pilot: `runs/dc1-pilot/` (`pick` of set A indices 35 and 88); registered
+    `results/dc1-pilot/` (`0a6b8c2`). `frames.xyz` stays out of git (ADR-0021).
+  - No job submitted.
+- Results:
+  - **ADR-0023 step 3 (11787496): FAIL in both replicas** under its fixed rule.
+    - Na-Na ≥ 2.5 Å in every frame: minimum 2.5116 Å (rep1, frame 30), 2.8490 Å (rep2,
+      frame 0).
+    - Framework flagged from frame 7 (rep1, C-C 2.1037 Å) and frame 6 (rep2, Fe-Fe
+      4.4960 Å). Deepest: rep1 Fe-Fe 2.0030, C-C 1.1002, C-N 0.9714, N-N 0.9449 Å; rep2
+      Fe-Fe 3.5197, C-C 1.2873, Fe-C 1.6396 Å.
+    - Below 0.9 × the training minimum from frame 9 (rep1, C-C 1.4930 Å) and frame 14
+      (rep2, Fe-Fe 4.0493 Å): the verdict also holds under ID-13's margin.
+    - First framework pair Fe 3345–3351 (sub-surface Fe plane, z 27.6 Å), the pair the
+      unrestrained 11785271 rep1 flagged first (its frame 98), near Na 3555 and 2320.
+    - `f_rNa` > 0 in 19 of 51 thermo lines (rep1, max 16.4078 eV at step 3000) and 22 of
+      51 (rep2, max 0.5700 eV at step 0). rep1 PE rose from −1170097.7 to −1169789 eV
+      between steps 3100 and 3200.
+    - Before the first framework flag: Fe-Na 2.699–2.831, C-Na 2.160–2.301, Na-Na
+      2.849–3.158 Å, N-Na ≥ 2.207 Å (inside the coverage).
+    - Wall: rep1 2:33:33, rep2 2:29:25.
+  - Framework noise against breakup: the deepest framework pair of a run over its A3
+    training minimum is 0.9845, 0.9983, 0.9984, 0.9912 in the four stable 1×1 replicas
+    and 0.9993 in the 3×3 rep1 frames 0–97; 0.2088, 0.3967, 0.5892 in the breakups (3×3
+    rep1, step 3 rep1, rep2).
+  - Set A (v3): 106 frames (43 of 267 atoms, 63 of 411), 43 split groups, 24 anchors, no
+    two frames of a replica closer than 0.5 ps; `frames.xyz` sha256 `cf1909d8…a2cda`.
+    config_types: Fe-Na 61, N-Na 16, Na-Na 14, Fe-O 6, C-Na 3, Fe-Fe 2, Fe-C 1, Fe-N 1,
+    N-H 1, Na-H 1. The deepest flag of every (replica, pair kind) is in the set. v1 missed
+    Na-H 2.1307 and N-Na 2.0910 Å; v2 missed Na-H and Fe-O 1.7758 and 1.8278 Å.
+  - Pilot: index 35 (train-1x1 rep2, step 35200, Fe-Na 2.9025 Å; 267 atoms, Fe16 C48 N48
+    Na8 O49 H98, cell 10.087 × 10.087 × 36.002 Å) and index 88 (thick-1x1 rep2, step
+    27200, Fe-Na 2.8351 Å; 411 atoms, O97 H194, z 50.295 Å); identical to the
+    trajectories (|Δpos| 0). `frames.xyz` sha256 `b369984f…837aa`.
+  - Interface-1 AIMD Na-O g(r) (`results/aimd-rdf-reference/`): first peak near 2.45 Å,
+    first minimum at 2.85–2.95 Å (B3's 3.0 Å first-shell radius).
+- Decisions (owner):
+  - "ok, segue com o ledger e o coverage screen".
+  - Step 3: "sim, registra e vamos partir para as decisoes do ciclo dirigido", answering
+    the agent's proposal to close A3 + restraint as not usable on the 3×3 and go to A4.
+  - Directed cycle 1, decisions 1, 2, 3, 5, 6: "ok, aprovado"; the doc: "ok, aplica e
+    commita". B3 and the 0.9 breakup margin (decisions 7, 6): "continuemos", then "ok,
+    aplica e commita". ID-12 and ID-13 pending: "ok, aplica e commita".
+  - Frames from SDumont, CP2K inputs on neumann (agent's recommendation: the protocol,
+    the Fe spin check and the MPI layout live there); the pilot followed ("prepara").
+  - Set A: "ok, escreve o set-a com o teste"; "ok, muda para mais fundo primeiro e roda
+    o v2"; "ok, implementa as âncoras e roda o v3"; "ok, aplica, registra e commita".
+  - Discussed, no decision: why the 1×1 ran and the 3×3 did not (lockstep images in the
+    1×1, 9× more Na, the 1×1 is the training cell; the root is A3's hole); neither A3 slab
+    is fit for publication; the path is A4, ID-13 and a lateral-convergence check.
+- Problems:
+  - The agent's first ID-13 rule (any framework pair below its training minimum) flags
+    thermal noise: every stable 1×1 replica fails it. Replaced by the 0.9 margin before
+    any A4 run (`2a23d74`).
+  - The doc's "framework pairs leave the coverage only from frame 98" meant beyond the
+    1×1; there is one Fe-N noise flag at frame 24 (1.8074 against 1.8087 Å). Corrected.
+  - The agent's first summary of the pre-breakup ranges included the flagged frame (Fe-Na
+    2.68, N-Na 2.16 Å); corrected before the doc.
+  - Set A selection took three runs: time order dropped deepest exits; the agent said
+    deepest first would keep them, but it ranks across pair kinds and dropped Na-H and
+    Fe-O; anchors fixed it.
+  - `cp` is aliased to `cp -i`: the first copy of the doc did not overwrite; use
+    `command cp -f`. `python3 -I -m unittest tests.<module>` fails (no cwd on the path):
+    use `discover -s tests -p <file>`.
+- Next:
+  - Owner: carry the pilot SDumont → Mac → neumann (commands in the chat; on arrival
+    `sha256sum -c` against `results/dc1-pilot/SHA256SUMS` from git).
+  - neumann: label-protocol doc from the legacy CP2K inputs; cost of one 267- and one
+    411-atom single point (decision 4); template for the 411-atom frames; Fe spin state
+    against the legacy labels.
+  - SDumont: B3 transplant tool with a test; B2 frames (`src/na_pair_scan.py build`;
+    frame and Na pair to propose); B1 driven-window tool, then the 9 windows (job, ask
+    first).
+
 ## 2026-12-15 — sdumont — ID-11 yes; directed cycle (ADR-0022); Na-Na restraint (ADR-0023, ADR-0024); restart test running
 - Goal: `/start-session` recap; fix the failed ID-11 job and read ID-11; choose and
   implement the Na-Na guard; start the directed cycle (owner: "Precisamos convergir logo
