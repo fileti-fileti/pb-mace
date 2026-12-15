@@ -143,7 +143,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-14 — sdumont
+- Updated: 2026-12-15 — sdumont
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
   PB(100)/water slab (ADR-0015), `data/slab100-thick/`. Production model: A3 (ADR-0020;
   no replay, MSE, MP-0b3 medium + ZBL), ID-10 yes (`docs/a3-validation.md`): 15/15
@@ -153,19 +153,26 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     two Na collapsed at about 11 ps, the job's UNSTABLE test did not catch it, and the
     job was cancelled. The training set's Na-Na minimum is 3.53 Å; the 3×3 reached 2.24
     and then 1.28 Å (`results/na-distance-reports-a3/`).
-  - ID-11 (`docs/a3-na-na.md`) is pending: a Na-Na pair scan, float64 on CPU.
+  - ID-11 final yes: A3 float64 has no Na-Na barrier down to 2.0 Å (`docs/a3-na-na.md`).
+  - Na-Na restraint for all A3 3×3 MLMD (ADR-0023: r0 3.0 Å, K 25 eV/Å²): step 1 PASS,
+    step 2 accepted (ADR-0024), step 3 (restart from frame 90, 5 ps) is 11787496.
+  - Directed cycle (ADR-0022): the 3×3 is the production size; holes found by
+    `src/coverage_screen.py` (`results/coverage-screen-a3/`); iteration 1 drafted in
+    `docs/directed-cycle-1.md` (motif M1, Na in the surface cages); A3 stays until A4
+    passes its claims.
   - A3 float32 export (`f32/`, sha256 `86992c26…d8c8f`) was checked on the four ID-7
     systems (`results/mlmd-a3-slab-f32-check/`). RDF window: ADR-0019.
   - v3 (stage 2, epoch 392) is above G1 and not used; ID-8 Q1 yes, ID-9 inconclusive.
     Frozen (ADR-0020): A1, A2's stability, v4, v3's ID-6/G1/G2, isolated-H2O E0s.
-  - Na labels: legacy (ADR-0017, ID-4 yes). Pending: ID-1, ID-2, ID-11. V7 in
+  - Na labels: legacy (ADR-0017, ID-4 yes). Pending: ID-1, ID-2. V7 in
     `pb-mace-store/manuscript/`.
 - Now (neumann): first session after ADR-0021: new-clone checklist on `~/pb-mace`.
 - Now (SDumont):
-  - ID-11: 11785985 (`na-pair-scan-a3-cpu`, `sequana_cpu`, 2 h; PENDING at the 12-14 end). At its end: ledger; `src/na_pair_scan.py read data/na-pair-scan-a3-3x3-f109 runs/na-pair-scan-a3-cpu/eval.xyz <outdir>` (clean tree); register; apply the rule (diff first).
+  - ADR-0023 step 3: 11787496 (`mlmd-a3-restraint-f90`, `sequana_gpu`, 8 h; RUNNING at the 12-15 end). At its end: ledger; `src/coverage_screen.py traj` on rep1 and rep2 against `runs/coverage-screen-a3/train.tsv`; pass if Na-Na ≥ 2.5 Å in every frame and no framework pair flagged; report `f_rNa` activity; register.
 - Later:
-  - After ID-11: Na restraint, A (`fix restrain lbound` on all Na-Na pairs below the training minimum) or B (`fix spring/self` on each Na), with an ADR; dev check (LAMMPS with the restraint inactive = MACE); short 3×3 test counting restraint activity; then a new slab-water claim in place of ID-7.
-  - If ID-11 is no: evaluate the float32 LAMMPS export on the same scan.
+  - After step 3: a slab-water claim in place of ID-7, with A3 + restraint or with A4 (owner).
+  - Directed cycle 1, after the owner's decisions: tools in `docs/directed-cycle-1.md` (set A extraction, set B1 driven windows, dataset `consolidado-dc1`), each with a test.
+  - `prep_mlmd.py`: refuse a `time` above the partition's limit (`sequana_gpu_dev` 20 min; 11787487 sat PENDING).
   - Structure check (non-O-H pairs < 0.85 Å, H–H pairs, per-frame displacement; session scratchpad 2026-12-14) into `src/` with a test, if a reading needs it.
   - ID-1, ID-2: test metrics in `runs/pb_mace_v{1,2}-test/` (written 2026-11-20, unlogged); register both, apply their rules; V7 `[PENDING]`s.
   - A3's RMSE_E ~5.5 meV/atom per interface `config_type` (`results/pb-mace-a3-valid/`): check for a per-composition (E0s) offset before any energetic use of A3.
@@ -182,7 +189,8 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - `template` remote on SDumont once lab-template is on GitHub (ADR-0012).
   - `prep_mace_train.py`: refuse `--max-chain` > 0 on a `*_dev` partition (11778592, journal 2026-12-09).
 - Waiting on owner:
-  - Stability: the job's UNSTABLE test misses a structural breakup (the 3×3 rep1 would have been DONE). Owner: no stricter criterion now. Agent's proposal: a structural check as a required step of every MLMD reading.
+  - Stability: the job's UNSTABLE test misses a structural breakup (the 3×3 rep1 would have been DONE). Owner: no stricter criterion now. Agent's proposal: the coverage screen (`src/coverage_screen.py`) as a required step of every MLMD reading.
+  - Directed cycle 1 (`docs/directed-cycle-1.md`): the 6 open decisions (set A spacing, set B1 windows, set B2 DFT scan, label budget, split, ID-12/ID-13); on neumann, the label-protocol doc and the cost per single point.
   - ID-7 runs 11785272–11785274 (DONE, not used by any claim): register their logs?
   - Dataset: which labelled subsystems outside `consolidado` exist (all 20 config types are in already); which run "nem chegou a evoluir".
   - Paper on cubo222 and the interface: scope of dynamics (diffusion), DFT single points on MLMD frames (agent's proposals 2026-12-06).
@@ -195,5 +203,5 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
 - Last sync — neumann: 2026-12-04, end-of-session commit on top of `dc9b005`
-- Last sync — sdumont: 2026-12-14, end-of-session commit on top of `2fcd0ef`
+- Last sync — sdumont: 2026-12-15, end-of-session commit on top of `614e069`
 <!-- END STATUS -->

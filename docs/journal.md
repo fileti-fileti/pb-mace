@@ -15,6 +15,124 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-15 — sdumont — ID-11 yes; directed cycle (ADR-0022); Na-Na restraint (ADR-0023, ADR-0024); restart test running
+- Goal: `/start-session` recap; fix the failed ID-11 job and read ID-11; choose and
+  implement the Na-Na guard; start the directed cycle (owner: "Precisamos convergir logo
+  um modelo para as simulações MLMD! ... precisamos de foco!").
+- Done:
+  - `/start-session`: in sync with `origin` at `6af740a`; registered results' checksums
+    OK; purge rule unknown. 11785985 FAILED (Problems), not yet in the ledger.
+  - `b1fb3da`:
+    - `src/mace_eval_cpu.py`, a wrapper that makes `torch.jit.load` default to
+      `map_location="cpu"` and then runs `mace.cli.eval_configs`;
+    - `scripts/prep_mace_eval.py --device cpu` runs it (refuses if it is missing);
+    - tests; the loader note in `docs/a3-na-na.md`; the run renamed `na-pair-scan-a3-cpu2`.
+    - Login-node check, GPU hidden: without the wrapper the load fails ("No CUDA GPUs are
+      available"); with it, frame 62 of `valid.xyz` gives the GPU float64 eval's energy
+      and forces.
+  - 11787440 (`na-pair-scan-a3-cpu2`, `sequana_cpu`, 48 CPUs): COMPLETED in 6:50.
+    `46d087a` ledger; `84a7a17` registered `results/na-pair-scan-a3-cpu2/`; `d97f149`
+    ID-11 final (Results).
+  - Restraint, option A (`src/na_restraint.py`: `inc`, `dev`, `check`, `identity`;
+    `3375721`, `3393916`, `48f4287`). One `fix restrain` with an `lbound` entry for every
+    Na-Na pair (2556 pairs for 72 Na).
+  - Coverage screen (`src/coverage_screen.py`, `3e13ab4`): per element pair, the minimum
+    distance per frame against the training minimum within 6.0 Å. It ran on the
+    training set and on the ID-7 trajectories; registered `results/coverage-screen-a3/`
+    (`84a7a17`).
+  - ADR-0022 directed cycle (`81f18e4`); `CLAUDE.md` Project line, ADR-0020/0021 status
+    lines, glossary.
+  - ADR-0023 Na-Na restraint (`ee13a8d`): option A, r0 3.0 Å, K 25 eV/Å², used in all A3
+    MLMD of the 3×3 slab; acceptance in three steps (1 pair-zero dev check; 2 identity
+    with MACE; 3 restart from frame 90 for 5 ps).
+  - `72ef2d2`: `scripts/prep_mlmd.py` takes an optional `restraint {k, r0}` (production
+    includes `restraint.inc` and prints `f_rNa`; `--check` adds run 0 B and C and writes
+    `identity.tsv`); `src/mlmd_frame.py` writes one MLMD frame as a start set; configs
+    `pb_mace_a3_slab_f32_restraint_check.json` and `..._restraint_f90.json`; tests.
+  - Frame-90 start set: `data/slab100-thick-3x3-rep1-f90/start.xyz` (3699 atoms, step
+    9000 of the 3×3 rep1), sha256 `d81df78a…6fe53`.
+  - 11787487 (`mlmd-a3-restraint-check`, `sequana_gpu_dev`): FAILED 1:0 after 291 s at
+    the identity step (Results, Problems). 11787488 (restart, `afterok` on 11787487):
+    cancelled before it started (owner).
+  - ADR-0024 (`05ebe1b`): step 2 accepted on 11787487's evidence; new identity rule for
+    later checks; ADR-0023 status line and README.
+  - 11787496 (`mlmd-a3-restraint-f90`, `sequana_gpu`, 6 CPUs, 8 h, commit `72ef2d2`,
+    2 replicas × 5000 steps, seeds 5001 and 5002): RUNNING since 07:23:30.
+  - `614e069`: `docs/directed-cycle-1.md` (draft, iteration 1); ledger.
+  - Pushed `6af740a..614e069` to `origin` (owner: "ok, faz o push").
+  - Registered (owner's choice): `results/na-restraint-dev-inactive/`,
+    `results/na-restraint-dev-active/` (step 1; `check.tsv` written from
+    `src/na_restraint.py check` at registration), `results/mlmd-a3-restraint-check/`
+    (step 2, 11787487), `results/slab100-thick-3x3-rep1-f90/` (start set); `--check` OK.
+  - Ledger: 3 rows (11785985, 11787440, 11787487); 11787488 never started and has no row;
+    0 jobs outside the project skipped; cost unknown (no unit).
+- Results:
+  - **ID-11 final: yes** (`docs/claims.md`): ΔE_min = −0.361 eV at d = 2.0 Å. A3 float64
+    lets the two Na reach 2.0 Å with no barrier; the profile has a well near 2.2 Å.
+  - Coverage screen (`results/coverage-screen-a3/`, `docs/directed-cycle-1.md`):
+    - water-bulk: no flag;
+    - 3×3 rep1, frames 0–109, beyond the four 1×1 replicas: Fe-Na 2.483 Å (89 frames),
+      Na-Na 2.242 (56), C-Na 2.010 (24); framework pairs leave the coverage only from
+      frame 98;
+    - motif M1: Na in the surface cages (surface Fe 2882 with Na 673, 2726, 2727);
+    - the 1×1 replicas: 141 unique flagged frames, mostly Fe-Na, N-Na and Na-Na.
+  - ADR-0023 step 1 (pair zero, K 10 eV/Å², r0 3.0 Å): PASS on both frames.
+    - 3×3 start: 0 active pairs of 2556, d_min 4.4876 Å, E 0.
+    - Frame 109: 2 active, d_min 2.2420 Å, E_lammps = E_analytic = 5.92833085 eV,
+      max dF 4.941e-11 eV/Å.
+  - ADR-0023 step 2 (11787487, `results/mlmd-a3-restraint-check/identity.tsv`): FAIL
+    under ADR-0023's rule (C − A ≤ max(B − A, 1e-6)).
+    - B − A: dE 1.597e-05 eV, max dF 1.699e-05 eV/Å.
+    - C − A: dE 1.907e-05 eV, max dF 1.907e-05 eV/Å; f_rNa = 0.
+    - Differences are spread over all atoms, with no pattern on Na.
+    - Accepted by the owner on this evidence (ADR-0024, item 1). The 3 × rule (item 2)
+      was written after these numbers and does not judge this job.
+  - 11787487 `check.tsv` (float32 LAMMPS against the float64 eval): dE 1.191e-06
+    eV/atom, max dF 1.902e-04 eV/Å, 0.676 timesteps/s. Reported, no verdict: the same
+    as 11785201's 3×3 (journal 2026-12-13), the float64 tolerances do not apply.
+  - 11787496 (session observation, rep1 log): f_rNa 0.570 eV at step 0, 0 at step 100.
+    Step 3 is not read.
+- Decisions (owner):
+  - "ok, segue com o wrapper, check e ledger"; "ok, submete o na-pair-scan-a3-cpu2".
+  - 3×3 is the production size: "vamos considerar apenas que 3x3 é o melhor que podemos
+    fazer"; look for holes with frames from the MLMD itself, label them, retrain.
+  - ADR-0022: "ok, escreve a ADR e começa o varrimento de cobertura. Registra o "CICLO
+    DIRIGIDO"".
+  - ADR-0023: "ok, aprovado, aplica, commita e segue com o prep_mlmd".
+  - Frame 90 and the two runs: "ok, aplica, commita, gera o frame 90 e prepara os dois
+    runs"; "submete".
+  - ADR-0024, cancel 11787488, resubmit the restart: "ok, vai de ADR-0024, cancela e
+    ressubmete o reinício".
+  - Push: "ok, faz o push". Registration of the four results above (owner's selection).
+- Problems:
+  - 11785985 (`na-pair-scan-a3-cpu`): "Found no NVIDIA driver" while loading the model,
+    after 3:02. Root cause: e3nn's `CodeGenMixin.__setstate__` calls `torch.jit.load`
+    with no `map_location`, so a model saved on CUDA cannot load on a CPU node. Fixed by
+    the wrapper (`b1fb3da`).
+  - LAMMPS restraint input:
+    - "Expected floating point parameter instead of 'lbound'": this build needs r0stop
+      on every entry but the last (`3393916`);
+    - `read_dump` of an xyz file takes the frame index, not the step (`3393916`), and
+      needs a `labelmap` (`48f4287`).
+  - 11787487 sat PENDING (AssocMaxWallDurationPerJobLimit): asked for 1 h, and
+    `sequana_gpu_dev` allows 20 min. Lowered with `scontrol update`; its `run_info.json`
+    and `job.sbatch` still say 01:00:00.
+  - Identity rule (ADR-0023 step 2): the agent's design compared one draw of the GPU
+    float32 run-to-run noise with another, with no margin, so it could fail on noise
+    alone. Replaced for later checks by ADR-0024.
+  - The agent re-read 11787487 with the ADR-0024 rule, reported it as "PASS" to the owner
+    and wrote that file into the run dir. ADR-0024 says the rule does not judge that job:
+    the file was moved out and not registered.
+  - `rm -r` on a run dir hung on the interactive `rm -i` alias; failed dev dirs
+    (`runs/na-restraint-dev-{inactive,active}`, `runs/na-restraint-dev2-active`) kept as a
+    record.
+- Next:
+  - 11787496: ledger; `src/coverage_screen.py traj` on rep1 and rep2 against
+    `runs/coverage-screen-a3/train.tsv`; read ADR-0023 step 3; report the `f_rNa`
+    activity; register.
+  - Owner decisions in `docs/directed-cycle-1.md` (6 items); on neumann, the label
+    protocol and the cost per single point.
+
 ## 2026-12-14 — sdumont — ID-7 3×3 unstable (Na-Na collapse), ID-7 withdrawn, ID-11 set up
 - Goal: `/start-session` recap; check the ID-7 jobs.
 - Done:
