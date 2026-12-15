@@ -26,8 +26,9 @@ teach-back (ADR-0013, superseding that part of ADR-0001).
 | [0017](0017-na-labels-keep-legacy.md) | Na labels: keep the legacy 700/70 labels; q1 rejected; no Na relabelling | Accepted |
 | [0018](0018-v3-training-protocol.md) | Training protocol of the v3 model: multihead replay fine-tuning against MLMD instability | Accepted; slab clause superseded by 0020 |
 | [0019](0019-rdf-first-peak-window.md) | RDF first-shell window: an extremum must hold on the 5-bin running mean (±0.1 Å) | Accepted |
-| [0020](0020-a3-single-candidate.md) | Production model: A3 as the single candidate, one validation pass; ablations and the v3 track frozen | Accepted |
-| [0021](0021-scope-dataset-generation.md) | Scope: one Prussian-blue project on both machines; dataset generation and labelling in scope | Accepted |
+| [0020](0020-a3-single-candidate.md) | Production model: A3 as the single candidate, one validation pass; ablations and the v3 track frozen | Accepted; single-candidate clause amended by 0022 |
+| [0021](0021-scope-dataset-generation.md) | Scope: one Prussian-blue project on both machines; dataset generation and labelling in scope | Accepted; active-learning clause superseded by 0022 |
+| [0022](0022-directed-cycle.md) | Directed cycle: find holes in 3×3 MLMD, rebuild them in labelable cells, label, retrain | Accepted |
 
 ## Template
 

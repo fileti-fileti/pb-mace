@@ -11,8 +11,10 @@ rules and conventions only. Keep it under ~160 lines; history goes to `docs/jour
   (ADR-0015). Na labels: the legacy 700/70 labels are kept, no Na relabelling (ADR-0017,
   claim ID-4; ADR-0016 superseded). Dataset generation and labelling (AIMD, CP2K single
   points on neumann) are in scope (ADR-0021): one project on both machines; new labels use
-  the `consolidado` protocol. Out of scope now: interface-2, Na relabelling, active
-  learning.
+  the `consolidado` protocol. Directed cycle (ADR-0022): holes found in 3×3 MLMD are
+  rebuilt in labelable cells (≤ 530 atoms), labelled and trained into the next model; A3
+  stays in production until that model passes its claims. Out of scope now: interface-2,
+  Na relabelling.
 - Dataset: neumann `~/prussian-blue/cubo/dataset/consolidado/` (2026-11-16): MACE extxyz
   train/valid/test split by groups, `REF_energy`/`REF_forces` (eV, eV/Å), labels qz; no
   stress/virial for Prussian blue. To SDumont from the owner's Mac (sha256: journal

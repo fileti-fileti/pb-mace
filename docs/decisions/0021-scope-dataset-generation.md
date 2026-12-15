@@ -1,7 +1,8 @@
 # 0021. Scope: one Prussian-blue project on both machines; dataset generation and labelling in scope
 - Status: Accepted. Supersedes the dataset-generation clause of
   [0015](0015-main-object-pb100-slab.md) ("Other dataset generation stays out of scope: no
-  new AIMD").
+  new AIMD"). Active-learning clause (item 5) superseded by
+  [0022](0022-directed-cycle.md).
 - Date: 2026-12-14. Decided by: owner (Eudes Fileti), proposed by the agent. Process:
   scope and infrastructure (ADR-0013).
 
