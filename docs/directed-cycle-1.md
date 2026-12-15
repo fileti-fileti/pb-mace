@@ -1,10 +1,10 @@
 # Directed cycle, iteration 1: Na contacts at the PB(100) surface (ADR-0022)
 
-Opened 2026-12-15. Decisions 1, 2, 3, 5 and 6 approved by the owner on 2026-12-15
-("ok, aprovado"); decision 4 (label budget) waits for the neumann cost. A4's claims are
-fixed here and in `docs/claims.md` before A4 is trained (ADR-0013). Frame selection,
-labelling and the dataset build are dataset generation, which is exempt from the reading
-rule (CLAUDE.md, Hard rules).
+Opened 2026-12-15. Decisions 1, 2, 3, 5, 6 and 7 approved by the owner on 2026-12-15;
+decision 4 (label budget) waits for the neumann cost. A4's claims are fixed here and in
+`docs/claims.md` before A4 is trained (ADR-0013). Frame selection, labelling and the
+dataset build are dataset generation, which is exempt from the reading rule (CLAUDE.md,
+Hard rules).
 
 ## Question
 Do labelled frames of motif M1 (Na near the surface Fe, C and other Na), added to A3's
@@ -24,8 +24,10 @@ training set, give a model (A4) that:
   | Na-Na | 3.534 | 3.257 | 2.242 | 56 |
   | C-Na | 2.323 | 2.224 | 2.010 | 24 |
 
-  - Framework pairs (Fe-Fe, Fe-C, Fe-N, C-C) leave the coverage only from frame 98 on.
-    Most of them do so in frames 106–109, as the collapse starts.
+  - Framework pairs (Fe-Fe, Fe-C, Fe-N, C-C) go beyond the 1×1 only from frame 98 on,
+    and below 0.9 × their training minimum only from frame 99 (Fe-Fe 3.950 Å). Most of
+    them do so in frames 106–109, as the collapse starts. Before frame 98 there is one
+    framework flag, Fe-N 1.8074 Å against 1.8087 Å at frame 24, within the 1×1 range.
 - **Motif M1: Na in the surface cages.**
   - Surface Fe 2882 (outer Fe plane, z 17.6 Å) takes Na 673, 2726 and 2727
     (z 19.4–20.0 Å) to within 2.48 Å.
@@ -37,13 +39,21 @@ training set, give a model (A4) that:
 - ADR-0023 step 3 (11787496, `results/mlmd-a3-restraint-f90/`): FAIL in both replicas.
   A3 with the Na-Na restraint, restarted from frame 90 of the 3×3 rep1:
   - Na-Na stays ≥ 2.5 Å (minimum 2.512 Å in rep1, 2.849 Å in rep2);
-  - framework pairs leave the coverage from frame 7 (rep1) and frame 6 (rep2), first at
-    Fe 3345–3351 (sub-surface plane, z 27.6 Å), the pair the unrestrained run flagged
-    first at its frame 98, near Na 3555 and Na 2320;
+  - framework pairs leave the coverage from frame 7 (rep1) and frame 6 (rep2), and go
+    below 0.9 × their training minimum from frame 9 (rep1, C-C 1.493 Å) and frame 14
+    (rep2, Fe-Fe 4.049 Å); first at Fe 3345–3351 (sub-surface plane, z 27.6 Å), the
+    pair the unrestrained run flagged first at its frame 98, near Na 3555 and Na 2320;
   - before the first framework flag, the Na contacts were Fe-Na 2.699–2.831, C-Na
     2.160–2.301, Na-Na 2.849–3.158 Å, and N-Na ≥ 2.207 Å (inside the coverage).
   - So the hole is not only Na-Na: with Na-Na held, the framework still breaks next to
     Na in the surface cages.
+- Framework noise against breakup (A3 training minima, `train.tsv`). The deepest
+  framework pair of a run, as a fraction of its training minimum:
+  - stable runs: 0.9845 (train-1x1 rep1, Fe-Fe), 0.9983, 0.9984, 0.9912 (the other 1×1
+    replicas); 0.9993 (3×3 rep1, frames 0–97);
+  - breakups: 0.2088 (3×3 rep1), 0.3967 and 0.5892 (step 3 rep1 and rep2).
+  - The strict test (any framework pair below its training minimum) flags thermal noise:
+    every stable 1×1 replica fails it at least once in 60 ps.
 - The four 1×1 replicas (8 Na each; 267 or 411 atoms) also leave the coverage, but by
   less. They have 141 unique flagged frames, mostly Fe-Na, N-Na and Na-Na:
 
@@ -76,6 +86,32 @@ training set, give a model (A4) that:
       ≈ 2.2 h of one V100.
     - The Na contacts of the step 3 run before its framework breakup lie within these
       windows (What the detector found), so no window is added.
+  - **B3, transplant from the 3×3** (approved, decision 7). The Na environment that
+    broke the 3×3, moved into the 411-atom thick 1×1 cell. The 3×3 is that cell repeated
+    3×3 (30.261 = 3 × 10.087 Å, 3699 = 9 × 411 atoms), and before the breakup its
+    framework is within the training range (above), so a Na motif can be placed in the
+    same cage of a 1×1 framework with no framework seam.
+    - Sources: frames before the run's breakup (first frame with a framework pair below
+      0.9 × its A3 training minimum): 11785271 rep1 frames 0–98; 11787496 rep1 frames
+      1–8 and rep2 frames 1–13 (their frame 0 is frame 90 of 11785271 rep1). A frame is
+      a source if a Na pair kind (Fe-Na, C-Na, N-Na, Na-Na) is below its A3 training
+      minimum; at least 0.5 ps between sources of one run, as set A.
+    - Motif: the Na of each flagged closest pair (`flags.tsv`), with the water molecules
+      whose O is within 3.0 Å of one of those Na (the first minimum of the interface-1
+      AIMD Na-O g(r) is at 2.85–2.95 Å, `results/aimd-rdf-reference/`). Motifs that share
+      a Na are merged; one built frame per motif.
+    - Placement: the motif keeps its displacements from its reference Fe (the framework
+      Fe nearest to the motif's Na); it is placed at the same Fe site of the host, the
+      sites matched through each run's start structure. The motif's contacts with that
+      Fe, and the Na-Na distances inside the motif, are kept exactly.
+    - Host: a 411-atom frame of the A3 thick 1×1 runs with no flag, drawn with a fixed
+      seed. For each motif Na placed, the host Na nearest to it is removed (Na count
+      unchanged); a host water molecule with any atom closer to a motif atom than A3's
+      training minimum for that pair kind is removed.
+    - Check per built frame (`src/coverage_screen.py` minima): every pair that does not
+      involve a motif Na is at or above its A3 training minimum, periodic images
+      included. A frame that fails is dropped and counted.
+    - Split: train, as B1 (each built frame is the only source of its environment).
   - **B2, DFT scan** (diagnostic, few labels). A symmetric Na-Na scan, as in ID-11, in
     one 1×1 frame: d = 2.0 to 3.6 Å in steps of 0.2 Å (9 points). Labelled with DFT, it
     gives the true Na-Na curve in this environment to set against A3's.
@@ -103,12 +139,13 @@ training set, give a model (A4) that:
 
 ### 3. Dataset `consolidado-dc1` (approved, decision 5)
 - `consolidado` train, valid and test are unchanged. The new frames are added with
-  config_type `dc1_A_<pair>` or `dc1_B_<pair>_<d0>`.
+  config_type `dc1_A_<pair>`, `dc1_B_<pair>_<d0>` or `dc1_B3_<pair>`.
 - Split by group (ADR-0022: train or valid by motif group, never test):
   - set A: a group is a 5 ps block of one replica (about 12 blocks per 60 ps replica);
     about 10% of these groups go to valid, the rest to train. The valid blocks are
     drawn with a fixed seed, recorded with the dataset, before any label is seen;
   - set B1: every window goes to train (each d0 is the only frame source at its depth);
+  - set B3: train;
   - set B2: valid only (diagnostic).
 - The test set stays the `consolidado` test, so A3 and A4 are compared on the same test.
 - Version: sha256 of train and valid, fixed before training.
@@ -130,8 +167,10 @@ training set, give a model (A4) that:
   - framework pairs (Fe-Fe, Fe-C, Fe-N, C-C, C-N, N-N) are compared with A3's training
     minima, `results/coverage-screen-a3/train.tsv`, not with `consolidado-dc1`'s: set A
     carries a few framework flags of the 1×1 runs, which would lower a dc1 bar;
-  - **yes** if, in every frame of both replicas, Na-Na ≥ 2.5 Å and no framework pair is
-    below its A3 training minimum;
+  - a framework breakup is a framework pair below 0.9 × its A3 training minimum: the
+    stable runs stay above 0.98 and the breakups go below 0.6 (What the detector found);
+  - **yes** if, in every frame of both replicas, Na-Na ≥ 2.5 Å and there is no framework
+    breakup;
   - **no** otherwise;
   - **inconclusive** only if a replica does not reach 20 ps for a reason other than the
     model (job failure, time limit).
@@ -157,9 +196,16 @@ and 6 below; 4 left to a neumann session.
    such groups, so one replica or one B1 window would go to valid whole).
 6. ID-12 as drafted; ID-13 against A3's training minima, yes/no, inconclusive only for a
    non-model failure. Approved (changed from the dc1 minima and the three-way rule).
+   Then, before ID-13 enters `docs/claims.md` and before any A4 run: a breakup is a
+   framework pair below 0.9 × its A3 training minimum, not any pair below it, which
+   every stable 1×1 replica fails on thermal noise. Approved 2026-12-15 (verbatim):
+   "ok, aplica e commita".
+7. Set B3, the transplant from the 3×3. Approved 2026-12-15 (verbatim): "ok, aplica e
+   commita".
 
 ## Tools to write (after the decisions)
 - Frame selection for set A (from `flags.tsv` and the trajectories), with a test.
+- Set B3 transplant (source frames, motif, placement, host, check), with a test.
 - Driven windows: a pair `bond` restraint option for `scripts/prep_mlmd.py`, or a small
   input writer next to `src/na_restraint.py`, with the pair-zero check as for ADR-0023.
 - Dataset assembly (`consolidado-dc1`) with SHA256SUMS.
