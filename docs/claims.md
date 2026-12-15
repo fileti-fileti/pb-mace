@@ -312,7 +312,7 @@ result and never changed afterwards; a changed rule makes a new claim.
   11784931, 11784932. Cost: `scripts/cost_ledger.py sum --jobs
   11784921,11784929,11784933,11784930,11784931,11784932`
 
-### ID-11. In the 3×3 slab frame 0.1 ps before its Na-Na collapse, does A3 let the two Na come closer than 2 Å without an energy barrier? (pending)
+### ID-11. In the 3×3 slab frame 0.1 ps before its Na-Na collapse, does A3 let the two Na come closer than 2 Å without an energy barrier? (final: yes)
 - Rule, fixed 2026-12-14 before the evaluation (`docs/a3-na-na.md`; owner: "ok, segue com
   os passos sem job", on the agent's proposal with these windows and thresholds):
   - Frame: `runs/mlmd-a3-f32-slab100-thick-3x3/rep1/traj.xyz`, frame 109 (step 10900).
@@ -328,10 +328,30 @@ result and never changed afterwards; a changed rule makes a new claim.
   - Reported only: F_sep(d); the nearest other atom per d; E(orig) − E(2.5 Å); the
     Na-Na, Na-C and Na-N minima in `train.xyz` and in the ID-7 runs. The minima were
     seen in session diagnostics before this rule was fixed.
-- Numbers: pending
-- Reading: pending
+- Numbers (2026-12-15, `analysis/verdict.json`, `analysis/scan.tsv`):
+  - ΔE_min = −0.361 eV at d = 2.0 Å (11 points in the window; E(2.5 Å) = −1169974.8317 eV).
+  - Reported only:
+    - E(d) − E(2.5 Å): +0.307 eV at 1.9 Å, +1.988 at 1.8, +26.29 at 1.5, +226.0 at
+      1.0 Å; the lowest point of the scan is −0.851 eV at 2.2 Å;
+    - E(orig, d 2.2420 Å) − E(2.5 Å) = −0.859 eV;
+    - from 2.5 to 4.0 Å, E rises by 10.78 eV; F_sep is −6.44 eV/Å at 2.5 Å and
+      −8.75 eV/Å at 2.8 Å (it pulls the pair together);
+    - nearest other atom: C at 2.13–2.25 Å for d 2.0–2.5 Å; N for d ≥ 2.9 Å, at 2.167 Å
+      when d = 4.0 Å.
+- Reading: ΔE_min = −0.361 eV ≤ 0.5 eV. **ID-11 is yes: in this environment A3 (float64)
+  lets the two Na come to 2.0 Å with no barrier, which is enough to explain the collapse
+  without the float32 export.** Reported, not part of the verdict: the profile has a well
+  near 2.2 Å and rises steeply only below about 1.9 Å. The rise from 2.5 to 4.0 Å is not
+  separated from the Na-N contacts that the rigid path creates (N at 2.167 Å at d = 4.0 Å,
+  the training minimum is 2.17 Å).
 - Limits: one frame and one pair. The path is rigid, with no relaxation of the
   environment, so a yes is robust and a no does not prove stability. The float64 Python
-  model is evaluated, not the float32 LAMMPS export the MD used. No DFT reference.
-- Evidence: pending
-- Method: `docs/a3-na-na.md` (`src/na_pair_scan.py`). Jobs: pending. Cost: pending
+  model is evaluated, not the float32 LAMMPS export the MD used. No DFT reference, so the
+  true Na-Na energy at these distances is not known. The rigid path does not reproduce
+  frame 110 (1.28 Å; +77.8 eV at 1.3 Å on this path).
+- Evidence: `results/na-pair-scan-a3-cpu2/` (`analysis/verdict.json`,
+  `analysis/scan.tsv`); scan build: `results/na-pair-scan-a3-3x3-f109/`; Na minima:
+  `results/na-distance-reports-a3/`.
+- Method: `docs/a3-na-na.md` (`src/na_pair_scan.py`). Jobs: 11787440; 11785980 and
+  11785985 failed before any energy (GPU memory; model load on CPU). Cost:
+  `scripts/cost_ledger.py sum --jobs 11785980,11785985,11787440`

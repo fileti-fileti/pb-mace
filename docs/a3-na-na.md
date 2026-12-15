@@ -101,4 +101,8 @@ windows and thresholds.
    Register it, then apply the rule.
 
 ## Results
-- pending
+- 2026-12-15, job 11787440 (`sequana_cpu`, 48 CPUs, 6:50): **yes**, ΔE_min = −0.361 eV at
+  d = 2.0 Å. Numbers and reading: `docs/claims.md` ID-11; evidence
+  `results/na-pair-scan-a3-cpu2/`.
+- Next (ADR-0022): the Na-Na hole is the first motif of the directed cycle. The restraint
+  choice (A or B), which waited for ID-11, can now be made.
