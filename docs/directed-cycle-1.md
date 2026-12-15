@@ -128,9 +128,8 @@ training set, give a model (A4) that:
 
 ### 2. Labels
 - CP2K single points on neumann with the `consolidado` protocol (ADR-0021, item 2).
-  **Blocker:** the protocol doc is not written yet. It comes from the legacy CP2K inputs
-  on neumann, so it is a neumann session task.
-  TODO(owner): where the legacy CP2K inputs of `consolidado` are on neumann.
+  Protocol: `docs/label-protocol.md` (neumann, 2026-12-15), from the legacy inputs
+  registered in `results/legacy-label-protocol-qz/`.
 - Budget (decision 4, open): TODO(owner): neumann cost of one 267-atom and one 411-atom
   single point. The number of labels of this iteration is set from it, in a neumann
   session.
