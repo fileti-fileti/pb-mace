@@ -1,5 +1,5 @@
-"""src/dc1_frames.py set-a: deepest-first spacing, pair choice, groups, flag re-check,
-outputs."""
+"""src/dc1_frames.py set-a: anchors, deepest-first spacing, pair choice, groups, flag
+re-check, outputs."""
 import hashlib
 import importlib.util
 import json
@@ -65,6 +65,8 @@ FRAMES = {
     1: frame(**NANA), 2: frame(**NANA), 9: frame(**NANA),
     # Na-Na 2.7 (rel 0.229): deeper than frames 1-2, so it is kept and they are not
     3: frame(na2=[12.7, 10, 10]),
+    # C-Na 1.9 (train 2.0, rel 0.05), 0.1 ps after frame 3: kept only as the C-Na anchor
+    4: frame(na1=[2 + 1.9 / 2 ** 0.5, 2, 3.9 + 1.9 / 2 ** 0.5]),
     # Fe-Na 2.4 across the y boundary (train 3.0, rel 0.2) and Na-Na 3.3 (rel 0.057);
     # exactly 0.5 ps after frame 3 (kept)
     8: frame(na1=[2, 19.6, 2], na2=[2, 19.6, 5.3]),
@@ -109,30 +111,36 @@ class SetATest(unittest.TestCase):
             t = Path(t)
             write_inputs(t)
             flagged = sorted(df.read_flags(str(t / "screen" / "flags.tsv")))
-            self.assertEqual(flagged, [1, 2, 3, 8, 9, 15])
-            # time order would keep 1, 8, 15; deepest first keeps 15, 3, 8
-            self.assertEqual(df.select(df.read_flags(str(t / "screen" / "flags.tsv")), 1.0, 0.5),
-                             [3, 8, 15])
+            self.assertEqual(flagged, [1, 2, 3, 4, 8, 9, 15])
+            # time order would keep 1, 8, 15; deepest first 15, 3, 8; the anchors (deepest
+            # flag of each pair kind) add frame 4, 0.1 ps from frame 3 and 0.4 from frame 8
+            kept, anchors, close = df.select(df.read_flags(str(t / "screen" / "flags.tsv")),
+                                             1.0, 0.5)
+            self.assertEqual(kept, [3, 4, 8, 15])
+            self.assertEqual(anchors, {3: ["Na-Na"], 4: ["C-Na"], 8: ["Fe-Na"], 15: ["Na-H"]})
+            self.assertEqual(close, 2)
             info, rows = run(t)
-            # spacing restarts per source
+            # selection restarts per source
             self.assertEqual([(r[1], r[2]) for r in rows],
-                             [("s1", 3), ("s1", 8), ("s1", 15), ("s2", 3), ("s2", 8), ("s2", 15)])
-            self.assertEqual([r[7] for r in rows[:3]], ["Na-Na", "Fe-Na", "Na-H"])
-            self.assertEqual([r[10] for r in rows[:3]], ["0.2286", "0.2000", "inf"])
-            self.assertEqual([r[5] for r in rows[:3]], ["s1_b00", "s1_b00", "s1_b01"])
-            self.assertEqual(rows[1][11:13], [2, "Fe-Na,Na-Na"])
-            self.assertEqual((info["n_frames"], info["commit"]), (6, "abc"))
-            self.assertEqual([(s["n_flagged_frames"], s["n_kept"]) for s in info["sources"]],
-                             [(6, 3), (6, 3)])
+                             [("s1", 3), ("s1", 4), ("s1", 8), ("s1", 15),
+                              ("s2", 3), ("s2", 4), ("s2", 8), ("s2", 15)])
+            self.assertEqual([r[7] for r in rows[:4]], ["Na-Na", "C-Na", "Fe-Na", "Na-H"])
+            self.assertEqual([r[10] for r in rows[:4]], ["0.2286", "0.0500", "0.2000", "inf"])
+            self.assertEqual([r[5] for r in rows[:4]], ["s1_b00", "s1_b00", "s1_b00", "s1_b01"])
+            self.assertEqual(rows[2][11:14], [2, "Fe-Na,Na-Na", "Fe-Na"])
+            self.assertEqual((info["n_frames"], info["commit"]), (8, "abc"))
+            self.assertEqual([(s["n_flagged_frames"], s["n_kept"], s["n_anchor_frames"],
+                               s["n_close_anchor_pairs"]) for s in info["sources"]],
+                             [(7, 4, 4, 2), (7, 4, 4, 2)])
             out = t / "out"
             sums = (out / "SHA256SUMS").read_text().split("\n")
             for line, name in zip(sums, ("frames.xyz", "manifest.tsv")):
                 self.assertEqual(line, "{}  {}".format(
                     hashlib.sha256((out / name).read_bytes()).hexdigest(), name))
-            self.assertEqual(json.loads((out / "info.json").read_text())["n_frames"], 6)
+            self.assertEqual(json.loads((out / "info.json").read_text())["n_frames"], 8)
             got = list(nps.iter_extxyz_pos(str(out / "frames.xyz")))
-            self.assertEqual(len(got), 6)
-            hdr, sym, pos = got[1]
+            self.assertEqual(len(got), 8)
+            hdr, sym, pos = got[2]
             self.assertEqual((hdr["config_type"], hdr["dc1_set"], hdr["dc1_source"],
                               hdr["dc1_step"], hdr["dc1_group"]),
                              ("dc1_A_Fe-Na", "A", "s1", "800", "s1_b00"))
@@ -143,7 +151,7 @@ class SetATest(unittest.TestCase):
                     self.assertAlmostEqual(a, b, places=9)
             man = (out / "manifest.tsv").read_text().splitlines()
             self.assertEqual(man[0].split("\t"), df.MANIFEST_HEAD)
-            self.assertEqual(len(man), 7)
+            self.assertEqual(len(man), 9)
 
     def test_refusals(self):
         with tempfile.TemporaryDirectory() as t:

@@ -12,9 +12,11 @@ CONFIG (configs/dc1/*.json; paths relative to the repo; unknown keys refused):
   sources     [{name, flags, traj, start}]: flags is coverage_screen's flags.tsv of traj
               (LAMMPS dump xyz, sorted by id), start the run's start.data (orthorhombic
               box; elements by atom id must match every kept frame).
-Per source, the flagged frames are taken deepest first (largest relative exit of the
-frame, then time) and a frame is kept if it is at least spacing_ps from every frame
-already kept, so the deepest exit of each source is always kept.
+Per source: anchors first, the frame of the deepest flag of each pair kind (ties: the
+earliest), kept whatever their spacing; then the other flagged frames deepest first
+(largest relative exit of the frame, then time), each kept if it is at least spacing_ps
+from every frame already kept. So the deepest exit of every pair kind of every source is
+kept; anchor pairs closer than spacing_ps are counted and reported.
 Per kept frame:
   - every flag of the frame is recomputed (coverage_screen.pair_minima on the traj frame)
     and must match flags.tsv: distance within D_TOL, same atom ids, same training minimum
@@ -49,7 +51,7 @@ NAME_RE = re.compile(r"^[A-Za-z0-9.-]+$")
 FLAGS_HEAD = ["frame", "step", "pair", "d_A", "d_train_A", "i", "j"]
 MANIFEST_HEAD = ["index", "source", "frame", "step", "time_ps", "group", "config_type",
                  "pair", "d_A", "d_train_A", "rel_exit", "n_flags", "flagged_pairs",
-                 "n_atoms"]
+                 "anchor_of", "n_atoms"]
 
 
 class FramesError(Exception):
@@ -127,17 +129,31 @@ def best_flag(flags):
 
 
 def select(flags, dt_fs, spacing_ps):
-    """Frames kept, in time order: deepest first, each at least spacing_ps from every frame
-    already kept."""
+    """(frames kept in time order, {anchor frame: [pair kinds]}, anchor pairs closer than
+    spacing_ps). Anchors: the deepest flag of each pair kind; then deepest first, each frame
+    at least spacing_ps from every frame already kept."""
+    def time(k):
+        return flags[k][0] * dt_fs / 1000.0
+
     def depth(k):
         f = best_flag(flags[k][1])
         return rel_exit(f[1], f[2])
-    kept = []
+    deepest = {}
+    for k in sorted(flags):
+        for pair, d, _, _, _ in flags[k][1]:
+            if pair not in deepest or d < deepest[pair][0]:
+                deepest[pair] = (d, k)
+    anchors = {}
+    for pair in sorted(deepest, key=cs.PAIRS.index):
+        anchors.setdefault(deepest[pair][1], []).append(pair)
+    a = sorted(anchors)
+    close = sum(1 for x in range(len(a)) for y in range(x + 1, len(a))
+                if abs(time(a[x]) - time(a[y])) < spacing_ps - T_TOL)
+    kept = list(a)
     for k in sorted(flags, key=lambda k: (-depth(k), k)):
-        t = flags[k][0] * dt_fs / 1000.0
-        if all(abs(t - flags[j][0] * dt_fs / 1000.0) >= spacing_ps - T_TOL for j in kept):
+        if k not in anchors and all(abs(time(k) - time(j)) >= spacing_ps - T_TOL for j in kept):
             kept.append(k)
-    return sorted(kept)
+    return sorted(kept), anchors, close
 
 
 def check_flags(where, flags, minima, dtr):
@@ -168,7 +184,7 @@ def set_a(config, outdir, root=REPO, commit=None):
         box, _, atoms = nr.read_data(src["start"])
         els = [el for _, el, _ in atoms]
         flags = read_flags(src["flags"])
-        keep = select(flags, dt, cfg["spacing_ps"])
+        keep, anchors, close = select(flags, dt, cfg["spacing_ps"])
         want, got = set(keep), {}
         for k, (step, sym, pos) in enumerate(nps.iter_lammps_xyz(src["traj"])):
             if k in want:
@@ -199,8 +215,9 @@ def set_a(config, outdir, root=REPO, commit=None):
             rows.append([len(rows), name, k, step, "{:.4f}".format(t), group, ct, pair,
                          cs.fmt(d), cs.fmt(d_train), "inf" if rex == math.inf else
                          "{:.4f}".format(rex), len(fl), ",".join(sorted(f[0] for f in fl)),
-                         len(sym)])
+                         ",".join(anchors.get(k, [])) or "-", len(sym)])
         srcinfo.append({"name": name, "n_flagged_frames": len(flags), "n_kept": len(keep),
+                        "n_anchor_frames": len(anchors), "n_close_anchor_pairs": close,
                         "n_atoms": len(els), "cell": list(box),
                         "flags": {"path": src["flags"], "sha256": nps.sha256(src["flags"])},
                         "traj": {"path": src["traj"], "sha256": nps.sha256(src["traj"])},
@@ -217,7 +234,7 @@ def set_a(config, outdir, root=REPO, commit=None):
             f.write("\t".join(str(x) for x in r) + "\n")
     with open(os.path.join(outdir, "SHA256SUMS"), "w") as f:
         f.write("{}  frames.xyz\n{}  manifest.tsv\n".format(nps.sha256(fx), nps.sha256(mf)))
-    info = {"commit": commit, "set": "A", "selection": "deepest first",
+    info = {"commit": commit, "set": "A", "selection": "anchors, then deepest first",
             "config": {"path": os.path.abspath(config), "sha256": nps.sha256(config)},
             "train_tsv": {"path": cfg["train_tsv"], "sha256": nps.sha256(cfg["train_tsv"])},
             "dt_fs": dt, "spacing_ps": cfg["spacing_ps"], "block_ps": cfg["block_ps"],
@@ -246,8 +263,10 @@ def main(argv=None):
         print("ERROR: {}".format(e), file=sys.stderr)
         return 1
     for s in info["sources"]:
-        print("{:<16} {} atoms: {} flagged frames, {} kept".format(
-            s["name"], s["n_atoms"], s["n_flagged_frames"], s["n_kept"]))
+        print("{:<16} {} atoms: {} flagged frames, {} kept ({} anchors, {} anchor pairs "
+              "closer than spacing)".format(s["name"], s["n_atoms"], s["n_flagged_frames"],
+                                             s["n_kept"], s["n_anchor_frames"],
+                                             s["n_close_anchor_pairs"]))
     by_ct = {}
     for r in rows:
         by_ct[r[6]] = by_ct.get(r[6], 0) + 1
