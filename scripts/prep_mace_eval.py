@@ -9,6 +9,8 @@ Usage (login node, clean work tree; nothing is submitted, the command is printed
 The job runs `mace_eval_configs` (float64; on 1 GPU, or with --device cpu on the job's CPUs
 with no GPU requested and OMP_NUM_THREADS = --cpus) on CONFIGS with MODEL and writes
 eval.xyz in the run dir (predictions under MACE_energy / MACE_forces), then DONE or FAIL.
+With --device cpu it runs through src/mace_eval_cpu.py, which loads a model saved on a GPU
+(job 11785985: "Found no NVIDIA driver").
 Errors are computed afterwards by src/mace_errors.py (docs/mace-training.md). Checks: the
 machine is detected and the work tree is clean (commit recorded); the partition and env are
 in the machine YAML; MODEL exists (sha256 recorded); CONFIGS is listed in its checksum list
@@ -40,7 +42,7 @@ echo "job=$SLURM_JOB_ID host=$(hostname) start=$(date -Iseconds)"
 source {conda_sh} || exit 1
 conda activate {env} || exit 1
 echo "mace_eval_configs=$(command -v mace_eval_configs)"
-{device_info}mace_eval_configs --configs "{configs}" --model "{model}" --output eval.xyz \\
+{device_info}{runner} --configs "{configs}" --model "{model}" --output eval.xyz \\
   --device {device} --default_dtype float64 --batch_size {batch}
 rc=$?
 echo "mace_eval_configs rc=$rc end=$(date -Iseconds)"
@@ -74,6 +76,10 @@ def prepare(repo, machine, mcfg, a, now=None):
         return (p if p.is_absolute() else repo / p).resolve()
 
     model, configs = resolve(a.model), resolve(a.configs)
+    wrapper = repo / "src" / "mace_eval_cpu.py"
+    if a.device == "cpu" and not wrapper.is_file():
+        raise pm.PrepError("{}: missing (needed by --device cpu)".format(wrapper))
+    runner = 'python "{}"'.format(wrapper) if a.device == "cpu" else "mace_eval_configs"
     if not model.is_file():
         raise pm.PrepError("{}: no such model".format(model))
     if not configs.is_file():
@@ -97,8 +103,10 @@ def prepare(repo, machine, mcfg, a, now=None):
         exclude="#SBATCH --exclude={}\n".format(a.exclude) if a.exclude else "",
         gres="#SBATCH --gres=gpu:1\n" if a.device == "cuda" else "",
         device_info=("nvidia-smi --query-gpu=name,memory.total --format=csv,noheader\n"
-                     if a.device == "cuda" else "export OMP_NUM_THREADS={}\n".format(a.cpus)),
-        device=a.device,
+                     if a.device == "cuda" else
+                     'echo "python=$(command -v python)"\n'
+                     "export OMP_NUM_THREADS={}\n".format(a.cpus)),
+        runner=runner, device=a.device,
         commit=commit, run=run, conda_sh=conda_sh, env=env, configs=configs, model=model,
         batch=a.batch_size)
     info = {
@@ -108,7 +116,8 @@ def prepare(repo, machine, mcfg, a, now=None):
         "configs": {"path": str(configs), "sha256": sums[str(configs)], "list": str(sf)},
         "slurm": {"partition": a.partition, "exclude": a.exclude, "cpus": a.cpus,
                   "time": a.time},
-        "device": a.device, "batch_size": a.batch_size, "conda_sh": conda_sh, "env": env,
+        "device": a.device, "runner": runner, "batch_size": a.batch_size,
+        "conda_sh": conda_sh, "env": env,
         "output": "eval.xyz",
     }
     run.mkdir()

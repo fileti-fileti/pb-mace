@@ -25,6 +25,8 @@ class PrepEvalTest(unittest.TestCase):
         self.t = TempRepo().__enter__()
         r = self.t.repo
         (r / "README").write_text("x")
+        (r / "src").mkdir()
+        (r / "src" / "mace_eval_cpu.py").write_text("x")
         run(["git", "add", "-A"], r)
         run(["git", "commit", "-qm", "init"], r)
         self.store = self.t.ext / "store"
@@ -76,12 +78,22 @@ class PrepEvalTest(unittest.TestCase):
     def test_cpu_device(self):
         rd = self.prep(device="cpu", cpus=48, partition="gpu")
         job = (rd / "job.sbatch").read_text()
+        wrapper = (self.t.repo / "src" / "mace_eval_cpu.py").resolve()
+        runner = 'python "{}"'.format(wrapper)
         for s in ("#SBATCH -c 48\n", "export OMP_NUM_THREADS=48\n", "--device cpu ",
-                  "--default_dtype float64"):
+                  "--default_dtype float64", runner + " --configs "):
             self.assertIn(s, job)
-        for s in ("--gres", "nvidia-smi", "cuda"):
+        for s in ("--gres", "nvidia-smi", "cuda", "\nmace_eval_configs --configs"):
             self.assertNotIn(s, job)
-        self.assertEqual(json.loads((rd / "run_info.json").read_text())["device"], "cpu")
+        info = json.loads((rd / "run_info.json").read_text())
+        self.assertEqual((info["device"], info["runner"]), ("cpu", runner))
+
+    def test_cpu_without_wrapper_refused(self):
+        run(["git", "rm", "-q", "src/mace_eval_cpu.py"], self.t.repo)
+        run(["git", "commit", "-qm", "no wrapper"], self.t.repo)
+        self.refused(device="cpu")
+        self.assertEqual(json.loads((self.prep() / "run_info.json").read_text())["runner"],
+                         "mace_eval_configs")
 
     def test_refusals(self):
         self.refused(partition="cpu")

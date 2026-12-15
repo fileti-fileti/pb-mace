@@ -50,6 +50,11 @@ float32 LAMMPS export is then the next suspect.
   - Device, changed 2026-12-14 before any output was read (rule unchanged): on CPU, not
     one V100. The float64 GPU evaluation ran out of memory (job 11785980, as 11766959 and
     11767064 in `docs/mace-v3.md`).
+  - Loader, added 2026-12-15 before any output was read (rule unchanged): on CPU the job
+    runs `src/mace_eval_cpu.py`, which lets the GPU-saved model load on a node without a
+    GPU (11785985 failed at the load). Check on the login node, GPU hidden, one thread,
+    frame 62 of `valid.xyz` (60 atoms): `MACE_energy` and `MACE_forces` equal those of the
+    A3 GPU float64 evaluation (`runs/pb-mace-a3-valid/eval.xyz`) to the file's precision.
 - **Fair comparison.** One model, one frame. There is no comparison between models.
 
 ## Reading rule (fixed 2026-12-14, before the evaluation)
@@ -85,11 +90,14 @@ windows and thresholds.
      for the 3×3 rep1 and the four DONE replicas of 11785273 and 11785274 (`water-bulk`
      has no Na).
 3. Evaluation (ask before submitting):
-   `scripts/prep_mace_eval.py runs/pb_mace_a3/MACE_models/pb_mace_a3.model data/na-pair-scan-a3-3x3-f109/scan.xyz --name na-pair-scan-a3-cpu --partition sequana_cpu --device cpu --cpus 48 --time 02:00:00 --batch-size 1`.
+   `scripts/prep_mace_eval.py runs/pb_mace_a3/MACE_models/pb_mace_a3.model data/na-pair-scan-a3-3x3-f109/scan.xyz --name na-pair-scan-a3-cpu2 --partition sequana_cpu --device cpu --cpus 48 --time 02:00:00 --batch-size 1`.
    - 11785980 (`na-pair-scan-a3`, `sequana_gpu_dev`, one V100): CUDA out of memory,
      FAIL after 2:34.
+   - 11785985 (`na-pair-scan-a3-cpu`, `sequana_cpu`): "Found no NVIDIA driver" while
+     loading the model (e3nn `torch.jit.load` without `map_location`), FAIL after 3:02;
+     before `src/mace_eval_cpu.py`.
 4. Reading (clean tree):
-   `python3 src/na_pair_scan.py read data/na-pair-scan-a3-3x3-f109 runs/na-pair-scan-a3-cpu/eval.xyz <outdir>`.
+   `python3 src/na_pair_scan.py read data/na-pair-scan-a3-3x3-f109 runs/na-pair-scan-a3-cpu2/eval.xyz <outdir>`.
    Register it, then apply the rule.
 
 ## Results
