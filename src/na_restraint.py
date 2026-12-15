@@ -15,7 +15,8 @@ dev (clean tree): OUTDIR (new) gets restraint.inc, in.lmp and dev.json. in.lmp i
 single point (run 0) with pair_style zero, so the force on each atom is the restraint's
 alone: PE_START line in the log, forces.dump (id element fx fy fz). With --traj, the
 positions are the frame at STEP of a LAMMPS dump xyz sorted by id (read_dump, box from
-DATA); LAMMPS's xyz reader numbers frames 0, 1, 2, ..., so read_dump gets the frame index.
+DATA); LAMMPS's xyz reader numbers frames 0, 1, 2, ..., so read_dump gets the frame index,
+and it maps element names to types through a labelmap (DATA's type order).
 Run it: cd OUTDIR && lmp -in in.lmp -log log.lammps -screen none.
 check: the analytic restraint on the same positions (Na-Na pairs, minimum image):
 E = sum K (r - r0)^2 over r < r0; F_i = 2 K (r0 - r) (r_i - r_j) / r. PASS if
@@ -159,7 +160,9 @@ def dev(data, outdir, k, r0, traj=None, step=None, commit=None):
     os.makedirs(outdir)
     with open(os.path.join(outdir, "restraint.inc"), "w") as f:
         f.write(inc)
-    rd = ("read_dump       {} {} x y z box no format xyz\n".format(traj, idx) if traj else "")
+    labels = " ".join("{} {}".format(t, e) for t, e in enumerate(elements, 1))
+    rd = ("labelmap        atom {}\nread_dump       {} {} x y z box no format xyz\n".format(
+        labels, traj, idx) if traj else "")
     with open(os.path.join(outdir, "in.lmp"), "w") as f:
         f.write(IN_LMP.format(commit=commit, data=data, read_dump=rd, fix=FIX_ID,
                               elements=" ".join(elements)))

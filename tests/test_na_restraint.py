@@ -125,8 +125,8 @@ class RestraintTest(unittest.TestCase):
             nr.dev(str(self.data), str(out), 10.0, 3.0, traj=str(traj), step=7, commit="abc")
         self.assertFalse(out.exists())
         nr.dev(str(self.data), str(out), 10.0, 3.0, traj=str(traj), step=100, commit="abc")
-        self.assertIn("read_dump       {} 1 x y z box no format xyz".format(traj),
-                      (out / "in.lmp").read_text())     # frame index, not the step
+        self.assertIn("labelmap        atom 1 Fe 2 Na\nread_dump       {} 1 x y z box no format "
+                      "xyz".format(traj), (out / "in.lmp").read_text())   # frame index, not step
         # frame: Na 2-3 at 2.0 A (E = 10), Na 3-4 at 2.5 A (E = 2.5), Na 2-4 at 4.5 A
         f = [[0, 0, 0], [-20, 0, 0], [20 - 10, 0, 0], [10, 0, 0], [0, 0, 0]]
         ok, row = self.check_with(out, 12.5, f)
