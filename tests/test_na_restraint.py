@@ -151,10 +151,12 @@ class RestraintTest(unittest.TestCase):
         self.assertTrue(ok, row)
         self.assertEqual(row[:2], ["sys", "5"])
         fc = [list(r) for r in f0]
-        fc[2][1] += 1e-4                                     # beyond the spread
+        fc[2][1] += 5e-5                                     # 2.5 x the spread: within 3 x
+        self.assertTrue(write(-100.00001, -100.0, fb, fc)[0])
+        fc[2][1] += 2e-5                                     # 3.5 x the spread
         self.assertFalse(write(-100.00001, -100.0, fb, fc)[0])
-        self.assertFalse(write(-100.0, -100.001, f0, f0)[0])  # dE_CA 1e-3 > floor 1e-6
-        self.assertTrue(write(-100.0, -100.0000005, f0, f0)[0])   # within the floor
+        self.assertFalse(write(-100.0, -100.001, f0, f0)[0])  # dE_CA 1e-3 > 3 x floor
+        self.assertTrue(write(-100.0, -100.0000025, f0, f0)[0])   # within 3 x the floor
         (d / "log.lammps").write_text("PE_START -1\nPE_B -1\n")
         with self.assertRaises(nr.RestraintError):
             nr.identity(str(d))

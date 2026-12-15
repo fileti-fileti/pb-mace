@@ -27,7 +27,8 @@ identity (ADR-0023, step 2): SYSDIR is a system dir of a `prep_mlmd.py --check` 
 restraint: log.lammps holds PE_START (run 0, no restraint: A), PE_B (run 0 again: B) and
 PE_C (run 0 with the restraint: C); forces.dump, forces_B.dump, forces_C.dump. PASS if
 |E_C - E_A| <= max(|E_B - E_A|, ID_FLOOR) and max |F_C - F_A| <= max(max |F_B - F_A|,
-ID_FLOOR). Prints one TSV line (IDENTITY_COLS, no header); exit 1 on FAIL.
+ID_FLOOR), each times ID_FACTOR (ADR-0024: the B - A spread is one draw of the GPU
+float32 run-to-run noise). Prints one TSV line (IDENTITY_COLS, no header); exit 1 on FAIL.
 Standard library only; runs on Python >= 3.6.
 """
 import argparse
@@ -46,6 +47,7 @@ import compare_lammps_eval as cle  # noqa: E402  (read_log, read_dump)
 
 FIX_ID = "rNa"
 ID_FLOOR = 1e-6   # eV and eV/A
+ID_FACTOR = 3.0   # ADR-0024
 IDENTITY_COLS = ["system", "n_atoms", "dE_BA_eV", "max_dF_BA_eV_per_A", "dE_CA_eV",
                  "max_dF_CA_eV_per_A", "result"]
 PE_RE = re.compile(r"^(PE_START|PE_B|PE_C)\s+(\S+)")
@@ -230,7 +232,8 @@ def identity(sysdir):
 
     de_ba, de_ca = abs(pe["PE_B"] - pe["PE_START"]), abs(pe["PE_C"] - pe["PE_START"])
     df_ba, df_ca = dmax("B", "A"), dmax("C", "A")
-    ok = de_ca <= max(de_ba, ID_FLOOR) and df_ca <= max(df_ba, ID_FLOOR)
+    ok = (de_ca <= ID_FACTOR * max(de_ba, ID_FLOOR)
+          and df_ca <= ID_FACTOR * max(df_ba, ID_FLOOR))
     return ok, [os.path.basename(os.path.normpath(sysdir)), str(len(runs["A"][0])),
                 "{:.3e}".format(de_ba), "{:.3e}".format(df_ba), "{:.3e}".format(de_ca),
                 "{:.3e}".format(df_ca), "PASS" if ok else "FAIL"]

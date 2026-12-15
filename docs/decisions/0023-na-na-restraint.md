@@ -1,5 +1,6 @@
 # 0023. Na-Na restraint for A3 MLMD of the 3×3 slab: one-sided harmonic on all Na-Na pairs
-- Status: Accepted.
+- Status: Accepted. Pass rule of step 2 (Decision, item 4.2) superseded by
+  [0024](0024-restraint-identity-rule.md).
 - Date: 2026-12-15. Decided by: owner (Eudes Fileti), proposed by the agent. Process:
   simulation protocol (ADR-0013).
 
