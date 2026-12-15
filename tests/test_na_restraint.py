@@ -133,6 +133,32 @@ class RestraintTest(unittest.TestCase):
         self.assertTrue(ok, row)
         self.assertEqual(row[2:4], ["2", "2.0000"])
 
+    def test_identity(self):
+        d = self.d / "sys"
+        d.mkdir()
+        f0 = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 3.0], [0.5, 0.5, 0.5]]
+
+        def write(e_b, e_c, fb, fc):
+            (d / "log.lammps").write_text('print           "PE_START $(pe:%.10f)"\n'
+                                          "PE_START -100.0\nPE_B {}\nPE_C {}\n".format(e_b, e_c))
+            for name, f in (("forces.dump", f0), ("forces_B.dump", fb), ("forces_C.dump", fc)):
+                (d / name).write_text(dump(f))
+            return nr.identity(str(d))
+
+        fb = [list(r) for r in f0]
+        fb[1][0] += 2e-5                                     # run-to-run spread 2e-5 eV/A
+        ok, row = write(-100.00001, -100.000005, fb, [list(r) for r in f0])
+        self.assertTrue(ok, row)
+        self.assertEqual(row[:2], ["sys", "5"])
+        fc = [list(r) for r in f0]
+        fc[2][1] += 1e-4                                     # beyond the spread
+        self.assertFalse(write(-100.00001, -100.0, fb, fc)[0])
+        self.assertFalse(write(-100.0, -100.001, f0, f0)[0])  # dE_CA 1e-3 > floor 1e-6
+        self.assertTrue(write(-100.0, -100.0000005, f0, f0)[0])   # within the floor
+        (d / "log.lammps").write_text("PE_START -1\nPE_B -1\n")
+        with self.assertRaises(nr.RestraintError):
+            nr.identity(str(d))
+
 
 if __name__ == "__main__":
     unittest.main()

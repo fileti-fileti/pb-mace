@@ -109,6 +109,9 @@ class PrepMlmdTest(unittest.TestCase):
             self.assertIn(s, inp)
         # dump xyz takes only "format line" or "format none" (jobs 11753217-19 failed on "format float")
         self.assertNotIn("format float", inp)
+        self.assertNotIn("restraint", inp)
+        self.assertIn("thermo_style    custom step time temp pe ke etotal press\n", inp)
+        self.assertFalse((rd / "restraint.inc").exists())
         self.assertEqual(sorted(p.name for p in rd.iterdir() if p.is_dir()), ["rep1", "rep2", "rep3"])
         job = (rd / "job.sbatch").read_text()
         for s in ("#SBATCH -p gpu\n", "#SBATCH --exclude=node1\n", "#SBATCH -t 1-00:00:00\n",
@@ -125,6 +128,7 @@ class PrepMlmdTest(unittest.TestCase):
         self.assertEqual((st["sha256"], st["frame"], st["group"]), (sha(TRAIN), 1, "box:3"))
         self.assertEqual(info["systems"]["box"]["fe2_fe3"], [1, 1])
         self.assertEqual(info["seeds"], [1001, 1002, 1003])
+        self.assertIsNone(info["restraint"])
 
     def test_replicate(self):
         self.cfg["systems"]["box"]["replicate"] = [2, 1, 1]
@@ -180,6 +184,51 @@ class PrepMlmdTest(unittest.TestCase):
         info = json.loads((rd / "run_info.json").read_text())
         self.assertEqual(info["eval"], {"device": "cpu", "dtype": "float64"})
         self.assertNotIn("eval", json.loads((self.prep(name="p") / "run_info.json").read_text()))
+
+    def restrained(self):
+        self.cfg["systems"]["box"]["replicate"] = [2, 1, 1]     # two Na: one Na-Na pair
+        self.cfg["restraint"] = {"k": 25.0, "r0": 3.0}
+        self.write_cfg()
+
+    def test_restraint_production(self):
+        self.restrained()
+        rd = self.prep()
+        inc = (rd / "restraint.inc").read_text().splitlines()
+        self.assertIn("fix             rNa all restrain &", inc)
+        self.assertIn("    lbound 5 10 25.0 25.0 3.0 3.0", inc)
+        self.assertIn("fix_modify      rNa energy yes", inc)
+        inp = (rd / "in.lmp").read_text()
+        self.assertIn("include         ../restraint.inc\nvelocity        all create", inp)
+        self.assertIn("thermo_style    custom step time temp pe ke etotal press f_rNa\n", inp)
+        info = json.loads((rd / "run_info.json").read_text())
+        self.assertEqual(info["restraint"], {"k": 25.0, "r0": 3.0, "fix": "rNa", "adr": "0023",
+                                             "n_na_pairs": {"box": 1}})
+
+    def test_restraint_check(self):
+        self.restrained()
+        rd = self.prep(check=True, system=None, name="chk", partition="gpu_dev", time="00:20:00")
+        self.assertTrue((rd / "box" / "restraint.inc").is_file())
+        inp = (rd / "box" / "in_check.lmp").read_text()
+        order = ['print           "PE_START', "forces_B.dump", 'print           "PE_B',
+                 "include         restraint.inc", "thermo_style    custom step pe f_rNa",
+                 "forces_C.dump", 'print           "PE_C', "velocity        all create"]
+        pos = [inp.index(x) for x in order]
+        self.assertEqual(pos, sorted(pos))
+        job = (rd / "job.sbatch").read_text()
+        for x in ("> identity.tsv", "na_restraint.py identity \"$s\" >> identity.tsv",
+                  "cat identity.tsv"):
+            self.assertIn(x, job)
+
+    def test_restraint_refused(self):
+        self.cfg["restraint"] = {"k": 25.0, "r0": 3.0}       # one Na: no pair
+        self.write_cfg()
+        self.refused()
+        self.assertEqual(list((self.store / "runs").iterdir()), [self.store / "runs" / "train"])
+        for bad in ({"k": 0, "r0": 3.0}, {"k": 25.0}, {"k": 25.0, "r0": 3.0, "x": 1},
+                    {"k": True, "r0": 3.0}, "yes"):
+            self.cfg["restraint"] = bad
+            self.write_cfg()
+            self.refused()
 
     def test_refusals(self):
         self.refused(partition="cpu")

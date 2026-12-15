@@ -9,8 +9,10 @@ Usage (login node, clean work tree; nothing is submitted, the command is printed
 CONFIG: configs/mlmd/*.json (model, temperature, thermostat, replicas, seeds, masses; per
 system: start extxyz and config_type, expected Fe2/Fe3 counts, cell, dt_fs, nsteps,
 dump_every; optional replicate [nx, ny, nz]; optional top keys eval_device, cuda or cpu,
-and eval_dtype, float64 or float32: the check's MACE eval, default cuda and float64). The
-start structure is the first frame of the
+and eval_dtype, float64 or float32: the check's MACE eval, default cuda and float64;
+optional top key restraint {"k": eV/A^2, "r0": A}: the Na-Na restraint of ADR-0023, one
+`fix restrain` lbound entry per Na-Na pair, written by src/na_restraint.py to
+restraint.inc). The start structure is the first frame of the
 config_type in the start file (a frame of the system's AIMD run, training side), wrapped into
 the orthorhombic cell; atom order is kept. Fe2/Fe3 from its geometry: Fe2 = Fe with a C
 within 2.4 A, Fe3 = the other Fe; the counts must equal fe2_fe3 (the AIMD reference).
@@ -29,6 +31,9 @@ Check (--check, a test job): runs/RUN/<system>/ for every system: LAMMPS run 0 (
 forces) and a short NVT run (bench_steps; timesteps/s), mace_eval_configs on the same frame
 with the source model, then src/compare_lammps_eval.py -> RUN/check.tsv (pass: energy within
 1e-6 eV/atom, every force component within 1e-5 eV/A).
+With restraint: production includes restraint.inc and adds f_rNa (restraint energy, eV) to
+the thermo output; the check adds two run 0 after the first (B without, C with the
+restraint) and src/na_restraint.py identity -> RUN/identity.tsv (ADR-0023, step 2).
 Checks here: machine detected, clean tree (commit recorded), partition, env and LAMMPS in
 the machine YAML, the LAMMPS libraries resolve (ldd) with lammps_ld_library_path, the start
 file is in its checksum list (data/<set>.sha256) and every listed file matches, the frame's
@@ -49,6 +54,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import machine_config as mc  # noqa: E402
 import prep_mace_train as pm  # noqa: E402  (git, sha256, checksums, env, wall time)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+import na_restraint as nr  # noqa: E402  (restraint.inc, ADR-0023)
 
 ELEMENT_ORDER = ("Fe", "C", "N", "Na", "O", "H")   # LAMMPS atom types, in this order
 KV_RE = re.compile(r'([A-Za-z_][\w-]*)=("([^"]*)"|\S+)')
@@ -75,9 +82,9 @@ neigh_modify    every 1 delay 0 check yes
 timestep        {dt_ps}
 """
 
-IN_PROD = """velocity        all create {temp} ${{SEED}} mom yes rot no dist gaussian
+IN_PROD = """{restraint}velocity        all create {temp} ${{SEED}} mom yes rot no dist gaussian
 fix             nvt all nvt temp {temp} {temp} {tdamp_ps}
-thermo_style    custom step time temp pe ke etotal press
+thermo_style    custom step time temp pe ke etotal press{f_col}
 thermo          {dump}
 thermo_modify   flush yes
 dump            trj all xyz {dump} traj.xyz
@@ -91,10 +98,24 @@ dump_modify     frc element {elements} sort id format float %.10f
 run             0
 undump          frc
 print           "PE_START $(pe:%.10f)"
-velocity        all create {temp} 12345 mom yes rot no dist gaussian
+{identity}velocity        all create {temp} 12345 mom yes rot no dist gaussian
 fix             nvt all nvt temp {temp} {temp} {tdamp_ps}
 thermo          50
 run             {bench}
+"""
+
+IN_IDENTITY = """dump            frcB all custom 1 forces_B.dump id element fx fy fz
+dump_modify     frcB element {elements} sort id format float %.10f
+run             0
+undump          frcB
+print           "PE_B $(pe:%.10f)"
+include         restraint.inc
+thermo_style    custom step pe f_{fix}
+dump            frcC all custom 1 forces_C.dump id element fx fy fz
+dump_modify     frcC element {elements} sort id format float %.10f
+run             0
+undump          frcC
+print           "PE_C $(pe:%.10f)"
 """
 
 SB_HEAD = """#!/bin/bash
@@ -144,15 +165,15 @@ exit 1
 SB_CHECK = """source {conda_sh} || exit 1
 conda activate {env} || exit 1
 printf 'system\\tn_atoms\\tdE_eV_per_atom\\tmax_dF_eV_per_A\\ttimesteps_per_s\\tresult\\n' > check.tsv
-rc_all=0
+{identity_head}rc_all=0
 for s in {systems}; do
   echo "== $s $(date -Iseconds)"
   (cd "$s" && "$LMP" -in in_check.lmp -log log.lammps -screen none) || {{ echo "$s: lammps failed"; rc_all=1; continue; }}
   (cd "$s" && mace_eval_configs --configs start.extxyz --model "{model_source}" --output eval.xyz \\
      --device {eval_device} --default_dtype {eval_dtype} --batch_size 1) || {{ echo "$s: eval failed"; rc_all=1; continue; }}
   python3 {compare} "$s" >> check.tsv || rc_all=1
-done
-cat check.tsv
+{identity}done
+cat check.tsv{identity_cat}
 if [ $rc_all -eq 0 ]; then touch DONE; exit 0; fi
 touch FAIL; exit 1
 """
@@ -160,7 +181,7 @@ touch FAIL; exit 1
 
 def load_config(path):
     cfg = json.loads(Path(path).read_text())
-    extra = set(cfg) - TOP_KEYS - set(OPTIONAL_TOP_KEYS)
+    extra = set(cfg) - TOP_KEYS - set(OPTIONAL_TOP_KEYS) - {"restraint"}
     missing = TOP_KEYS - set(cfg)
     if extra or missing:
         raise pm.PrepError("{}: unknown keys {} / missing keys {}".format(
@@ -182,6 +203,11 @@ def load_config(path):
             raise pm.PrepError("{}: system {}: bad dt_fs, nsteps or dump_every".format(path, name))
     if cfg["replicas"] < 2:
         raise pm.PrepError("{}: replicas must be >= 2 (their spread is the uncertainty)".format(path))
+    rs = cfg.setdefault("restraint", None)
+    if rs is not None and (not isinstance(rs, dict) or set(rs) != {"k", "r0"} or not all(
+            isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
+            for v in rs.values())):
+        raise pm.PrepError("{}: restraint must be {{\"k\": > 0, \"r0\": > 0}}".format(path))
     return cfg
 
 
@@ -338,6 +364,7 @@ def system_files(repo, cfg, name, masses):
                 where, "x".join(map(str, reps))))
         title += ", replicated {}".format("x".join(map(str, reps)))
     return {"cfg": s, "start": start, "start_sha256": sums[str(start)], "frame": idx,
+            "sym": sym,
             "group": info.get("grupo"), "elements": elements, "n_atoms": len(sym),
             "fe2_fe3": got, "replicate": reps, "cell": cell,
             "fe2_fe3_run": [kinds.count("Fe2"), kinds.count("Fe3")],
@@ -392,6 +419,16 @@ def prepare(repo, machine, mcfg, a, now=None, ldd=True):
         raise pm.PrepError("{}: run dir exists; pick another --name".format(run))
 
     temp, tdamp_ps = cfg["temperature_K"], cfg["tdamp_fs"] / 1000.0
+    rs = cfg["restraint"]
+    incs, n_pairs = {}, {}
+    for n, sy in (systems.items() if rs else ()):
+        atoms = [(i + 1, el, None) for i, el in enumerate(sy["sym"])]
+        try:
+            incs[n] = nr.inc_text(atoms, rs["k"], rs["r0"], "{}: ADR-0023, from {}".format(
+                n, a.config))
+        except nr.RestraintError as e:
+            raise pm.PrepError("{}: {}".format(n, e))
+        n_pairs[n] = len(nr.na_pairs(atoms)[1])
     head = SB_HEAD.format(
         name=a.name, partition=a.partition, cpus=a.cpus, time=a.time,
         exclude="#SBATCH --exclude={}\n".format(a.exclude) if a.exclude else "",
@@ -402,6 +439,8 @@ def prepare(repo, machine, mcfg, a, now=None, ldd=True):
         d.mkdir(exist_ok=True)
         (d / "start.data").write_text(sy["data"])
         (d / "kinds.inc").write_text(sy["kinds"])
+        if rs:
+            (d / "restraint.inc").write_text(incs[n])
         common = IN_HEAD.format(commit=commit, data="start.data" if a.check else "../start.data",
                                 model=model, elements=" ".join(sy["elements"]),
                                 dt_ps="{:.6f}".format(sy["cfg"]["dt_fs"] / 1000.0))
@@ -409,18 +448,27 @@ def prepare(repo, machine, mcfg, a, now=None, ldd=True):
             (d / "start.extxyz").write_text(sy["extxyz"])
             (d / "in_check.lmp").write_text(common + IN_CHECK.format(
                 elements=" ".join(sy["elements"]), temp=temp, tdamp_ps=tdamp_ps,
-                bench=cfg["bench_steps"]))
+                bench=cfg["bench_steps"],
+                identity=IN_IDENTITY.format(elements=" ".join(sy["elements"]), fix=nr.FIX_ID)
+                if rs else ""))
         else:
             (d / "in.lmp").write_text(common + IN_PROD.format(
                 temp=temp, tdamp_ps=tdamp_ps, dump=sy["cfg"]["dump_every"],
-                elements=" ".join(sy["elements"]), nsteps=sy["cfg"]["nsteps"]))
+                elements=" ".join(sy["elements"]), nsteps=sy["cfg"]["nsteps"],
+                restraint="include         ../restraint.inc\n" if rs else "",
+                f_col=" f_{}".format(nr.FIX_ID) if rs else ""))
             for k in range(1, cfg["replicas"] + 1):
                 (d / "rep{}".format(k)).mkdir()
     if a.check:
         body = SB_CHECK.format(conda_sh=conda_sh, env=env, systems=" ".join(names),
                                model_source=model_src, eval_device=cfg["eval_device"],
                                eval_dtype=cfg["eval_dtype"],
-                               compare=repo / "src" / "compare_lammps_eval.py")
+                               compare=repo / "src" / "compare_lammps_eval.py",
+                               identity_head=("printf '{}\\n' > identity.tsv\n".format(
+                                   "\\t".join(nr.IDENTITY_COLS)) if rs else ""),
+                               identity=('  python3 {} identity "$s" >> identity.tsv || rc_all=1\n'
+                                         .format(repo / "src" / "na_restraint.py") if rs else ""),
+                               identity_cat="\ncat identity.tsv" if rs else "")
     else:
         body = SB_PROD.format(replicas=cfg["replicas"], seed_base=cfg["seed_base"])
     (run / "job.sbatch").write_text(head + body)
@@ -447,6 +495,7 @@ def prepare(repo, machine, mcfg, a, now=None, ldd=True):
         "slurm": {"partition": a.partition, "exclude": a.exclude, "cpus": a.cpus,
                   "time": a.time},
         "lammps": lmp, "lammps_ld_library_path": ld, "env": env,
+        "restraint": dict(rs, fix=nr.FIX_ID, adr="0023", n_na_pairs=n_pairs) if rs else None,
     }
     if a.check:
         info["eval"] = {"device": cfg["eval_device"], "dtype": cfg["eval_dtype"]}

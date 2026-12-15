@@ -4,6 +4,7 @@
     python3 src/na_restraint.py inc DATA OUT.inc --k K --r0 R0
     python3 src/na_restraint.py dev DATA OUTDIR --k K --r0 R0 [--traj TRAJ --step STEP]
     python3 src/na_restraint.py check OUTDIR
+    python3 src/na_restraint.py identity SYSDIR
 
 inc: DATA is a LAMMPS data file (atom_style atomic, orthorhombic box, Masses lines tagged
 "# <element>"). Writes one `fix rNa all restrain` with an `lbound` entry for every Na-Na
@@ -22,8 +23,11 @@ check: the analytic restraint on the same positions (Na-Na pairs, minimum image)
 E = sum K (r - r0)^2 over r < r0; F_i = 2 K (r0 - r) (r_i - r_j) / r. PASS if
 |E_lammps - E| <= TOL_E and every force component within TOL_F. Prints one TSV line:
 n_na, n_pairs, n_active, d_min, E_lammps, E_analytic, max |dF|, PASS or FAIL; exit 1 on FAIL.
-The MACE part of the dev check (pair_style mace, restraint inactive = no restraint) needs a
-GPU job: docs/a3-na-na.md, Later.
+identity (ADR-0023, step 2): SYSDIR is a system dir of a `prep_mlmd.py --check` run with a
+restraint: log.lammps holds PE_START (run 0, no restraint: A), PE_B (run 0 again: B) and
+PE_C (run 0 with the restraint: C); forces.dump, forces_B.dump, forces_C.dump. PASS if
+|E_C - E_A| <= max(|E_B - E_A|, ID_FLOOR) and max |F_C - F_A| <= max(max |F_B - F_A|,
+ID_FLOOR). Prints one TSV line (IDENTITY_COLS, no header); exit 1 on FAIL.
 Standard library only; runs on Python >= 3.6.
 """
 import argparse
@@ -31,6 +35,7 @@ import datetime
 import json
 import math
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,6 +45,10 @@ import na_pair_scan as nps  # noqa: E402  (sha256, git_commit, read_box, iter_la
 import compare_lammps_eval as cle  # noqa: E402  (read_log, read_dump)
 
 FIX_ID = "rNa"
+ID_FLOOR = 1e-6   # eV and eV/A
+IDENTITY_COLS = ["system", "n_atoms", "dE_BA_eV", "max_dF_BA_eV_per_A", "dE_CA_eV",
+                 "max_dF_CA_eV_per_A", "result"]
+PE_RE = re.compile(r"^(PE_START|PE_B|PE_C)\s+(\S+)")
 SECTIONS = {"Masses", "Atoms", "Velocities", "Bonds", "Angles", "Dihedrals", "Impropers",
             "Pair", "PairIJ"}
 TOL_E = 1e-6   # eV
@@ -200,6 +209,33 @@ def check(outdir):
                 "PASS" if ok else "FAIL"]
 
 
+def identity(sysdir):
+    pe = {}
+    with open(os.path.join(sysdir, "log.lammps")) as f:
+        for line in f:
+            m = PE_RE.match(line)
+            if m:
+                pe[m.group(1)] = float(m.group(2))
+    if sorted(pe) != ["PE_B", "PE_C", "PE_START"]:
+        raise RestraintError("{}: log.lammps has {} (want PE_START, PE_B, PE_C)".format(
+            sysdir, sorted(pe)))
+    runs = {}
+    for tag, fn in (("A", "forces.dump"), ("B", "forces_B.dump"), ("C", "forces_C.dump")):
+        runs[tag] = cle.read_dump(os.path.join(sysdir, fn))
+    if not runs["A"][0] == runs["B"][0] == runs["C"][0]:
+        raise RestraintError("{}: the three dumps differ in atoms".format(sysdir))
+
+    def dmax(x, y):
+        return max(abs(a - b) for fa, fb in zip(runs[x][1], runs[y][1]) for a, b in zip(fa, fb))
+
+    de_ba, de_ca = abs(pe["PE_B"] - pe["PE_START"]), abs(pe["PE_C"] - pe["PE_START"])
+    df_ba, df_ca = dmax("B", "A"), dmax("C", "A")
+    ok = de_ca <= max(de_ba, ID_FLOOR) and df_ca <= max(df_ba, ID_FLOOR)
+    return ok, [os.path.basename(os.path.normpath(sysdir)), str(len(runs["A"][0])),
+                "{:.3e}".format(de_ba), "{:.3e}".format(df_ba), "{:.3e}".format(de_ca),
+                "{:.3e}".format(df_ca), "PASS" if ok else "FAIL"]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd")
@@ -217,6 +253,8 @@ def main(argv=None):
     p.add_argument("--step", type=int)
     p = sub.add_parser("check")
     p.add_argument("outdir")
+    p = sub.add_parser("identity")
+    p.add_argument("sysdir")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "inc":
@@ -230,6 +268,10 @@ def main(argv=None):
         elif a.cmd == "check":
             ok, row = check(a.outdir)
             print("n_na\tn_pairs\tn_active\td_min_A\tE_lammps_eV\tE_analytic_eV\tmax_dF_eV_per_A\tresult")
+            print("\t".join(row))
+            return 0 if ok else 1
+        elif a.cmd == "identity":
+            ok, row = identity(a.sysdir)
             print("\t".join(row))
             return 0 if ok else 1
         else:
