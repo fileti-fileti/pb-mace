@@ -175,8 +175,8 @@ training set, give a model (A4) that:
   - **inconclusive** only if a replica does not reach 20 ps for a reason other than the
     model (job failure, time limit).
   - Cost: about 10 h of one V100 per replica at the step 3 rate (2 × 5000 steps in
-    18212 s). TODO(owner): wall-time limit of `sequana_gpu` and `sequana_gpu_long`
-    (one job per replica, or one long job).
+    18212 s). One `sequana_gpu` job for both replicas (about 20 h) fits its 4-day
+    limit (11785271 ran with `-t 4-00:00:00`, journal 2026-12-13).
 - Reported only: A4 against A3 on the `consolidado` test; the coverage screen of A4's
   runs.
 

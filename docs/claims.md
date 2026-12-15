@@ -355,3 +355,53 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Method: `docs/a3-na-na.md` (`src/na_pair_scan.py`). Jobs: 11787440; 11785980 and
   11785985 failed before any energy (GPU memory; model load on CPU). Cost:
   `scripts/cost_ledger.py sum --jobs 11785980,11785985,11787440`
+
+### ID-12. Is A4 fit for the production MLMD by ID-10's rule, unchanged? (pending)
+- Rule, fixed 2026-12-15 before A4 is trained (`docs/directed-cycle-1.md`, decision 6;
+  owner: "ok, aprovado"):
+  - Model: A4, A3's protocol (`configs/mace/pb_mace_a3.yaml`) on `consolidado-dc1`
+    (`docs/directed-cycle-1.md`, §3–4). The sha256 of the model and of the dataset are
+    recorded here before any A4 MLMD job. Float64 LAMMPS export; MLMD by
+    `configs/mlmd/pb_mace_a3_rdf.json` with only the model changed.
+  - Stability over the 15 replicas, G2 (r_Na ≤ 0.5, ID-4 method) and the RDF groups (the
+    ID-3 rule with the ADR-0019 window): as ID-10.
+  - G1: all-atom force RMSE ≤ 80.82 meV/Å on the frames of `consolidado` `valid.xyz`,
+    A3's validation frames; the `dc1` validation frames are reported apart. Conversion
+    check first: A4's evaluation of its own validation file within 0.1% of its log.
+  - **yes** if S-yes, G1 and G2 pass, and no framework or water group of the three
+    systems is no; **no** otherwise. Na groups and inconclusive groups are reported and do
+    not block.
+  - Reported only: A4 against A3 on the `consolidado` test (ID-1 metrics); A4's errors on
+    the `dc1` validation frames.
+- Numbers: pending
+- Reading: pending
+- Limits: as ID-10; one training seed.
+- Evidence: pending
+- Method: `docs/directed-cycle-1.md` (§4–5), `docs/a3-validation.md`. Jobs: pending.
+  Cost: pending
+
+### ID-13. Does A4, with no restraint, run the 3×3 slab for 20 ps with no Na-Na collapse and no framework breakup? (pending)
+- Rule, fixed 2026-12-15 before A4 is trained (`docs/directed-cycle-1.md`, decision 6;
+  owner: "ok, aprovado"; breakup margin: "ok, aplica e commita"):
+  - Run only if ID-12 is yes, as ID-7 after ID-10.
+  - Model: A4's float32 LAMMPS export, as A3 on the 3×3 (C5), checked against its float64
+    evaluation on the 3×3 before the run, as A3's (`results/mlmd-a3-slab-f32-check/`).
+  - System and protocol: `configs/mlmd/pb_mace_a3_slab_f32.json` for `slab100-thick-3x3`
+    (ID-7's start: `data/slab100-thick/slab.xyz` replicated 3×3×1; 350 K, 1 fs, frames
+    every 0.1 ps), with only the model changed; 2 replicas × 20 ps (nsteps 20000), seeds
+    not used before; no restraint.
+  - Detector: `src/coverage_screen.py traj` on every frame of both replicas, against A3's
+    training minima (`results/coverage-screen-a3/train.tsv`).
+  - Framework breakup: a pair Fe-Fe, Fe-C, Fe-N, C-C, C-N or N-N below 0.9 × its A3
+    training minimum.
+  - **yes** if, in every frame of both replicas, Na-Na ≥ 2.5 Å and there is no framework
+    breakup; **no** otherwise, including a replica that stops early because of the model
+    (lost atoms, non-finite values); **inconclusive** only if a replica does not reach
+    20 ps for a reason other than the model (job failure, time limit).
+  - Reported only: the coverage-screen flags (input to the next iteration, ADR-0022).
+- Numbers: pending
+- Reading: pending
+- Limits: one start structure; 2 replicas of 20 ps; a geometric detector only; the bar is
+  A3's training minima, not a DFT reference.
+- Evidence: pending
+- Method: `docs/directed-cycle-1.md` (§5). Jobs: pending. Cost: pending
