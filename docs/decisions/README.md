@@ -29,6 +29,7 @@ teach-back (ADR-0013, superseding that part of ADR-0001).
 | [0020](0020-a3-single-candidate.md) | Production model: A3 as the single candidate, one validation pass; ablations and the v3 track frozen | Accepted; single-candidate clause amended by 0022 |
 | [0021](0021-scope-dataset-generation.md) | Scope: one Prussian-blue project on both machines; dataset generation and labelling in scope | Accepted; active-learning clause superseded by 0022 |
 | [0022](0022-directed-cycle.md) | Directed cycle: find holes in 3×3 MLMD, rebuild them in labelable cells, label, retrain | Accepted |
+| [0023](0023-na-na-restraint.md) | Na-Na restraint for A3 MLMD of the 3×3 slab: one-sided harmonic on all Na-Na pairs (r0 3.0 Å, K 25 eV/Å²) | Accepted |
 
 ## Template
 
