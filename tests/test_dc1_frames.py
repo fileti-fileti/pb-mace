@@ -1,4 +1,5 @@
-"""src/dc1_frames.py set-a: spacing, pair choice, groups, flag re-check, outputs."""
+"""src/dc1_frames.py set-a: deepest-first spacing, pair choice, groups, flag re-check,
+outputs."""
 import hashlib
 import importlib.util
 import json
@@ -59,15 +60,18 @@ def frame(na1=None, na2=None, h=None):
     return p
 
 
-NANA = dict(na2=[13, 10, 10])                       # Na-Na 3.0 A (train 3.5)
+NANA = dict(na2=[13, 10, 10])                       # Na-Na 3.0 A (train 3.5, rel 0.143)
 FRAMES = {
-    1: frame(**NANA), 2: frame(**NANA), 7: frame(**NANA),
-    # Fe-Na 2.4 across the y boundary (train 3.0, rel 0.2) and Na-Na 3.3 (rel 0.057)
-    6: frame(na1=[2, 19.6, 2], na2=[2, 19.6, 5.3]),
-    # Na-Na 3.0 and Na-H 3.0 (no Na-H pair in training: ranked first)
-    11: frame(na2=[13, 10, 10], h=[13, 10, 13]),
+    1: frame(**NANA), 2: frame(**NANA), 9: frame(**NANA),
+    # Na-Na 2.7 (rel 0.229): deeper than frames 1-2, so it is kept and they are not
+    3: frame(na2=[12.7, 10, 10]),
+    # Fe-Na 2.4 across the y boundary (train 3.0, rel 0.2) and Na-Na 3.3 (rel 0.057);
+    # exactly 0.5 ps after frame 3 (kept)
+    8: frame(na1=[2, 19.6, 2], na2=[2, 19.6, 5.3]),
+    # Na-Na 3.0 and Na-H 3.0 (no Na-H pair in training: the deepest)
+    15: frame(na2=[13, 10, 10], h=[13, 10, 13]),
 }
-N_FRAMES = 13
+N_FRAMES = 18
 TRAIN_MIN = {"Na-Na": "3.5", "Fe-Na": "3.0", "C-Na": "2.0", "Na-H": "NA"}
 
 
@@ -105,18 +109,21 @@ class SetATest(unittest.TestCase):
             t = Path(t)
             write_inputs(t)
             flagged = sorted(df.read_flags(str(t / "screen" / "flags.tsv")))
-            self.assertEqual(flagged, [1, 2, 6, 7, 11])
+            self.assertEqual(flagged, [1, 2, 3, 8, 9, 15])
+            # time order would keep 1, 8, 15; deepest first keeps 15, 3, 8
+            self.assertEqual(df.select(df.read_flags(str(t / "screen" / "flags.tsv")), 1.0, 0.5),
+                             [3, 8, 15])
             info, rows = run(t)
-            # spacing restarts per source; frame 6 is exactly 0.5 ps after frame 1 (kept)
+            # spacing restarts per source
             self.assertEqual([(r[1], r[2]) for r in rows],
-                             [("s1", 1), ("s1", 6), ("s1", 11), ("s2", 1), ("s2", 6), ("s2", 11)])
+                             [("s1", 3), ("s1", 8), ("s1", 15), ("s2", 3), ("s2", 8), ("s2", 15)])
             self.assertEqual([r[7] for r in rows[:3]], ["Na-Na", "Fe-Na", "Na-H"])
-            self.assertEqual([r[10] for r in rows[:3]], ["0.1429", "0.2000", "inf"])
+            self.assertEqual([r[10] for r in rows[:3]], ["0.2286", "0.2000", "inf"])
             self.assertEqual([r[5] for r in rows[:3]], ["s1_b00", "s1_b00", "s1_b01"])
             self.assertEqual(rows[1][11:13], [2, "Fe-Na,Na-Na"])
             self.assertEqual((info["n_frames"], info["commit"]), (6, "abc"))
             self.assertEqual([(s["n_flagged_frames"], s["n_kept"]) for s in info["sources"]],
-                             [(5, 3), (5, 3)])
+                             [(6, 3), (6, 3)])
             out = t / "out"
             sums = (out / "SHA256SUMS").read_text().split("\n")
             for line, name in zip(sums, ("frames.xyz", "manifest.tsv")):
@@ -128,10 +135,10 @@ class SetATest(unittest.TestCase):
             hdr, sym, pos = got[1]
             self.assertEqual((hdr["config_type"], hdr["dc1_set"], hdr["dc1_source"],
                               hdr["dc1_step"], hdr["dc1_group"]),
-                             ("dc1_A_Fe-Na", "A", "s1", "600", "s1_b00"))
+                             ("dc1_A_Fe-Na", "A", "s1", "800", "s1_b00"))
             self.assertEqual(nps.ortho_box(hdr, "test"), (20.0, 20.0, 20.0))
             self.assertEqual(sym, EL)
-            for p, q in zip(pos, FRAMES[6]):
+            for p, q in zip(pos, FRAMES[8]):
                 for a, b in zip(p, q):
                     self.assertAlmostEqual(a, b, places=9)
             man = (out / "manifest.tsv").read_text().splitlines()
@@ -144,7 +151,7 @@ class SetATest(unittest.TestCase):
             write_inputs(t)
             fl = t / "screen" / "flags.tsv"
             good = fl.read_text()
-            fl.write_text(good.replace("\t2.4000\t", "\t2.4100\t"))    # Fe-Na of frame 6
+            fl.write_text(good.replace("\t2.4000\t", "\t2.4100\t"))    # Fe-Na of frame 8
             with self.assertRaisesRegex(df.FramesError, "recomputed"):
                 run(t)
             fl.write_text(good)

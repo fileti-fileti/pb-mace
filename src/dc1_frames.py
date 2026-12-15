@@ -7,12 +7,14 @@ set-a (clean tree): set A, the flagged frames of the A3 1x1 runs (labelable as t
 CONFIG (configs/dc1/*.json; paths relative to the repo; unknown keys refused):
   train_tsv   the coverage_screen train table the flags were made against;
   dt_fs       MD timestep; the in.lmp next to each start must say the same (metal units);
-  spacing_ps  a flagged frame is kept if it is at least this long after the last frame
-              kept from the same source (greedy, in time order);
+  spacing_ps  minimum time between two frames kept from the same source;
   block_ps    split-group length: group <name>_b<k>, k = floor(t / block_ps);
   sources     [{name, flags, traj, start}]: flags is coverage_screen's flags.tsv of traj
               (LAMMPS dump xyz, sorted by id), start the run's start.data (orthorhombic
               box; elements by atom id must match every kept frame).
+Per source, the flagged frames are taken deepest first (largest relative exit of the
+frame, then time) and a frame is kept if it is at least spacing_ps from every frame
+already kept, so the deepest exit of each source is always kept.
 Per kept frame:
   - every flag of the frame is recomputed (coverage_screen.pair_minima on the traj frame)
     and must match flags.tsv: distance within D_TOL, same atom ids, same training minimum
@@ -119,15 +121,23 @@ def rel_exit(d, d_train):
     return math.inf if d_train is None else 1.0 - d / d_train
 
 
+def best_flag(flags):
+    """The flag of the largest relative exit (ties: PAIRS order)."""
+    return sorted(flags, key=lambda f: (-rel_exit(f[1], f[2]), cs.PAIRS.index(f[0])))[0]
+
+
 def select(flags, dt_fs, spacing_ps):
-    """Frames kept: greedy in time, at least spacing_ps after the last one kept."""
-    kept, last = [], None
-    for frame in sorted(flags):
-        t = flags[frame][0] * dt_fs / 1000.0
-        if last is None or t - last >= spacing_ps - T_TOL:
-            kept.append(frame)
-            last = t
-    return kept
+    """Frames kept, in time order: deepest first, each at least spacing_ps from every frame
+    already kept."""
+    def depth(k):
+        f = best_flag(flags[k][1])
+        return rel_exit(f[1], f[2])
+    kept = []
+    for k in sorted(flags, key=lambda k: (-depth(k), k)):
+        t = flags[k][0] * dt_fs / 1000.0
+        if all(abs(t - flags[j][0] * dt_fs / 1000.0) >= spacing_ps - T_TOL for j in kept):
+            kept.append(k)
+    return sorted(kept)
 
 
 def check_flags(where, flags, minima, dtr):
@@ -178,8 +188,7 @@ def set_a(config, outdir, root=REPO, commit=None):
             step, sym, pos = got[k]
             fl = flags[k][1]
             check_flags("{} frame {}".format(name, k), fl, cs.pair_minima(sym, pos, box), dtr)
-            pair, d, d_train, _, _ = sorted(
-                fl, key=lambda f: (-rel_exit(f[1], f[2]), cs.PAIRS.index(f[0])))[0]
+            pair, d, d_train, _, _ = best_flag(fl)
             t = step * dt / 1000.0
             group = "{}_b{:02d}".format(name, int(math.floor(t / cfg["block_ps"] + T_TOL)))
             ct = "dc1_A_" + pair
@@ -208,7 +217,7 @@ def set_a(config, outdir, root=REPO, commit=None):
             f.write("\t".join(str(x) for x in r) + "\n")
     with open(os.path.join(outdir, "SHA256SUMS"), "w") as f:
         f.write("{}  frames.xyz\n{}  manifest.tsv\n".format(nps.sha256(fx), nps.sha256(mf)))
-    info = {"commit": commit, "set": "A",
+    info = {"commit": commit, "set": "A", "selection": "deepest first",
             "config": {"path": os.path.abspath(config), "sha256": nps.sha256(config)},
             "train_tsv": {"path": cfg["train_tsv"], "sha256": nps.sha256(cfg["train_tsv"])},
             "dt_fs": dt, "spacing_ps": cfg["spacing_ps"], "block_ps": cfg["block_ps"],
