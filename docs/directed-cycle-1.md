@@ -68,9 +68,17 @@ training set, give a model (A4) that:
 ### 1. Frames
 - **Set A: harvest, no rebuild** (approved, decision 1).
   - The flagged frames of the four 1×1 A3 runs, already at labelable sizes.
-  - Keep a flagged frame only if it is at least 0.5 ps from the last one kept in the same
-    replica. Frames are 0.1 ps apart, so flags come in runs of neighbours.
-  - The count after selection is printed by the selection tool, before any label.
+  - Frames are 0.1 ps apart, so flags come in runs of neighbours. Per replica:
+    - anchors: the frame of the deepest flag of each pair kind, always kept;
+    - then the other flagged frames, deepest first (the frame's largest relative exit
+      1 − d/d_train), each kept if it is at least 0.5 ps from every frame already kept.
+  - Tool: `src/dc1_frames.py set-a`, `configs/dc1/set_a.json`; output
+    `runs/dc1-set-a-v3/` (frames, manifest, SHA256SUMS). 106 frames (43 of 267 atoms, 63
+    of 411), 43 split groups; the deepest flag of each of the 24 (replica, pair kind)
+    combinations is in the set; no two frames of a replica closer than 0.5 ps.
+  - Superseded selections, kept as a record (not used): `runs/dc1-set-a/` (time order:
+    it dropped the deepest Na-H, 2.131 Å, and N-Na, 2.091 Å) and `runs/dc1-set-a-v2/`
+    (deepest first without anchors: it dropped the deepest Na-H and two Fe-O exits).
 - **Set B: rebuild in the 267-atom interface cell** (approved, decisions 2 and 3). It
   reaches the 3×3 depths, which the 1×1 runs do not.
   - **B1, driven windows** (training frames). 1×1 A3 MLMD of `slab100-train-1x1` with a
@@ -186,7 +194,9 @@ A3 and A4 have the same protocol, seed and test set. Only the training data diff
 ## Decisions (owner)
 Approved 2026-12-15 (verbatim): "ok, aprovado", answering the agent's proposals 1, 2, 3, 5
 and 6 below; 4 left to a neumann session.
-1. Set A: the 0.5 ps spacing, on all four 1×1 replicas. Approved.
+1. Set A: the 0.5 ps spacing, on all four 1×1 replicas. Approved. Selection changed the
+   same day, before any label (owner, verbatim: "ok, muda para mais fundo primeiro e roda
+   o v2"; then "ok, implementa as âncoras e roda o v3"): anchors, then deepest first.
 2. Set B1: driven windows rather than rigid scans; the list of windows. Approved; the
    step 3 run adds no window.
 3. Set B2: a 9-point DFT Na-Na scan as a diagnostic. Approved.
