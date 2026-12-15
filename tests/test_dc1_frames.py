@@ -186,5 +186,38 @@ class SetATest(unittest.TestCase):
                     run(t)
 
 
+class PickTest(unittest.TestCase):
+    def test_pick_and_refusals(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            write_inputs(t)
+            run(t)
+            sdir, out = t / "out", t / "pick"
+            blocks = df.frame_blocks(str(sdir / "frames.xyz"))
+            info, rows = df.pick(str(sdir), str(out), [6, 1], commit="abc")
+            self.assertEqual([r[0] for r in rows], ["1", "6"])
+            self.assertEqual((out / "frames.xyz").read_text(),
+                             "\n".join(blocks[1] + blocks[6]) + "\n")
+            man = (out / "manifest.tsv").read_text().splitlines()
+            self.assertEqual(man[0].split("\t"), df.MANIFEST_HEAD)
+            self.assertEqual([m.split("\t")[1:4] for m in man[1:]],
+                             [["s1", "4", "400"], ["s2", "8", "800"]])
+            for line, name in zip((out / "SHA256SUMS").read_text().splitlines(),
+                                  ("frames.xyz", "manifest.tsv")):
+                self.assertEqual(line, "{}  {}".format(
+                    hashlib.sha256((out / name).read_bytes()).hexdigest(), name))
+            self.assertEqual((info["indices"], info["n_atoms"], info["commit"]),
+                             ([1, 6], [7, 7], "abc"))
+            for bad in ([], [1, 1], [8]):
+                with self.assertRaises(df.FramesError):
+                    df.pick(str(sdir), str(t / "p2"), bad, commit="abc")
+            with self.assertRaisesRegex(df.FramesError, "exists"):
+                df.pick(str(sdir), str(out), [0], commit="abc")
+            fx = sdir / "frames.xyz"
+            fx.write_text(fx.read_text().replace("dc1_step=800", "dc1_step=801", 1))
+            with self.assertRaisesRegex(df.FramesError, "sha256"):
+                df.pick(str(sdir), str(t / "p3"), [0], commit="abc")
+
+
 if __name__ == "__main__":
     unittest.main()

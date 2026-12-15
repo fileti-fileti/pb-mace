@@ -2,6 +2,7 @@
 """Frame sets of the directed cycle, iteration 1 (docs/directed-cycle-1.md, ADR-0022).
 
     python3 src/dc1_frames.py set-a CONFIG OUTDIR
+    python3 src/dc1_frames.py pick SETDIR OUTDIR INDEX [INDEX ...]
 
 set-a (clean tree): set A, the flagged frames of the A3 1x1 runs (labelable as they are).
 CONFIG (configs/dc1/*.json; paths relative to the repo; unknown keys refused):
@@ -27,6 +28,12 @@ OUTDIR (new): frames.xyz (extxyz: Lattice, pbc "T T T", config_type, dc1_set=A,
 dc1_source, dc1_step, dc1_group; atoms in the traj's order), manifest.tsv (one row per
 frame), SHA256SUMS (frames.xyz, manifest.tsv) and info.json (inputs with sha256,
 parameters, counts, commit).
+
+pick (clean tree): frames of a set-a output by manifest index, e.g. a labelling batch.
+SETDIR's SHA256SUMS must hold; each picked frame is copied verbatim and its dc1_source and
+dc1_step must match its manifest row. OUTDIR (new): frames.xyz (in index order),
+manifest.tsv (the picked rows, original index kept), SHA256SUMS and info.json (SETDIR
+with its checksums, indices, commit).
 Standard library only; runs on Python >= 3.6.
 """
 import argparse
@@ -246,22 +253,107 @@ def set_a(config, outdir, root=REPO, commit=None):
     return info, rows
 
 
+def check_sums(setdir):
+    """SETDIR/SHA256SUMS -> {name: sha256}, after checking every listed file."""
+    sums = {}
+    with open(os.path.join(setdir, "SHA256SUMS")) as f:
+        for line in f:
+            h, name = line.rstrip("\n").split("  ", 1)
+            if nps.sha256(os.path.join(setdir, name)) != h:
+                raise FramesError("{}/{}: sha256 differs from SHA256SUMS".format(setdir, name))
+            sums[name] = h
+    if sorted(sums) != ["frames.xyz", "manifest.tsv"]:
+        raise FramesError("{}/SHA256SUMS: lists {}".format(setdir, sorted(sums)))
+    return sums
+
+
+def frame_blocks(path):
+    """extxyz -> list of frames, each its lines (count, comment, atoms) verbatim."""
+    blocks = []
+    with open(path) as f:
+        lines = f.read().splitlines()
+    k = 0
+    while k < len(lines) and lines[k].strip():
+        n = int(lines[k])
+        if k + 2 + n > len(lines):
+            raise FramesError("{}: file ends inside frame {}".format(path, len(blocks)))
+        blocks.append(lines[k:k + 2 + n])
+        k += 2 + n
+    return blocks
+
+
+def pick(setdir, outdir, indices, commit=None):
+    commit = commit or nps.git_commit(REPO)
+    if os.path.exists(outdir):
+        raise FramesError("{}: exists".format(outdir))
+    if not indices or len(set(indices)) != len(indices):
+        raise FramesError("indices: give at least one, no repeats")
+    sums = check_sums(setdir)
+    with open(os.path.join(setdir, "manifest.tsv")) as f:
+        man = [line.rstrip("\n").split("\t") for line in f]
+    if man[0] != MANIFEST_HEAD:
+        raise FramesError("{}/manifest.tsv: not a set-a manifest".format(setdir))
+    rows = man[1:]
+    blocks = frame_blocks(os.path.join(setdir, "frames.xyz"))
+    if len(blocks) != len(rows) or [r[0] for r in rows] != [str(i) for i in range(len(rows))]:
+        raise FramesError("{}: frames.xyz and manifest.tsv do not match".format(setdir))
+    out_rows, out_blocks = [], []
+    for i in sorted(indices):
+        if not 0 <= i < len(rows):
+            raise FramesError("index {}: the set has {} frames".format(i, len(rows)))
+        r, head = rows[i], blocks[i][1].split()
+        want = ["dc1_source=" + r[1], "dc1_step=" + r[3]]
+        if any(w not in head for w in want):
+            raise FramesError("frame {}: header does not match its manifest row".format(i))
+        out_rows.append(r)
+        out_blocks.append(blocks[i])
+    os.makedirs(outdir)
+    fx, mf = os.path.join(outdir, "frames.xyz"), os.path.join(outdir, "manifest.tsv")
+    with open(fx, "w") as f:
+        f.write("\n".join(line for b in out_blocks for line in b) + "\n")
+    with open(mf, "w") as f:
+        f.write("\n".join("\t".join(r) for r in [MANIFEST_HEAD] + out_rows) + "\n")
+    with open(os.path.join(outdir, "SHA256SUMS"), "w") as f:
+        f.write("{}  frames.xyz\n{}  manifest.tsv\n".format(nps.sha256(fx), nps.sha256(mf)))
+    info = {"commit": commit, "set_dir": os.path.abspath(setdir), "set_sha256": sums,
+            "indices": sorted(indices), "n_frames": len(out_rows),
+            "n_atoms": [int(r[-1]) for r in out_rows],
+            "frames_xyz_sha256": nps.sha256(fx), "manifest_sha256": nps.sha256(mf)}
+    with open(os.path.join(outdir, "info.json"), "w") as f:
+        json.dump(info, f, indent=2)
+        f.write("\n")
+    return info, out_rows
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd")
     p = sub.add_parser("set-a")
     p.add_argument("config")
     p.add_argument("outdir")
+    p = sub.add_parser("pick")
+    p.add_argument("setdir")
+    p.add_argument("outdir")
+    p.add_argument("indices", type=int, nargs="+")
     a = ap.parse_args(argv)
-    if a.cmd != "set-a":
+    if a.cmd not in ("set-a", "pick"):
         ap.print_help()
         return 2
     try:
-        info, rows = set_a(a.config, a.outdir)
+        if a.cmd == "pick":
+            info, rows = pick(a.setdir, a.outdir, a.indices)
+        else:
+            info, rows = set_a(a.config, a.outdir)
     except (FramesError, cs.ScreenError, nps.ScanError, nr.RestraintError, OSError,
             ValueError, KeyError) as e:
         print("ERROR: {}".format(e), file=sys.stderr)
         return 1
+    if a.cmd == "pick":
+        for r in rows:
+            print("index {}: {} frame {} (step {}), {} {} A, {} atoms".format(
+                r[0], r[1], r[2], r[3], r[7], r[8], r[-1]))
+        print("wrote {}/frames.xyz (sha256 {})".format(a.outdir, info["frames_xyz_sha256"]))
+        return 0
     for s in info["sources"]:
         print("{:<16} {} atoms: {} flagged frames, {} kept ({} anchors, {} anchor pairs "
               "closer than spacing)".format(s["name"], s["n_atoms"], s["n_flagged_frames"],
