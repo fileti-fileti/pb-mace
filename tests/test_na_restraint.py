@@ -34,6 +34,13 @@ Atoms # atomic
 5 1 5.0 8.0 8.0
 """
 FRAME = """5
+ Atoms. Timestep: 0
+Fe 5.000000 5.000000 5.000000
+Na 0.500000 2.000000 2.000000
+Na 9.500000 2.000000 2.000000
+Na 5.000000 2.000000 2.000000
+Fe 5.000000 8.000000 8.000000
+5
  Atoms. Timestep: 100
 Fe 5.000000 5.000000 5.000000
 Na 0.500000 2.000000 2.000000
@@ -67,9 +74,9 @@ class RestraintTest(unittest.TestCase):
         self.assertEqual(nr.na_pairs(atoms), ([2, 3, 4], [(2, 3), (2, 4), (3, 4)]))
         lines = nr.inc_text(atoms, 10.0, 3.0, "t").splitlines()
         self.assertEqual(lines[2], "fix             rNa all restrain &")
-        self.assertEqual(lines[3:6], ["    lbound 2 3 10.0 10.0 3.0 &",
-                                      "    lbound 2 4 10.0 10.0 3.0 &",
-                                      "    lbound 3 4 10.0 10.0 3.0"])
+        self.assertEqual(lines[3:6], ["    lbound 2 3 10.0 10.0 3.0 3.0 &",
+                                      "    lbound 2 4 10.0 10.0 3.0 3.0 &",
+                                      "    lbound 3 4 10.0 10.0 3.0 3.0"])
         self.assertEqual(lines[6], "fix_modify      rNa energy yes")
         with self.assertRaises(nr.RestraintError):
             nr.inc_text(atoms, 0.0, 3.0, "t")
@@ -118,8 +125,8 @@ class RestraintTest(unittest.TestCase):
             nr.dev(str(self.data), str(out), 10.0, 3.0, traj=str(traj), step=7, commit="abc")
         self.assertFalse(out.exists())
         nr.dev(str(self.data), str(out), 10.0, 3.0, traj=str(traj), step=100, commit="abc")
-        self.assertIn("read_dump       {} 100 x y z box no format xyz".format(traj),
-                      (out / "in.lmp").read_text())
+        self.assertIn("read_dump       {} 1 x y z box no format xyz".format(traj),
+                      (out / "in.lmp").read_text())     # frame index, not the step
         # frame: Na 2-3 at 2.0 A (E = 10), Na 3-4 at 2.5 A (E = 2.5), Na 2-4 at 4.5 A
         f = [[0, 0, 0], [-20, 0, 0], [20 - 10, 0, 0], [10, 0, 0], [0, 0, 0]]
         ok, row = self.check_with(out, 12.5, f)

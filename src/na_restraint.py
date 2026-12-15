@@ -9,10 +9,13 @@ inc: DATA is a LAMMPS data file (atom_style atomic, orthorhombic box, Masses lin
 "# <element>"). Writes one `fix rNa all restrain` with an `lbound` entry for every Na-Na
 pair (ids from DATA) and `fix_modify rNa energy yes`. LAMMPS lbound: E = K (r - r0)^2 for
 r < r0, 0 otherwise (r minimum image); the fix's scalar f_rNa is the restraint energy.
+Every entry gives r0 twice (r0start r0stop): this LAMMPS (fix_restrain.cpp) reads the next
+token as r0stop unless the entry is the last one.
 dev (clean tree): OUTDIR (new) gets restraint.inc, in.lmp and dev.json. in.lmp is a
 single point (run 0) with pair_style zero, so the force on each atom is the restraint's
 alone: PE_START line in the log, forces.dump (id element fx fy fz). With --traj, the
-positions are frame STEP of a LAMMPS dump xyz sorted by id (read_dump, box from DATA).
+positions are the frame at STEP of a LAMMPS dump xyz sorted by id (read_dump, box from
+DATA); LAMMPS's xyz reader numbers frames 0, 1, 2, ..., so read_dump gets the frame index.
 Run it: cd OUTDIR && lmp -in in.lmp -log log.lammps -screen none.
 check: the analytic restraint on the same positions (Na-Na pairs, minimum image):
 E = sum K (r - r0)^2 over r < r0; F_i = 2 K (r0 - r) (r_i - r_j) / r. PASS if
@@ -104,8 +107,8 @@ def inc_text(atoms, k, r0, title):
            "# {} Na, {} Na-Na pairs, lbound K {} eV/A^2, r0 {} A".format(len(na), len(pairs), k, r0),
            "fix             {} all restrain &".format(FIX_ID)]
     for n, (a, b) in enumerate(pairs):
-        out.append("    lbound {} {} {} {} {}{}".format(a, b, k, k, r0,
-                                                    " &" if n < len(pairs) - 1 else ""))
+        out.append("    lbound {} {} {} {} {} {}{}".format(a, b, k, k, r0, r0,
+                                                       " &" if n < len(pairs) - 1 else ""))
     out.append("fix_modify      {} energy yes".format(FIX_ID))
     return "\n".join(out) + "\n"
 
@@ -129,11 +132,12 @@ def analytic(pos, pairs, box, k, r0):
 
 
 def frame_positions(traj, step, n):
-    for st, sym, pos in nps.iter_lammps_xyz(traj):
+    """-> (frame index, symbols, positions) of the frame at STEP."""
+    for idx, (st, sym, pos) in enumerate(nps.iter_lammps_xyz(traj)):
         if st == step:
             if len(pos) != n:
                 raise RestraintError("{} step {}: {} atoms, DATA has {}".format(traj, step, len(pos), n))
-            return sym, pos
+            return idx, sym, pos
     raise RestraintError("{}: no frame at step {}".format(traj, step))
 
 
@@ -145,8 +149,9 @@ def dev(data, outdir, k, r0, traj=None, step=None, commit=None):
         raise RestraintError("{}: exists".format(outdir))
     data, traj = os.path.abspath(data), traj and os.path.abspath(traj)
     box, elements, atoms = read_data(data)
+    idx = None
     if traj:
-        sym, _ = frame_positions(traj, step, len(atoms))
+        idx, sym, _ = frame_positions(traj, step, len(atoms))
         if sym != [el for _, el, _ in atoms]:
             raise RestraintError("{} step {}: elements differ from DATA".format(traj, step))
     title = "na_restraint.py inc {} --k {} --r0 {}".format(data, k, r0)
@@ -154,13 +159,14 @@ def dev(data, outdir, k, r0, traj=None, step=None, commit=None):
     os.makedirs(outdir)
     with open(os.path.join(outdir, "restraint.inc"), "w") as f:
         f.write(inc)
-    rd = ("read_dump       {} {} x y z box no format xyz\n".format(traj, step) if traj else "")
+    rd = ("read_dump       {} {} x y z box no format xyz\n".format(traj, idx) if traj else "")
     with open(os.path.join(outdir, "in.lmp"), "w") as f:
         f.write(IN_LMP.format(commit=commit, data=data, read_dump=rd, fix=FIX_ID,
                               elements=" ".join(elements)))
     info = {"created": datetime.datetime.now().isoformat(timespec="seconds"), "commit": commit,
             "data": {"path": data, "sha256": nps.sha256(data)},
-            "traj": {"path": traj, "sha256": nps.sha256(traj), "step": step} if traj else None,
+            "traj": ({"path": traj, "sha256": nps.sha256(traj), "step": step, "frame_index": idx}
+                     if traj else None),
             "k_eV_per_A2": k, "r0_A": r0}
     with open(os.path.join(outdir, "dev.json"), "w") as f:
         json.dump(info, f, indent=2)
@@ -173,7 +179,7 @@ def check(outdir):
         info = json.load(f)
     box, _, atoms = read_data(info["data"]["path"])
     if info["traj"]:
-        _, P = frame_positions(info["traj"]["path"], info["traj"]["step"], len(atoms))
+        _, _, P = frame_positions(info["traj"]["path"], info["traj"]["step"], len(atoms))
         pos = {i + 1: p for i, p in enumerate(P)}
     else:
         pos = {i: p for i, _, p in atoms}
