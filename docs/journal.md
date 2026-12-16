@@ -15,6 +15,100 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-16 — sdumont — sets B3 and B2 built and registered; B1 running
+- Goal: continued after the end-of-session commit `bb67264`: the B3 transplant tool and
+  the B2 frames (Now, SDumont) while 11789710 runs.
+- Done:
+  - `c6426d9`: `results/dc1-b1-dev/` (recorded in the previous entry).
+  - B3 survey (session scratchpad, read-only):
+    - site map: 3×3 id i sits on thick 1×1 site (i − 1) mod 411 + 1, all 3699 atoms,
+      largest mismatch 5.02e-15 Å;
+    - 25 sources and 40 motifs; 39 motifs have no water within 3.0 Å; 30 sit at Fe 2882;
+    - hosts: 557 (rep1) and 559 (rep2) unflagged thick 1×1 frames.
+  - `bce03d7`: `src/dc1_frames.py set-b3`, `tests/test_dc1_b3.py` (4 tests),
+    `configs/dc1/set_b3.json`, D1–D3 in `docs/directed-cycle-1.md`. Written in a scratch
+    copy of the tree; suite there 272 OK (`/usr/bin/python3` 3.6.8, 36 skipped; 3.10.20);
+    272 OK in the repo before the commit.
+  - `set-b3` at `bce03d7` → `runs/dc1-set-b3` (17 s, login node). `frames.xyz` sha256
+    `26269a99cd7e8687d3e7f807fbf95cab9d369a8fb82c5e049cae45f7bb01c43b`, the same as the
+    scratch dry run; `sha256sum -c` OK.
+  - `f9a1bac`: `results/dc1-set-b3/` (`manifest.tsv`, `SHA256SUMS`, `info.json`;
+    `frames.xyz` stays in `runs/`, as `dc1-set-a-v3`); `--check` OK.
+  - B2 survey: the thick 1×1 sites of 2733/3551 are 267/263. In rep1 frame 200 (step
+    20000; no flag, not a B3 host) the pair is 5.3817 Å apart, vector (0.28, 0.27,
+    −5.37) Å, z 25.26 and 30.62 Å, across the Fe plane at 27.7 Å.
+  - `fac0e06`: `src/dc1_frames.py set-b2`, `tests/test_dc1_b2.py` (2 tests),
+    `configs/dc1/set_b2.json`, B2 in the dc1 doc. Suite 274 OK in the scratch copy (3.6.8,
+    36 skipped; 3.10.20) and in the repo before the commit.
+  - `set-b2` at `fac0e06` → `runs/dc1-set-b2`. `frames.xyz` sha256
+    `140374e3fa9b951259478e77624ecbcc2dd3c5b144f5c99e6306390862659575`, the same as the
+    dry run; `sha256sum -c` OK.
+  - `315bcef`: `results/dc1-set-b2/` (3 files, as B3); `--check` OK.
+  - 11789710: RUNNING; 6 of 9 windows DONE by 16:49:37 (NaNa-2.40, 2.70, 3.00, 3.30,
+    FeNa-2.50, 2.70), about 7 min each.
+  - Glossary: Host frame, Site map, Depth cap.
+  - Ledger: 0 rows added; 52 ended jobs outside the project skipped.
+  - Suite: 274 OK (36 skipped), `/usr/bin/python3` 3.6.8.
+- Results:
+  - Set B3 (`results/dc1-set-b3/info.json`):
+
+    | Source | Frames | Flagged (Na kinds) | Kept | Motifs |
+    |---|---|---|---|---|
+    | 3x3-rep1 | 0–98 | 94 | 18 | 26 |
+    | f90-rep1 | 1–8 | 8 | 3 | 8 |
+    | f90-rep2 | 1–13 | 13 | 4 | 6 |
+
+    - depth caps: Fe-Na 2.6813, C-Na 2.0239, N-Na 2.1178, Na-Na 2.6829 Å; 741 host
+      candidates;
+    - 26 frames built, all of 411 atoms (`dc1_B3_Na-Na` 11, Fe-Na 8, C-Na 6, N-Na 1);
+      none holds a motif water;
+    - 14 dropped. Depth: 13, all C-Na, at 1.5703–2.0168 Å. Waters: 1 (Na 2316: 4 host
+      waters clash, the motif has 3).
+  - Set B2 (`results/dc1-set-b2/info.json`): 9 frames, d = 2.0 to 3.6 Å, 411 atoms. The
+    nearest other atom to the pair is N 84, at 1.7366 Å (d 2.0) to 2.1323 Å (d 3.6). That
+    is below the N-Na training minimum (2.1719 Å) in all 9 frames, and below the thick
+    1×1's deepest N-Na (2.091 Å) in 8.
+  - Frames of iteration 1 for decision 4: set A 106 (2 in pilot 1, 8 in pilot 2), B3 26,
+    B2 9; B1 45–54 after its selection (neumann journal estimate).
+- Decisions:
+  - B3 refinements D1–D3 (owner: "aprovo"). Agent's justification:
+    - D1, host atom count and order kept: `src/cp2k_label.py` blocks need the same
+      elements by index; otherwise every frame needs its own ATOMIC prep (1698 s for
+      pilot 1's f411);
+    - D2, depth cap: only the reference Fe contact is kept, and the host's framework is
+      not the 3×3's;
+    - D3, host order by sha256: Python's `random` keeps only `random()`'s sequence across
+      versions (3.6 and 3.10 here). Distinct hosts, at t ≥ 20 ps (ID-7's discard).
+  - B3 code, run and registration (owner: "ok, aplica, commita e roda o set-b3"; "sim,
+    registra o dc1-set-b3"). The agent's question had listed `frames.xyz` too. It followed
+    the `dc1-set-a-v3` registration instead, said so, and offered `--update`.
+  - B3's drop rate under D2 (13 of 40; 4 of them within 0.013 Å of the cap): reported, no
+    change proposed; recovering those frames would be a new decision.
+  - B2 (owner: "aprovo, faz o set-b2 e mostra o diff"; then "ok, aplica, commita, roda o
+    set-b2 e registra"). Agent's justification:
+    - `set-b2` in `dc1_frames` in place of `na_pair_scan build`: that tool's grid must hold
+      ID-11's D_REF (2.5 Å) and rule window (1.0–2.0 Å), and its output is not a dc1 set;
+    - frame 200 of the thick 1×1 rep1, not a B3 host: B3 goes to train, B2 to valid;
+    - pair 263/267: the collapse geometry (ID-11), in another cell and frame than B1's
+      264/266.
+- Problems:
+  - The status block's plan, B2 "with `src/na_pair_scan.py build`", did not fit (grid
+    check, output format); found before any code was written.
+  - B2 is a rigid path through the Fe(CN) window. N 84 sits 1.74–2.13 Å from a moved Na,
+    so the DFT curve mixes Na–N and Na–Na repulsion (ID-11's scan had C at 2.13–2.36 Å).
+  - Scratch copy: the first copy (`src/`, `scripts/`, `tests/` only) failed 110 tests that
+    read other tracked files (`.gitignore`); `git archive HEAD` fixed it. The profile's
+    `cp` is `cp -i`, which did not overwrite without a prompt; `command cp -f` was used.
+  - A scratchpad command with `rm -rf` was denied by the permission rules; a new output
+    directory was used instead.
+- Next:
+  - 11789710 at its end: per-window status, ledger, coverage screen of the 9
+    trajectories, B1 frame-selection rule (owner's ok), B1 frames as a dc1 set (tool with
+    a test), register.
+  - Transfer of the B3 and B2 `frames.xyz` (and later B1's) to neumann via the Mac;
+    `sha256sum -c` on arrival (ADR-0021).
+  - neumann: 4672 at its end → decision 4.
+
 ## 2026-12-16 — sdumont — set B1 config, dev check and job 11789710
 - Goal: the Now task (SDumont): set B1 config, `dev` + `check`, `build`, the 9 windows.
 - Done:
