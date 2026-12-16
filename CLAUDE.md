@@ -143,7 +143,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-15 — neumann
+- Updated: 2026-12-16 — sdumont
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
   PB(100)/water slab (ADR-0015), `data/slab100-thick/`. Production model: A3 (ADR-0020;
   no replay, MSE, MP-0b3 medium + ZBL), ID-10 yes (`docs/a3-validation.md`): 15/15
@@ -162,7 +162,11 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     (`docs/directed-cycle-1.md`): decisions 1–3, 5–7 approved (sets A, B1, B2, B3;
     split; ID-12, ID-13 pending in `docs/claims.md`); decision 4 (label budget) open. Set
     A: 106 frames (`results/dc1-set-a-v3/`); label pilot of 2 frames
-    (`results/dc1-pilot/`). A3 stays until A4 passes its claims.
+    (`results/dc1-pilot/`). A3 stays until A4 passes its claims. B1 tool:
+    `src/dc1_windows.py` (`fcd089f`; no config yet).
+  - Stop test (ADR-0025, supersedes ADR-0022 item 2): the production model runs the 3×3
+    at the production length (2 × 60 ps now) and passes ID-13's rule; the production
+    slab claim is the stop test (its rule carries that pass rule).
   - Labels: qz protocol in `docs/label-protocol.md`, from the legacy inputs
     (`results/legacy-label-protocol-qz/`); inputs by `src/cp2k_label.py build`. The
     label pilot (4660, n11) was RUNNING at the 12-15 end.
@@ -175,14 +179,14 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 - Now (neumann):
   - Label pilot: 4660 (`dc1-pilot-labels`, n11, 96 ranks, 24 h; RUNNING at the 12-15 end; `runs/dc1-pilot-labels/`). At its end: ledger; spin gate 3.90/0.70 with the registered `filtra_relabel.py` (`PORTAO_F3MIN`/`PORTAO_F2MAX`); time per step (f267 label, f411 prep, f411 label) and the 16 Fe spins; register; decision 4 from the cost.
 - Now (SDumont):
+  - Set B1: config `configs/dc1/b1_*.json` (agent proposes the `slab100-train-1x1` start frame, the pairs with the nearest same-side partner, K, `dump_every` 100); commit; `dev` + `check`; `build`; the 9 windows (job, ask first).
   - Set B3 transplant tool (`docs/directed-cycle-1.md`, §1) with a test.
   - Set B2 frames with `src/na_pair_scan.py build` (agent proposes the 1×1 frame and the Na pair).
-  - Set B1 driven-window tool with the pair-zero check, then the 9 windows (job, ask first).
 - Later:
-  - A slab-water claim in place of ID-7, with A4 after ID-13 (owner).
+  - A slab-water claim in place of ID-7, with A4 after ID-13 (owner); its rule carries ADR-0025's stop-test pass rule (item 4).
   - `configs/dc1/pilot_labels.json` reads `chute.wfn` and `dftd3.dat` in place from `~/prussian-blue/.../interface-1np/base/` (the agent's copy was denied; the owner's did not reach neumann): copy them to `data/legacy-label-protocol-qz/` (owner) before the legacy tree can move.
   - Dataset `consolidado-dc1` assembly tool (valid blocks drawn with a fixed seed, SHA256SUMS), with a test, once labels exist.
-  - `prep_mlmd.py`: refuse a `time` above the partition's limit (`sequana_gpu_dev` 20 min; 11787487 sat PENDING).
+  - `prep_mlmd.py` and `src/dc1_windows.py build`: refuse a `time` above the partition's limit (`sequana_gpu_dev` 20 min; 11787487 sat PENDING).
   - Structure check (non-O-H pairs < 0.85 Å, H–H pairs, per-frame displacement; session scratchpad 2026-12-14) into `src/` with a test, if a reading needs it.
   - ID-1, ID-2: test metrics in `runs/pb_mace_v{1,2}-test/` (written 2026-11-20, unlogged); register both, apply their rules; V7 `[PENDING]`s.
   - A3's RMSE_E ~5.5 meV/atom per interface `config_type` (`results/pb-mace-a3-valid/`): check for a per-composition (E0s) offset before any energetic use of A3.
@@ -199,7 +203,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - `template` remote on SDumont once lab-template is on GitHub (ADR-0012).
   - `prep_mace_train.py`: refuse `--max-chain` > 0 on a `*_dev` partition (11778592, journal 2026-12-09).
 - Waiting on owner:
-  - Stability: the job's UNSTABLE test misses a structural breakup (the 3×3 rep1 would have been DONE). Owner: no stricter criterion now. Agent's proposal: the coverage screen (`src/coverage_screen.py`) as a required step of every MLMD reading.
+  - Stability: the job's UNSTABLE test misses a structural breakup. The 3×3 production claim reads the coverage screen (ADR-0025); agent's proposal, open for other MLMD readings: the coverage screen as a required step.
   - Directed cycle 1: decision 4 (label budget) from the cost measured by 4660.
   - `docs/label-protocol.md` TODO: is `chute.wfn` the interface-1np AIMD wavefunction at i = 5500?
   - ID-7 runs 11785272–11785274 (DONE, not used by any claim): register their logs?
@@ -214,5 +218,5 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
 - Last sync — neumann: 2026-12-15, end-of-session commit on top of `4c1317b`
-- Last sync — sdumont: 2026-12-15, end-of-session commit on top of `0a6b8c2`
+- Last sync — sdumont: 2026-12-16, end-of-session commit on top of `bd1dd6c`
 <!-- END STATUS -->

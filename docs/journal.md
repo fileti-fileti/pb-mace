@@ -15,6 +15,65 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-16 — sdumont — B1 window tool reviewed and committed; ADR-0025 (directed cycle stop test)
+- Goal: pick up the B1 tool left uncommitted by an earlier session today, review it, and
+  answer the owner's question of what is still missing to fix the MLFF for the final
+  simulations.
+- Done:
+  - Recap (`session_facts.py --fetch`): in sync with origin at `7081b82`; queue empty.
+    `src/dc1_windows.py` and `tests/test_dc1_windows.py` were untracked, written 08:54–08:55
+    by an earlier session today that left no journal entry (cause unknown).
+  - Review of `src/dc1_windows.py` against `scripts/prep_mlmd.py`, `src/na_restraint.py`,
+    `src/na_pair_scan.py` and `src/compare_lammps_eval.py`; no correctness bug found:
+    - `fix restrain bond i j K K r0start r0stop`: E = K(r − r0)², minimum image, r0
+      ramped linearly within the run (LAMMPS `10 Sep 2025`, as in our logs);
+    - `start.data` ids follow the frame order (`prep_mlmd.lammps_data`), `r_start` comes
+      from the same wrapped positions, masses are in the data file (`kinds.inc` is read
+      only by `src/rdf.py`);
+    - input and job templates match `prep_mlmd`'s; the analytic check's sign and minimum
+      image are tested across the boundary.
+  - Fixes (owner: "sim, aplica o diff e roda a suíte"): unused `import os` removed;
+    `load_config` checks the types of `model`, `masses` and `lammps_ld_library_path`; the
+    refusal tests check each refusal's message (`assertRaisesRegex`), plus the new case.
+  - Suite: 268 OK (36 skipped) on `/usr/bin/python3` 3.6.8; 268 OK on 3.10.20
+    (`mace_env`).
+  - `fcd089f`: `src/dc1_windows.py` and `tests/test_dc1_windows.py`.
+  - `bd1dd6c`: ADR-0025; ADR-0022's status line, `docs/decisions/README.md`,
+    `docs/glossary.md` (Directed cycle).
+  - Ledger: 0 rows added; the 49 skipped ended jobs are all in
+    `alcl3-urea-mlmd-store/runs` (another project).
+  - Glossary: Driven window, Stop test.
+- Results: no job, no new number. What is still missing for the final model
+  (agent's summary for the owner): the A4 path of `docs/directed-cycle-1.md`, i.e. decision
+  4 from 4660's cost; sets B1, B2 and B3; transfer and labels; `consolidado-dc1`; the
+  float32 export command; A4 training; ID-12; ID-13. Then the stop test (ADR-0025).
+- Decisions:
+  - ADR-0025 (owner, 2026-12-16: "ok, aprovado; escreve a ADR do critério de parada"):
+    the directed cycle stops when the production model passes ID-13's rule at the
+    production length (2 × 60 ps now), or when the owner stops it; it supersedes
+    ADR-0022 item 2.
+  - Proposal (a), approved in the same answer: the slab-water claim that replaces ID-7
+    carries that pass rule in its own rule, so a run that breaks is not read as a water
+    result (ADR-0025, item 4).
+  - B1 before B3: the agent proposed finishing the B1 tool first (the status block listed
+    B3 first), since it was nearly done; the owner went ahead with B1 ("sim, revisa os
+    arquivos do B1").
+- Problems:
+  - Two holes in the plan, found while answering the owner, both handled by ADR-0025:
+    - ADR-0022's stop rule ("no flagged frame") cannot be reached, since stable runs
+      are flagged on thermal noise; its production length had no number;
+    - ID-13 tests 20 ps, the production slab runs 60 ps, and A3's one collapse (11 ps)
+      does not tell the rate.
+  - `python3 -I -m unittest tests/test_dc1_windows.py` fails to import the module; use
+    `unittest discover -s tests -p 'test_dc1_windows.py'` (as for the other test files).
+- Next:
+  - Set B1 config (agent proposes the `slab100-train-1x1` start frame, the pairs with the
+    nearest same-side partner, K, `dump_every` 100), commit, `dev` + `check` on the login
+    node, `build`; the 9 windows (job, ask first, about 2.2 h of one V100).
+  - Set B3 tool; set B2 frames; `consolidado-dc1` assembly tool; A3 float32 export
+    command.
+  - neumann: 4660 at its end → ledger, spin gate, cost per single point → decision 4.
+
 ## 2026-12-15 — neumann — label protocol doc; legacy qz inputs registered; cp2k_label; label pilot 4660
 - Goal: `/start-session` recap (the first neumann session after ADR-0021). Find the
   legacy CP2K inputs of `consolidado`, write the label-protocol doc, and build and submit
