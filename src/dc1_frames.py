@@ -4,6 +4,7 @@
     python3 src/dc1_frames.py set-a CONFIG OUTDIR
     python3 src/dc1_frames.py set-b3 CONFIG OUTDIR
     python3 src/dc1_frames.py set-b2 CONFIG OUTDIR
+    python3 src/dc1_frames.py set-b1 CONFIG OUTDIR
     python3 src/dc1_frames.py pick SETDIR OUTDIR INDEX [INDEX ...]
 
 set-a (clean tree): set A, the flagged frames of the A3 1x1 runs (labelable as they are).
@@ -86,6 +87,21 @@ OUTDIR (new): frames.xyz, manifest.tsv (set-a columns; d_A is the scan d, d_trai
 training Na-Na minimum, no flags), SHA256SUMS and info.json (inputs with sha256, pair,
 original distance, unit vector, midpoint, grid, the nearest other atom to the pair per d).
 
+set-b1 (clean tree): set B1, frames of the driven windows of a src/dc1_windows.py
+production run (docs/directed-cycle-1.md, section 1, decision 2). CONFIG keys (paths
+relative to the repo; unknown keys refused): train_tsv as set-a; run_dir (its
+run_info.json gives dt_fs, dump_every, ramp_steps, hold_steps and the windows; DONE in the
+run dir and in every window dir); first_ps (after the ramp) and spacing_ps, both whole
+numbers of dumps; breakup_ratio (below 1); d0_tol_A. Per window, every frame of its traj.xyz
+is read (step k x dump_every, elements of start.data, the full ramp + hold): its breakup is
+its first frame with a FRAMEWORK pair below breakup_ratio x its training minimum (ID-13).
+Kept: the frames at first_ps, then every spacing_ps to the end of the hold, before the
+breakup. Each kept frame's restrained pair (minimum image) must be within d0_tol_A of d0.
+Each frame: config_type dc1_B1_<kind>, dc1_d0, one group B1_<window> per window.
+OUTDIR (new): frames.xyz, manifest.tsv (set-a columns; pair and d_A are the restrained
+pair; flags as coverage_screen, d < training minimum or no training pair), SHA256SUMS and
+info.json (inputs with sha256, per window: breakup, smallest framework ratio, kept steps).
+
 pick (clean tree): frames of a set-a output by manifest index, e.g. a labelling batch.
 SETDIR's SHA256SUMS must hold; each picked frame is copied verbatim and its dc1_source and
 dc1_step must match its manifest row. OUTDIR (new): frames.xyz (in index order),
@@ -121,6 +137,9 @@ HOST_KEYS = {"name", "flags", "traj"}
 B2_KEYS = {"description", "train_tsv", "dt_fs", "name", "traj", "start", "frame", "step",
            "pair", "d_expected", "d_tol", "grid"}
 GRID_KEYS = {"start", "stop", "step"}
+B1_KEYS = {"description", "train_tsv", "run_dir", "first_ps", "spacing_ps", "breakup_ratio",
+           "d0_tol_A"}
+FRAMEWORK = ("Fe-Fe", "Fe-C", "Fe-N", "C-C", "C-N", "N-N")  # ID-13's breakup pairs
 NA_PAIRS = ("Fe-Na", "C-Na", "N-Na", "Na-Na")
 SITE_TOL = 1e-6   # A: lattice and host start agree on every site
 KEEP_TOL = 1e-6   # A: the placement keeps the motif's own distances
@@ -812,6 +831,154 @@ def set_b2(config, outdir, root=REPO, commit=None):
     return info, rows
 
 
+def load_config_b1(path, root):
+    with open(path) as f:
+        cfg = json.load(f)
+    if not isinstance(cfg, dict):
+        raise FramesError("{}: not a JSON object".format(path))
+    unknown = sorted(set(cfg) - B1_KEYS)
+    missing = sorted(B1_KEYS - {"description"} - set(cfg))
+    if unknown or missing:
+        raise FramesError("{}: unknown keys {}, missing keys {}".format(path, unknown, missing))
+    for k in ("first_ps", "spacing_ps", "breakup_ratio", "d0_tol_A"):
+        if not positive(cfg[k]):
+            raise FramesError("{}: {} must be a positive number".format(path, k))
+    if cfg["breakup_ratio"] >= 1:
+        raise FramesError("{}: breakup_ratio must be below 1".format(path))
+    for k in ("train_tsv", "run_dir"):
+        cfg[k] = os.path.join(root, cfg[k])
+    return cfg
+
+
+def b1_steps(cfg, ri):
+    """Kept steps of every window: first_ps, then every spacing_ps, to the end of the hold."""
+    dt, every = ri["system"]["dt_fs"], ri["system"]["dump_every"]
+    ramp, last = ri["ramp_steps"], ri["ramp_steps"] + ri["hold_steps"]
+    s = {}
+    for k in ("first_ps", "spacing_ps"):
+        s[k] = int(round(cfg[k] * 1000.0 / dt))
+        if abs(s[k] * dt / 1000.0 - cfg[k]) > T_TOL or s[k] % every:
+            raise FramesError("{} {}: not a whole number of dumps ({} steps of {} fs)".format(
+                k, cfg[k], every, dt))
+    if not ramp < s["first_ps"] <= last:
+        raise FramesError("first_ps {}: step {} not after the ramp (step {}) and within the "
+                          "hold (to step {})".format(cfg["first_ps"], s["first_ps"], ramp, last))
+    return list(range(s["first_ps"], last + 1, s["spacing_ps"]))
+
+
+def kind_of(x, y):
+    return cs.PAIRS[cs.PAIR_OF[(cs.EL[x], cs.EL[y])]]
+
+
+def set_b1(config, outdir, root=REPO, commit=None):
+    commit = commit or nps.git_commit(root)
+    if os.path.exists(outdir):
+        raise FramesError("{}: exists".format(outdir))
+    cfg = load_config_b1(config, root)
+    dtr = cs.read_train(cfg["train_tsv"])
+    run = cfg["run_dir"]
+    ri_path = os.path.join(run, "run_info.json")
+    with open(ri_path) as f:
+        ri = json.load(f)
+    if ri.get("mode") != "production" or not os.path.exists(os.path.join(run, "DONE")):
+        raise FramesError("{}: not a production run with DONE".format(run))
+    dt, every = ri["system"]["dt_fs"], ri["system"]["dump_every"]
+    n_want = (ri["ramp_steps"] + ri["hold_steps"]) // every + 1
+    steps = b1_steps(cfg, ri)
+    start = os.path.join(run, "start.data")
+    box, _, atoms = nr.read_data(start)
+    els = [el for _, el, _ in atoms]
+    fw = []
+    for p in FRAMEWORK:
+        if dtr[cs.PAIRS.index(p)] is None:
+            raise FramesError("{}: no training minimum for {}".format(cfg["train_tsv"], p))
+        fw.append((p, cs.PAIRS.index(p)))
+    frames, rows, winfo = [], [], []
+    for w in ri["windows"]:
+        name, kind, d0 = w["dir"], w["kind"], w["d0"]
+        a, b = w["i"] - 1, w["j"] - 1
+        wdir = os.path.join(run, name)
+        if not NAME_RE.match(name) or not os.path.exists(os.path.join(wdir, "DONE")):
+            raise FramesError("{}: window not DONE".format(wdir))
+        if not (0 <= a < len(els) and 0 <= b < len(els)) or kind_of(els[a], els[b]) != kind:
+            raise FramesError("{}: ids {} {} are not a {} pair of {}".format(
+                name, w["i"], w["j"], kind, start))
+        inp = check_timestep(os.path.join(wdir, "in.lmp"), dt)
+        traj = os.path.join(wdir, "traj.xyz")
+        breakup, fwmin, got, n = None, None, {}, 0
+        for k, (step, sym, pos) in enumerate(nps.iter_lammps_xyz(traj)):
+            if step != k * every or sym != els:
+                raise FramesError("{} frame {}: step {} (want {}) or elements differ from {}"
+                                  .format(traj, k, step, k * every, start))
+            mins = cs.pair_minima(sym, pos, box)
+            for p, key in fw:
+                if key in mins:
+                    r = mins[key][0] / dtr[key]
+                    if fwmin is None or r < fwmin[0]:
+                        fwmin = (r, p, k)
+                    if breakup is None and r < cfg["breakup_ratio"]:
+                        breakup = {"frame": k, "step": step, "pair": p, "d_A": mins[key][0],
+                                   "ids": [mins[key][1] + 1, mins[key][2] + 1]}
+            if step in steps and breakup is None:
+                got[step] = (k, sym, pos, mins)
+            n += 1
+        if n != n_want:
+            raise FramesError("{}: {} frames, want {}".format(traj, n, n_want))
+        key, ds = cs.PAIRS.index(kind), []
+        for step in sorted(got):
+            k, sym, pos, mins = got[step]
+            d = nps.norm(nps.vec(pos[a], pos[b], box))
+            if abs(d - d0) > cfg["d0_tol_A"]:
+                raise FramesError("{} frame {}: {} {}-{} at {:.4f} A, d0 {} +- {}".format(
+                    name, k, kind, w["i"], w["j"], d, d0, cfg["d0_tol_A"]))
+            ds.append(d)
+            fl = sorted(cs.PAIRS[x] for x, v in mins.items() if dtr[x] is None or v[0] < dtr[x])
+            t = step * dt / 1000.0
+            group, ct = "B1_" + name, "dc1_B1_" + kind
+            frames.append((sym, pos, box, "config_type={} dc1_set=B1 dc1_source={} dc1_step={} "
+                           "dc1_group={} dc1_d0={}".format(ct, name, step, group, d0)))
+            rex = rel_exit(d, dtr[key])
+            rows.append([len(rows), name, k, step, "{:.4f}".format(t), group, ct, kind,
+                         cs.fmt(d), cs.fmt(dtr[key]), "inf" if rex == math.inf else
+                         "{:.4f}".format(rex), len(fl), ",".join(fl) or "-", "-", len(sym)])
+        winfo.append({"dir": name, "kind": kind, "i": w["i"], "j": w["j"], "d0": d0,
+                      "n_frames_traj": n, "breakup": breakup,
+                      "framework_min": {"ratio": fwmin[0], "pair": fwmin[1], "frame": fwmin[2]}
+                      if fwmin else None,
+                      "kept_steps": sorted(got), "d_A": [min(ds), max(ds)] if ds else None,
+                      "traj": {"path": traj, "sha256": nps.sha256(traj)},
+                      "in_lmp": {"path": inp, "sha256": nps.sha256(inp)}})
+    os.makedirs(outdir)
+    fx, mf = os.path.join(outdir, "frames.xyz"), os.path.join(outdir, "manifest.tsv")
+    with open(fx, "w") as f:
+        for sym, pos, box_, extra in frames:
+            nps.write_frame(f, sym, pos, box_, extra)
+    with open(mf, "w") as f:
+        f.write("\t".join(MANIFEST_HEAD) + "\n")
+        for r in rows:
+            f.write("\t".join(str(x) for x in r) + "\n")
+    with open(os.path.join(outdir, "SHA256SUMS"), "w") as f:
+        f.write("{}  frames.xyz\n{}  manifest.tsv\n".format(nps.sha256(fx), nps.sha256(mf)))
+    info = {"commit": commit, "set": "B1",
+            "selection": "first_ps, then every spacing_ps, before the window's first "
+                         "framework pair below breakup_ratio x its training minimum",
+            "config": {"path": os.path.abspath(config), "sha256": nps.sha256(config)},
+            "train_tsv": {"path": cfg["train_tsv"], "sha256": nps.sha256(cfg["train_tsv"])},
+            "run_info": {"path": ri_path, "sha256": nps.sha256(ri_path),
+                         "commit": ri.get("commit"), "model": ri.get("model")},
+            "start": {"path": start, "sha256": nps.sha256(start)}, "box": list(box),
+            "dt_fs": dt, "dump_every": every, "ramp_steps": ri["ramp_steps"],
+            "hold_steps": ri["hold_steps"], "first_ps": cfg["first_ps"],
+            "spacing_ps": cfg["spacing_ps"], "breakup_ratio": cfg["breakup_ratio"],
+            "d0_tol_A": cfg["d0_tol_A"], "framework": list(FRAMEWORK), "windows": winfo,
+            "n_frames": len(rows), "n_atoms": len(els),
+            "frames_xyz_sha256": nps.sha256(fx), "manifest_sha256": nps.sha256(mf)}
+    with open(os.path.join(outdir, "info.json"), "w") as f:
+        json.dump(info, f, indent=2)
+        f.write("\n")
+    return info, rows
+
+
 def check_sums(setdir):
     """SETDIR/SHA256SUMS -> {name: sha256}, after checking every listed file."""
     sums = {}
@@ -896,12 +1063,15 @@ def main(argv=None):
     p = sub.add_parser("set-b2")
     p.add_argument("config")
     p.add_argument("outdir")
+    p = sub.add_parser("set-b1")
+    p.add_argument("config")
+    p.add_argument("outdir")
     p = sub.add_parser("pick")
     p.add_argument("setdir")
     p.add_argument("outdir")
     p.add_argument("indices", type=int, nargs="+")
     a = ap.parse_args(argv)
-    if a.cmd not in ("set-a", "set-b3", "set-b2", "pick"):
+    if a.cmd not in ("set-a", "set-b3", "set-b2", "set-b1", "pick"):
         ap.print_help()
         return 2
     try:
@@ -911,6 +1081,8 @@ def main(argv=None):
             info, rows = set_b3(a.config, a.outdir)
         elif a.cmd == "set-b2":
             info, rows = set_b2(a.config, a.outdir)
+        elif a.cmd == "set-b1":
+            info, rows = set_b1(a.config, a.outdir)
         else:
             info, rows = set_a(a.config, a.outdir)
     except (FramesError, cs.ScreenError, nps.ScanError, nr.RestraintError, OSError,
@@ -930,6 +1102,20 @@ def main(argv=None):
         for x in info["nearest"]:
             print("  d {:.2f}: nearest other {} {} at {:.4f} A".format(
                 x["d_A"], x["nearest_other"], x["id"], x["distance_A"]))
+        print("wrote {}/frames.xyz (sha256 {})".format(a.outdir, info["frames_xyz_sha256"]))
+        return 0
+    if a.cmd == "set-b1":
+        for w in info["windows"]:
+            fm, bk = w["framework_min"], w["breakup"]
+            print("{:<10} {} {}-{} d0 {}: {} frames; framework min {}; "
+                  "breakup {}; kept {}{}".format(
+                      w["dir"], w["kind"], w["i"], w["j"], w["d0"], w["n_frames_traj"],
+                      "{:.4f} ({}, frame {})".format(fm["ratio"], fm["pair"], fm["frame"])
+                      if fm else "none",
+                      "frame {} {} {:.4f} A".format(bk["frame"], bk["pair"], bk["d_A"])
+                      if bk else "none", len(w["kept_steps"]),
+                      ", d {:.4f}-{:.4f} A".format(*w["d_A"]) if w["d_A"] else ""))
+        print("set B1: {} frames of {} atoms".format(info["n_frames"], info["n_atoms"]))
         print("wrote {}/frames.xyz (sha256 {})".format(a.outdir, info["frames_xyz_sha256"]))
         return 0
     if a.cmd == "set-b3":

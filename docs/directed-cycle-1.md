@@ -107,6 +107,12 @@ training set, give a model (A4) that:
         `seed_base` 6000.
     - Job 11789710 (`runs/dc1-b1-windows`, `sequana_gpu`). The train-1x1 production
       replicas ran at 7.6 steps/s, so the 9 windows take about 1 h.
+    - Frame selection (owner 2026-12-16, "aprovo"): per window the frames at 1.0, 1.5,
+      ..., 3.0 ps, before the window's first framework pair below 0.9 × its A3 training
+      minimum (ID-13). The ramp's last frame (0.5 ps) is left out: the pair has just reached
+      d0 and the cell has not relaxed around it. The restrained pair must lie within 0.1 Å
+      of d0 (a check: the tool refuses, it does not drop). `configs/dc1/set_b1.json`,
+      `src/dc1_frames.py set-b1`.
   - **B3, transplant from the 3×3** (approved, decision 7). The Na environment that
     broke the 3×3, moved into the 411-atom thick 1×1 cell. The 3×3 is that cell repeated
     3×3 (30.261 = 3 × 10.087 Å, 3699 = 9 × 411 atoms), and before the breakup its
