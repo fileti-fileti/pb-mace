@@ -37,7 +37,10 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
   - `1d3e742`: `configs/dc1/b1_windows.json`.
   - `dev` (`runs/dc1-b1-dev`, 38 s on the login node) and `check`: 9/9 PASS; max |dF|
     4.971e-11 eV/Å; E LAMMPS = E analytic in every window (NaNa-2.40: 678.04434341 eV);
-    `f_wnd` at step 0 ≤ 2.132e-11 eV; dump steps 0, 100, 200, 300.
+    `f_wnd` at step 0 ≤ 2.132e-11 eV; dump steps 0, 100, 200, 300. Registered after the
+    end-of-session commit (owner: "sim, registra o dc1-b1-dev"): `results/dc1-b1-dev/`,
+    58 files (`check.tsv` written from `src/dc1_windows.py check` at registration, as
+    `na-restraint-dev-*`); `--check` OK.
   - `build` at `1d3e742`: `runs/dc1-b1-windows` (`sequana_gpu`, 03:00:00, 6 CPUs,
     `--exclude sdumont8042`).
   - Job 11789710 submitted: RUNNING on sdumont8066 since 2026-12-16T16:07:22; NaNa-2.40

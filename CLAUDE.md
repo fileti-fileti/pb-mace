@@ -211,7 +211,6 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Directed cycle 1: decision 4 (label budget) from pilots 1 and 2, after 4672; agent's proposal: pilot labels that pass the gate go into `consolidado-dc1` as set A labels (same protocol).
   - `docs/label-protocol.md` TODO: is `chute.wfn` the interface-1np AIMD wavefunction at i = 5500?
   - ID-7 runs 11785272–11785274 (DONE, not used by any claim): register their logs?
-  - `runs/dc1-b1-dev` (B1 pair-zero check, 9/9 PASS): register it, as `na-restraint-dev-*`?
   - Dataset: which labelled subsystems outside `consolidado` exist (all 20 config types are in already); which run "nem chegou a evoluir".
   - Paper on cubo222 and the interface: scope of dynamics (diffusion), DFT single points on MLMD frames (agent's proposals 2026-12-06).
   - v3: brief sha256 mismatch; the duplicate v3 files in `/scratch/acmes/eudes.fileti3/` (delete?); (a) targeted DFT data "vamos discutir mais".
