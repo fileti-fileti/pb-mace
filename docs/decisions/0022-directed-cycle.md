@@ -2,7 +2,8 @@
 - Status: Accepted. Supersedes the active-learning clause of
   [0021](0021-scope-dataset-generation.md) (item 5, "active learning stays out") and amends
   the single-candidate clause of [0020](0020-a3-single-candidate.md) (item 1): a
-  directed-cycle model may replace A3 after its own claim.
+  directed-cycle model may replace A3 after its own claim. Stop clause (item 2)
+  superseded by [0025](0025-directed-cycle-stop-test.md).
 - Date: 2026-12-15. Decided by: owner (Eudes Fileti), proposed by the agent. Process:
   scope and training protocol (ADR-0013).
 
