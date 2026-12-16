@@ -15,6 +15,41 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-16 — neumann — set B frames checked on arrival; pilot 2 running
+- Goal: Now (neumann): set B3, B2 and B1 frames, sha256 on arrival (ADR-0021); 4672 at
+  its end.
+- Done:
+  - `/start-session`: clone behind `origin` by 12 (SDumont commits up to `c9c0a4c`), tree
+    clean; `git pull --ff-only origin main`. All registered results' checksums OK, the new
+    `dc1-b1-dev`, `dc1-b1-windows` and `dc1-set-b{1,2,3}` included. No ended project job
+    outside the ledger.
+  - Set B frames: copied by the owner from the Mac (`~/pb-mace-transfer`, `tar` over
+    `ssh`, 2026-12-16 17:36) into `runs/dc1-set-b{3,2,1}/` (`frames.xyz`,
+    `manifest.tsv`, `SHA256SUMS`). `sha256sum -c` against
+    `results/dc1-set-b{3,2,1}/SHA256SUMS`: `frames.xyz` and `manifest.tsv` OK in all
+    three sets; each copied `SHA256SUMS` is identical to the registered one. Frames in
+    `frames.xyz`: B3 26, B2 9, B1 45.
+  - 4672 at 17:42 (RUNNING on n11, 1:55:29): f267 frame 1 converged in 77 SCF steps
+    (`rqz-frc-1.xyz` written 16:16:46). f267 frame 2 not converged (below). f411 not
+    started.
+  - Ledger: 0 rows added; 22 ended jobs outside the project skipped. Suite: 276 OK (36
+    skipped), `/usr/bin/python3` 3.6.8.
+- Results: none yet (4672 is running).
+- Decisions: owner: "ok, registra no journal o sha256 dos sets B". The agent did not
+  propose cancelling 4672: frames 3 and 4 start again from `chute.wfn`, and the cost of
+  a frame that fails is data for decision 4.
+- Problems:
+  - 4672, f267 frame 2 (`f267/relabel.out`): outer SCF iterations 1–5 at E −3949.7988 to
+    −3949.7992 Ha, RMS gradient 0.10E-05 to 0.20E-04 (EPS_SCF 1.0E-6); from iteration 6
+    the energy jumps: −3981.6910, −3988.6893, −3969.4175 Ha (iterations 6–8). At 17:41
+    it was in iteration 9 (OT SD/DIIS), E about −3944.2 Ha. With
+    `IGNORE_CONVERGENCE_FAILURE T` the frame is written; the spin gate drops frames
+    whose SCF did not converge (NAO_CONV, `docs/label-protocol.md`). Root cause unknown.
+    "unphysical Mulliken charges" appears 900 times in this `relabel.out` (402 in pilot
+    1's f267 output).
+- Next: 4672 at its end (Now, neumann); then decision 4 with the 186 frames and the
+  pilot's NAO_CONV count.
+
 ## 2026-12-16 — sdumont — B1 windows ended; set B1 built and registered
 - Goal: continued after the end-of-session commit `570578d`: set B1 at the end of 11789710
   (Now, SDumont).

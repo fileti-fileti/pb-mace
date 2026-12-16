@@ -143,7 +143,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-16 — sdumont
+- Updated: 2026-12-16 — neumann
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
   PB(100)/water slab (ADR-0015), `data/slab100-thick/`. Production model: A3 (ADR-0020;
   no replay, MSE, MP-0b3 medium + ZBL), ID-10 yes (`docs/a3-validation.md`): 15/15
@@ -175,9 +175,10 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     (`results/legacy-label-protocol-qz/`); inputs by `src/cp2k_label.py build`. Pilot 1
     (4660, `results/dc1-pilot-labels/`, 96 ranks on n11): gate OK on both frames;
     f267 label 2628 s from `chute.wfn`; f411 prep 1698 s plus label 127 s. Set A frames
-    on neumann: `data/dc1-set-a-v3/` (sha256 OK). Pilot 2 (4672, `runs/dc1-pilot2-labels`,
-    `45ce201`; f267 3, 4, 23, 17; f411 72, 57, 103, 68): RUNNING on n11 since 2026-12-16
-    15:47.
+    on neumann: `data/dc1-set-a-v3/` (sha256 OK); set B frames: `runs/dc1-set-b{3,2,1}/`
+    (sha256 OK). Pilot 2 (4672, `runs/dc1-pilot2-labels`, `45ce201`; f267 3, 4, 23, 17;
+    f411 72, 57, 103, 68): RUNNING on n11 since 2026-12-16 15:47; f267 frame 1 converged,
+    frame 2 not converged after 8 outer SCF iterations (journal 2026-12-16, neumann).
   - A3 float32 export (`f32/`, sha256 `86992c26…d8c8f`) was checked on the four ID-7
     systems (`results/mlmd-a3-slab-f32-check/`). RDF window: ADR-0019.
   - v3 (stage 2, epoch 392) is above G1 and not used; ID-8 Q1 yes, ID-9 inconclusive.
@@ -185,8 +186,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Na labels: legacy (ADR-0017, ID-4 yes). Pending: ID-1, ID-2. V7 in
     `pb-mace-store/manuscript/`.
 - Now (neumann):
-  - Label pilot 2 (4672) at its end: ledger; spin gate 3.90/0.70 (as `results/dc1-pilot-labels/gate_3.90_0.70.txt`); time per frame per size; register `results/dc1-pilot2-labels/`; then decision 4.
-  - Set B3, B2 and B1 frames (`runs/dc1-set-b{3,2,1}/frames.xyz`, copied by the owner via the Mac): `sha256sum -c` against `results/dc1-set-b{3,2,1}/SHA256SUMS` on arrival (ADR-0021).
+  - Label pilot 2 (4672) at its end: ledger; spin gate 3.90/0.70 (as `results/dc1-pilot-labels/gate_3.90_0.70.txt`) with its NAO_CONV count; time per frame per size; register `results/dc1-pilot2-labels/`; then decision 4.
 - Now (SDumont):
   - None: the next SDumont step (A4) waits on decision 4 and the labels.
 - Later:
@@ -211,7 +211,8 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - `prep_mace_train.py`: refuse `--max-chain` > 0 on a `*_dev` partition (11778592, journal 2026-12-09).
 - Waiting on owner:
   - Stability: the job's UNSTABLE test misses a structural breakup. The 3×3 production claim reads the coverage screen (ADR-0025); agent's proposal, open for other MLMD readings: the coverage screen as a required step.
-  - Directed cycle 1: decision 4 (label budget) from pilots 1 and 2, after 4672 (frames: A 106, B3 26, B2 9, B1 45; 186 in all); agent's proposal: pilot labels that pass the gate go into `consolidado-dc1` as set A labels (same protocol).
+  - Directed cycle 1: decision 4 (label budget) from pilots 1 and 2, after 4672 (frames: A 106, B3 26, B2 9, B1 45; 186 in all; NAO_CONV rate from pilot 2); agent's proposal: pilot labels that pass the gate go into `consolidado-dc1` as set A labels (same protocol).
+  - neumann nodes for label batches after decision 4: do n10 and n12 run CP2K, and with which rank layout? (n09 kills CP2K after ~11–13 h; n01–n08 do not run it; owner-reported)
   - `docs/label-protocol.md` TODO: is `chute.wfn` the interface-1np AIMD wavefunction at i = 5500?
   - ID-7 runs 11785272–11785274 (DONE, not used by any claim): register their logs?
   - Dataset: which labelled subsystems outside `consolidado` exist (all 20 config types are in already); which run "nem chegou a evoluir".
@@ -224,6 +225,6 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
-- Last sync — neumann: 2026-12-16, end-of-session commit on top of `45ce201`
+- Last sync — neumann: 2026-12-16, end-of-session commit on top of `c9c0a4c`
 - Last sync — sdumont: 2026-12-16, end-of-session commit on top of `fbfdb0e`
 <!-- END STATUS -->
