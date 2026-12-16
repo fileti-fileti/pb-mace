@@ -143,7 +143,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-16 — sdumont
+- Updated: 2026-12-16 — neumann
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
   PB(100)/water slab (ADR-0015), `data/slab100-thick/`. Production model: A3 (ADR-0020;
   no replay, MSE, MP-0b3 medium + ZBL), ID-10 yes (`docs/a3-validation.md`): 15/15
@@ -168,8 +168,10 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     at the production length (2 × 60 ps now) and passes ID-13's rule; the production
     slab claim is the stop test (its rule carries that pass rule).
   - Labels: qz protocol in `docs/label-protocol.md`, from the legacy inputs
-    (`results/legacy-label-protocol-qz/`); inputs by `src/cp2k_label.py build`. The
-    label pilot (4660, n11) was RUNNING at the 12-15 end.
+    (`results/legacy-label-protocol-qz/`); inputs by `src/cp2k_label.py build`. Pilot 1
+    (4660, `results/dc1-pilot-labels/`, 96 ranks on n11): gate OK on both frames;
+    f267 label 2628 s from `chute.wfn`; f411 prep 1698 s plus label 127 s. Set A frames
+    on neumann: `data/dc1-set-a-v3/` (sha256 OK).
   - A3 float32 export (`f32/`, sha256 `86992c26…d8c8f`) was checked on the four ID-7
     systems (`results/mlmd-a3-slab-f32-check/`). RDF window: ADR-0019.
   - v3 (stage 2, epoch 392) is above G1 and not used; ID-8 Q1 yes, ID-9 inconclusive.
@@ -177,7 +179,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Na labels: legacy (ADR-0017, ID-4 yes). Pending: ID-1, ID-2. V7 in
     `pb-mace-store/manuscript/`.
 - Now (neumann):
-  - Label pilot: 4660 (`dc1-pilot-labels`, n11, 96 ranks, 24 h; RUNNING at the 12-15 end; `runs/dc1-pilot-labels/`). At its end: ledger; spin gate 3.90/0.70 with the registered `filtra_relabel.py` (`PORTAO_F3MIN`/`PORTAO_F2MAX`); time per step (f267 label, f411 prep, f411 label) and the 16 Fe spins; register; decision 4 from the cost.
+  - Label pilot 2 (`configs/dc1/pilot2_labels.json`, `51cc28e`; owner's ok first): build `runs/dc1-pilot2-labels`, show `job.sbatch`, submit on n11. At its end: ledger; spin gate 3.90/0.70 (as `results/dc1-pilot-labels/gate_3.90_0.70.txt`); time per frame per size; register; then decision 4.
 - Now (SDumont):
   - Set B1: config `configs/dc1/b1_*.json` (agent proposes the `slab100-train-1x1` start frame, the pairs with the nearest same-side partner, K, `dump_every` 100); commit; `dev` + `check`; `build`; the 9 windows (job, ask first).
   - Set B3 transplant tool (`docs/directed-cycle-1.md`, §1) with a test.
@@ -204,7 +206,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - `prep_mace_train.py`: refuse `--max-chain` > 0 on a `*_dev` partition (11778592, journal 2026-12-09).
 - Waiting on owner:
   - Stability: the job's UNSTABLE test misses a structural breakup. The 3×3 production claim reads the coverage screen (ADR-0025); agent's proposal, open for other MLMD readings: the coverage screen as a required step.
-  - Directed cycle 1: decision 4 (label budget) from the cost measured by 4660.
+  - Directed cycle 1: pilot 2 (submit on n11?), then decision 4 (label budget) from pilots 1 and 2.
   - `docs/label-protocol.md` TODO: is `chute.wfn` the interface-1np AIMD wavefunction at i = 5500?
   - ID-7 runs 11785272–11785274 (DONE, not used by any claim): register their logs?
   - Dataset: which labelled subsystems outside `consolidado` exist (all 20 config types are in already); which run "nem chegou a evoluir".
@@ -217,6 +219,6 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
-- Last sync — neumann: 2026-12-15, end-of-session commit on top of `4c1317b`
+- Last sync — neumann: 2026-12-16, end-of-session commit on top of `51cc28e`
 - Last sync — sdumont: 2026-12-16, end-of-session commit on top of `bd1dd6c`
 <!-- END STATUS -->

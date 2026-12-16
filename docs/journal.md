@@ -15,6 +15,67 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-16 — neumann — label pilot 4660 read; set A on neumann; pilot 2 config; sync
+- Goal: pick up the label pilot (4660) and the set A frames the owner brought to neumann
+  ("os frames a serem rotulados estao em ... data/dc1-set-a-v3").
+- Done:
+  - An earlier neumann session today (commits at 09:33) left no journal entry and did
+    not push (cause unknown; SDumont had the same today, journal entry below). Its
+    commits, rebased in this session:
+    - `42b1540` (was `85f65a9`): registered `results/dc1-pilot-labels/` (24 files:
+      inputs, CP2K outputs, `gate_3.90_0.70.txt`, `job.sbatch`, `run_info.json`,
+      `slurm-4660.out`; `--check` OK) and the ledger row of 4660;
+    - `51cc28e` (was `a078266`): `configs/dc1/pilot2_labels.json` (pilot 2, not built,
+      not submitted).
+  - The gate file records its command:
+    `PORTAO_F3MIN=3.90 PORTAO_F2MAX=0.70 /usr/bin/python3 -I results/legacy-label-protocol-qz/filtra_relabel.py runs/dc1-pilot-labels/<block>`
+    (2026-12-16T12:28:51Z).
+  - Set A on neumann: `data/dc1-set-a-v3/` (owner, 15:32). `sha256sum -c` OK for
+    `frames.xyz` and `manifest.tsv` against `results/dc1-set-a-v3/SHA256SUMS` and the
+    local SHA256SUMS.
+  - Pilot 2 indices checked against the set A manifest. Per size, they are the next four
+    deepest Fe-Na frames after pilot 1's:
+    - 267 atoms: 3, 4, 23, 17 (Fe-Na 2.9219–2.9387 Å);
+    - 411 atoms: 72, 57, 103, 68 (2.8702–2.8940 Å).
+  - Sync: the clone had diverged (ahead 2, behind 3: SDumont's `fcd089f`, `bd1dd6c`,
+    `9687802`). Fixed with `git pull --rebase origin main` at `/end-session`, clean.
+  - Ledger: 0 rows added; 22 jobs outside the project skipped. Suite: 268 OK (36
+    skipped), `/usr/bin/python3` 3.6.8. All registered results' checksums OK.
+  - No job submitted.
+- Results:
+  - 4660 COMPLETED 0:0, 2026-12-15 17:04:26–18:18:54: 4468 s, 96 CPUs on n11,
+    119.1467 core-hours (ledger).
+  - CP2K wall times (registered outputs, 96 ranks):
+
+    | Step | Time (s) | Outer SCF iterations | Guess |
+    |---|---|---|---|
+    | f267 label | 2628.013 | 4 | `chute.wfn` |
+    | f411 prep (400/60 Ry) | 1698.112 | 2 | ATOMIC |
+    | f411 label | 126.549 | 1 | the prep's wavefunction |
+
+  - Spin gate 3.90 / 0.70 (`gate_3.90_0.70.txt`): both frames OK.
+    - f267: E −3949.785709 Ha, Fe3 min 4.01, Fe2 max 0.65.
+    - f411: E −4777.296790 Ha, Fe3 min 3.99, Fe2 max 0.68.
+  - The f267 label (2628 s) is above the legacy per-frame range on 96 ranks (422–2551 s,
+    journal 2026-12-15).
+- Decisions:
+  - Owner: none this session. The agent proposed, in this order:
+    - the rebase;
+    - building `runs/dc1-pilot2-labels` from `configs/dc1/pilot2_labels.json`, showing
+      `job.sbatch` and submitting it on n11.
+    The owner answered with `/end-session`. The rebase was done as part of it, so the
+    push could go through. Pilot 2 is not approved yet.
+  - Whether the owner approved pilot 2's config in the earlier session: unknown (no
+    journal entry).
+- Problems:
+  - The earlier neumann session today ended with two unpushed commits and no journal
+    entry. A late `/end-session` found the clone diverged from `origin`.
+- Next:
+  - Pilot 2 (owner's ok first): build, show `job.sbatch`, submit on n11. At its end:
+    ledger, spin gate, time per frame for both sizes, register. Then decision 4.
+  - With decision 4: set A blocks in parallel on n09 (blocks under the owner-reported
+    11–13 h CP2K kill), n10 and n11.
+
 ## 2026-12-16 — sdumont — B1 window tool reviewed and committed; ADR-0025 (directed cycle stop test)
 - Goal: pick up the B1 tool left uncommitted by an earlier session today, review it, and
   answer the owner's question of what is still missing to fix the MLFF for the final
