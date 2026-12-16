@@ -150,6 +150,15 @@ training set, give a model (A4) that:
   - **B2, DFT scan** (diagnostic, few labels). A symmetric Na-Na scan, as in ID-11, in
     one 1×1 frame: d = 2.0 to 3.6 Å in steps of 0.2 Å (9 points). Labelled with DFT, it
     gives the true Na-Na curve in this environment to set against A3's.
+    - Frame, pair and tool (owner 2026-12-16, "aprovo"): `src/dc1_frames.py set-b2`,
+      `configs/dc1/set_b2.json`. `src/na_pair_scan.py build` is not used: its grid must
+      hold ID-11's D_REF (2.5 Å) and rule window (1.0–2.0 Å), and its output is not a dc1
+      set, which `src/cp2k_label.py` and `pick` need.
+      - Frame 200 (t = 20.0 ps) of the A3 thick 1×1 rep1 (11785273): the first frame at
+        t ≥ 20 ps with no flag that is not a B3 host (B2 goes to valid, B3 to train).
+      - Pair: Na 263/267, the 1×1 sites of the collapsing 3×3 pair 3551/2733. It is
+        vertical, through the Fe plane at 27.7 Å, and 5.38 Å apart in that frame.
+      - 411 atoms in the thick 1×1 order, as B3: the two sets can share label blocks.
 - Pair kinds that left the coverage only in the 1×1 runs by small margins (Fe-O, Fe-N,
   N-H, Na-H) are covered by set A only.
 

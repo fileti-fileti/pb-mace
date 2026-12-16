@@ -3,6 +3,7 @@
 
     python3 src/dc1_frames.py set-a CONFIG OUTDIR
     python3 src/dc1_frames.py set-b3 CONFIG OUTDIR
+    python3 src/dc1_frames.py set-b2 CONFIG OUTDIR
     python3 src/dc1_frames.py pick SETDIR OUTDIR INDEX [INDEX ...]
 
 set-a (clean tree): set A, the flagged frames of the A3 1x1 runs (labelable as they are).
@@ -72,6 +73,19 @@ group <source>_f<frame>_na<ids>. OUTDIR (new): frames.xyz (extxyz as set-a, plus
 and dc1_motif_na), manifest.tsv (set-a columns; the pick and cp2k_label readers take it),
 SHA256SUMS and info.json (caps, per-motif record of built and dropped frames, counts).
 
+set-b2 (clean tree): set B2, a symmetric Na-Na scan of one MLMD frame for DFT labels
+(docs/directed-cycle-1.md, section 1, decision 3). CONFIG keys (paths relative to the repo;
+unknown keys refused): train_tsv and dt_fs as set-a; name (the source); traj (LAMMPS dump
+xyz) and start (its start.data); frame (0-based) and the step it must carry; pair, two Na
+LAMMPS ids; d_expected and d_tol (their distance in the frame, checked); grid {start, stop,
+step} in A (every d > 0 and below half the shortest cell edge). Per d the two Na move
+symmetrically about their midpoint along the line joining them (minimum image), as
+src/na_pair_scan.py build; every other atom stays fixed. The unmodified frame is not
+written. Each frame: config_type dc1_B2_Na-Na, dc1_scan_d, one group B2_<name>_f<frame>.
+OUTDIR (new): frames.xyz, manifest.tsv (set-a columns; d_A is the scan d, d_train_A the
+training Na-Na minimum, no flags), SHA256SUMS and info.json (inputs with sha256, pair,
+original distance, unit vector, midpoint, grid, the nearest other atom to the pair per d).
+
 pick (clean tree): frames of a set-a output by manifest index, e.g. a labelling batch.
 SETDIR's SHA256SUMS must hold; each picked frame is copied verbatim and its dc1_source and
 dc1_step must match its manifest row. OUTDIR (new): frames.xyz (in index order),
@@ -104,6 +118,9 @@ B3_KEYS = {"description", "train_tsv", "dt_fs", "spacing_ps", "na_pairs", "water
            "host_min_ps", "seed", "lattice", "sources", "host_start", "hosts"}
 B3_SOURCE_KEYS = {"name", "flags", "traj", "start", "frames"}
 HOST_KEYS = {"name", "flags", "traj"}
+B2_KEYS = {"description", "train_tsv", "dt_fs", "name", "traj", "start", "frame", "step",
+           "pair", "d_expected", "d_tol", "grid"}
+GRID_KEYS = {"start", "stop", "step"}
 NA_PAIRS = ("Fe-Na", "C-Na", "N-Na", "Na-Na")
 SITE_TOL = 1e-6   # A: lattice and host start agree on every site
 KEEP_TOL = 1e-6   # A: the placement keeps the motif's own distances
@@ -681,6 +698,120 @@ def set_b3(config, outdir, root=REPO, commit=None):
     return info, rows
 
 
+def load_config_b2(path, root):
+    with open(path) as f:
+        cfg = json.load(f)
+    if not isinstance(cfg, dict):
+        raise FramesError("{}: not a JSON object".format(path))
+    unknown = sorted(set(cfg) - B2_KEYS)
+    missing = sorted(B2_KEYS - {"description"} - set(cfg))
+    if unknown or missing:
+        raise FramesError("{}: unknown keys {}, missing keys {}".format(path, unknown, missing))
+    if not NAME_RE.match(str(cfg["name"])):
+        raise FramesError("{}: name {!r}: letters, digits, '.', '-'".format(path, cfg["name"]))
+    for k in ("dt_fs", "d_expected", "d_tol"):
+        if not positive(cfg[k]):
+            raise FramesError("{}: {} must be a positive number".format(path, k))
+    for k in ("frame", "step"):
+        if not isinstance(cfg[k], int) or isinstance(cfg[k], bool) or cfg[k] < 0:
+            raise FramesError("{}: {} must be an integer >= 0".format(path, k))
+    pr = cfg["pair"]
+    if (not isinstance(pr, list) or len(pr) != 2 or pr[0] == pr[1]
+            or not all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in pr)):
+        raise FramesError("{}: pair must be two different LAMMPS ids >= 1".format(path))
+    g = cfg["grid"]
+    if not isinstance(g, dict) or set(g) != GRID_KEYS or not all(positive(g[k]) for k in g):
+        raise FramesError("{}: grid must be {{start, stop, step}}, positive numbers".format(path))
+    for k in ("train_tsv", "traj", "start"):
+        cfg[k] = os.path.join(root, cfg[k])
+    return cfg
+
+
+def scan_grid(g, box):
+    n = int(round((g["stop"] - g["start"]) / g["step"]))
+    if n < 1 or abs(g["start"] + n * g["step"] - g["stop"]) > nps.GRID_TOL:
+        raise FramesError("grid: stop - start is not a positive multiple of step")
+    ds = [round(g["start"] + k * g["step"], 6) for k in range(n + 1)]
+    if ds[-1] >= min(box) / 2.0:
+        raise FramesError("grid: d {} is not below half the shortest cell edge".format(ds[-1]))
+    return ds
+
+
+def set_b2(config, outdir, root=REPO, commit=None):
+    commit = commit or nps.git_commit(root)
+    if os.path.exists(outdir):
+        raise FramesError("{}: exists".format(outdir))
+    cfg = load_config_b2(config, root)
+    dtr = cs.read_train(cfg["train_tsv"])
+    dt, name = cfg["dt_fs"], cfg["name"]
+    inp = check_timestep(cfg["start"], dt)
+    box, _, atoms = nr.read_data(cfg["start"])
+    ds = scan_grid(cfg["grid"], box)
+    frame = None
+    for k, fr in enumerate(nps.iter_lammps_xyz(cfg["traj"])):
+        if k == cfg["frame"]:
+            frame = fr
+            break
+    if frame is None:
+        raise FramesError("{}: no frame {}".format(cfg["traj"], cfg["frame"]))
+    step, sym, pos = frame
+    if step != cfg["step"] or sym != [el for _, el, _ in atoms]:
+        raise FramesError("{} frame {}: step {} (config {}) or elements differ from {}".format(
+            cfg["traj"], cfg["frame"], step, cfg["step"], cfg["start"]))
+    a, b = cfg["pair"][0] - 1, cfg["pair"][1] - 1
+    if max(a, b) >= len(sym) or sym[a] != "Na" or sym[b] != "Na":
+        raise FramesError("pair {}: two Na ids of the frame needed".format(cfg["pair"]))
+    v = nps.vec(pos[a], pos[b], box)
+    d_orig = nps.norm(v)
+    if abs(d_orig - cfg["d_expected"]) > cfg["d_tol"]:
+        raise FramesError("pair distance {:.4f} A, expected {} +- {}".format(
+            d_orig, cfg["d_expected"], cfg["d_tol"]))
+    u = [x / d_orig for x in v]
+    mid = [pos[a][i] + 0.5 * v[i] for i in range(3)]
+    d_train = dtr[cs.PAIRS.index("Na-Na")]
+    t = step * dt / 1000.0
+    group, ct = "B2_{}_f{:03d}".format(name, cfg["frame"]), "dc1_B2_Na-Na"
+    frames, rows, nearest = [], [], []
+    for d in ds:
+        p = [list(x) for x in pos]
+        p[a] = [mid[i] - 0.5 * d * u[i] for i in range(3)]
+        p[b] = [mid[i] + 0.5 * d * u[i] for i in range(3)]
+        dn, q = min((nps.norm(nps.vec(p[m], p[q], box)), q) for m in (a, b)
+                    for q in range(len(p)) if q not in (a, b))
+        nearest.append({"d_A": d, "nearest_other": sym[q], "id": q + 1, "distance_A": round(dn, 6)})
+        frames.append((sym, p, box, "config_type={} dc1_set=B2 dc1_source={} dc1_step={} "
+                       "dc1_group={} dc1_scan_d={:.6f}".format(ct, name, step, group, d)))
+        rex = rel_exit(d, d_train)
+        rows.append([len(rows), name, cfg["frame"], step, "{:.4f}".format(t), group, ct, "Na-Na",
+                     cs.fmt(d), cs.fmt(d_train), "inf" if rex == math.inf else
+                     "{:.4f}".format(rex), 0, "-", "-", len(sym)])
+    os.makedirs(outdir)
+    fx, mf = os.path.join(outdir, "frames.xyz"), os.path.join(outdir, "manifest.tsv")
+    with open(fx, "w") as f:
+        for sym_, p, box_, extra in frames:
+            nps.write_frame(f, sym_, p, box_, extra)
+    with open(mf, "w") as f:
+        f.write("\t".join(MANIFEST_HEAD) + "\n")
+        for r in rows:
+            f.write("\t".join(str(x) for x in r) + "\n")
+    with open(os.path.join(outdir, "SHA256SUMS"), "w") as f:
+        f.write("{}  frames.xyz\n{}  manifest.tsv\n".format(nps.sha256(fx), nps.sha256(mf)))
+    info = {"commit": commit, "set": "B2",
+            "config": {"path": os.path.abspath(config), "sha256": nps.sha256(config)},
+            "train_tsv": {"path": cfg["train_tsv"], "sha256": nps.sha256(cfg["train_tsv"])},
+            "traj": {"path": cfg["traj"], "sha256": nps.sha256(cfg["traj"])},
+            "start": {"path": cfg["start"], "sha256": nps.sha256(cfg["start"])},
+            "in_lmp": {"path": inp, "sha256": nps.sha256(inp)},
+            "name": name, "frame": cfg["frame"], "step": step, "time_ps": t, "box": list(box),
+            "pair": cfg["pair"], "d_orig_A": d_orig, "u": u, "midpoint": mid, "grid_A": ds,
+            "nearest": nearest, "n_frames": len(rows), "n_atoms": len(sym),
+            "frames_xyz_sha256": nps.sha256(fx), "manifest_sha256": nps.sha256(mf)}
+    with open(os.path.join(outdir, "info.json"), "w") as f:
+        json.dump(info, f, indent=2)
+        f.write("\n")
+    return info, rows
+
+
 def check_sums(setdir):
     """SETDIR/SHA256SUMS -> {name: sha256}, after checking every listed file."""
     sums = {}
@@ -762,12 +893,15 @@ def main(argv=None):
     p = sub.add_parser("set-b3")
     p.add_argument("config")
     p.add_argument("outdir")
+    p = sub.add_parser("set-b2")
+    p.add_argument("config")
+    p.add_argument("outdir")
     p = sub.add_parser("pick")
     p.add_argument("setdir")
     p.add_argument("outdir")
     p.add_argument("indices", type=int, nargs="+")
     a = ap.parse_args(argv)
-    if a.cmd not in ("set-a", "set-b3", "pick"):
+    if a.cmd not in ("set-a", "set-b3", "set-b2", "pick"):
         ap.print_help()
         return 2
     try:
@@ -775,6 +909,8 @@ def main(argv=None):
             info, rows = pick(a.setdir, a.outdir, a.indices)
         elif a.cmd == "set-b3":
             info, rows = set_b3(a.config, a.outdir)
+        elif a.cmd == "set-b2":
+            info, rows = set_b2(a.config, a.outdir)
         else:
             info, rows = set_a(a.config, a.outdir)
     except (FramesError, cs.ScreenError, nps.ScanError, nr.RestraintError, OSError,
@@ -785,6 +921,15 @@ def main(argv=None):
         for r in rows:
             print("index {}: {} frame {} (step {}), {} {} A, {} atoms".format(
                 r[0], r[1], r[2], r[3], r[7], r[8], r[-1]))
+        print("wrote {}/frames.xyz (sha256 {})".format(a.outdir, info["frames_xyz_sha256"]))
+        return 0
+    if a.cmd == "set-b2":
+        print("{} frame {} (step {}): Na {} at {:.4f} A; {} frames, d {} to {} A".format(
+            info["name"], info["frame"], info["step"], info["pair"], info["d_orig_A"],
+            info["n_frames"], info["grid_A"][0], info["grid_A"][-1]))
+        for x in info["nearest"]:
+            print("  d {:.2f}: nearest other {} {} at {:.4f} A".format(
+                x["d_A"], x["nearest_other"], x["id"], x["distance_A"]))
         print("wrote {}/frames.xyz (sha256 {})".format(a.outdir, info["frames_xyz_sha256"]))
         return 0
     if a.cmd == "set-b3":
