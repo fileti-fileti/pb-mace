@@ -133,6 +133,20 @@ training set, give a model (A4) that:
       involve a motif Na is at or above its A3 training minimum, periodic images
       included. A frame that fails is dropped and counted.
     - Split: train, as B1 (each built frame is the only source of its environment).
+    - Refinements (owner 2026-12-16, "aprovo"; tool `src/dc1_frames.py set-b3`, config
+      `configs/dc1/set_b3.json`):
+      - D1: a built frame keeps the host's 411 atoms in the host's order. Each motif Na
+        takes the slot of the nearest host Na; each motif water takes the slot of a
+        removed host water. The clashing host waters are removed, plus the nearest others
+        until the counts match; a frame with more clashing waters than motif waters is
+        dropped. So B3 frames join the 411-atom label blocks of `src/cp2k_label.py` (same
+        elements by index, one prep per block).
+      - D2: depth cap. A frame is dropped if a motif Na is closer to a non-motif Fe, C, N
+        or Na than the smallest flagged distance of that kind over the sources. Only the
+        reference Fe contact is kept exactly; the host's framework is not the 3×3's.
+      - D3: hosts are distinct, drawn from the unflagged frames at t ≥ 20 ps (ID-7's
+        discard), in the order of sha256("seed:host:frame"). Python's `random` keeps only
+        `random()`'s sequence across versions, and the scripts run on 3.6 and 3.10.
   - **B2, DFT scan** (diagnostic, few labels). A symmetric Na-Na scan, as in ID-11, in
     one 1×1 frame: d = 2.0 to 3.6 Å in steps of 0.2 Å (9 points). Labelled with DFT, it
     gives the true Na-Na curve in this environment to set against A3's.

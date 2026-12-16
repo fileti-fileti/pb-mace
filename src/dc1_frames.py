@@ -2,6 +2,7 @@
 """Frame sets of the directed cycle, iteration 1 (docs/directed-cycle-1.md, ADR-0022).
 
     python3 src/dc1_frames.py set-a CONFIG OUTDIR
+    python3 src/dc1_frames.py set-b3 CONFIG OUTDIR
     python3 src/dc1_frames.py pick SETDIR OUTDIR INDEX [INDEX ...]
 
 set-a (clean tree): set A, the flagged frames of the A3 1x1 runs (labelable as they are).
@@ -29,6 +30,48 @@ dc1_source, dc1_step, dc1_group; atoms in the traj's order), manifest.tsv (one r
 frame), SHA256SUMS (frames.xyz, manifest.tsv) and info.json (inputs with sha256,
 parameters, counts, commit).
 
+set-b3 (clean tree): set B3, Na motifs of a large cell's flagged frames transplanted into
+host frames of a labelable cell (docs/directed-cycle-1.md, section 1, decision 7 and D1-D3).
+CONFIG keys (paths relative to the repo; unknown keys refused):
+  train_tsv, dt_fs, spacing_ps  as set-a;
+  na_pairs        pair kinds that make a motif (subset of Fe-Na, C-Na, N-Na, Na-Na);
+  water_radius_A  a motif takes the water molecules whose O is closer than this to its Na;
+  host_min_ps     hosts are drawn from frames at or after this time;
+  seed            string or integer: hosts in the order of sha256("seed:host:frame");
+  lattice         start.data of the large cell: its atom id i sits on the site of host
+                  atom (i - 1) % n + 1 (same element, same position modulo the host cell
+                  within SITE_TOL; checked against host_start);
+  sources         [{name, flags, traj, start, frames [lo, hi]}]: as set-a, plus the frame
+                  range read; start has the lattice's elements and cell;
+  host_start      start.data of the host runs;
+  hosts           [{name, flags, traj}]: host runs (LAMMPS dump xyz) with their flags.tsv.
+Per source: the flags of na_pairs kinds within frames lo..hi, selected as set-a (anchors,
+then deepest first, spacing_ps). Every flag of a kept frame is re-checked as in set-a.
+Depth caps: per na_pairs kind, the smallest flagged distance over every source's range
+(the training minimum if none).
+Motifs per kept frame: the Na of each of its na_pairs flags, merged when they share a Na,
+plus the water molecules (H to its nearest O) whose O is within water_radius_A of a motif
+Na. Reference Fe: the Fe nearest to a motif Na. Hosts: the frames at or after host_min_ps
+that flags.tsv does not list, in sha256 order; one per motif, none used twice; each drawn
+host frame is re-checked to have no flag.
+Build (D1: the host's atoms, count and order): every motif atom keeps its minimum-image
+vector from the reference Fe and is placed at the host's atom on that Fe site; each motif
+Na takes the slot of the nearest free host Na. Host waters with any atom closer to a motif
+atom than the training minimum of that pair kind clash; if more clash than the motif has,
+the frame is dropped; else the host waters nearest to the motif are added until the counts
+match, and the motif waters take their slots (O to O, H to H, in index order). The motif
+Na's distances to its reference Fe (below half the shortest host edge) and to each other
+are kept within KEEP_TOL.
+Checks, in order; a frame that fails is dropped and counted with its reason:
+  waters    as above;
+  depth     (D2) a motif Na closer to a non-motif atom of a na_pairs kind than its cap;
+  coverage  a pair that does not involve a motif Na below its training minimum (periodic
+            images included; coverage_screen.pair_minima).
+Each built frame: config_type dc1_B3_<pair> (its motif's largest relative exit), its own
+group <source>_f<frame>_na<ids>. OUTDIR (new): frames.xyz (extxyz as set-a, plus dc1_host
+and dc1_motif_na), manifest.tsv (set-a columns; the pick and cp2k_label readers take it),
+SHA256SUMS and info.json (caps, per-motif record of built and dropped frames, counts).
+
 pick (clean tree): frames of a set-a output by manifest index, e.g. a labelling batch.
 SETDIR's SHA256SUMS must hold; each picked frame is copied verbatim and its dc1_source and
 dc1_step must match its manifest row. OUTDIR (new): frames.xyz (in index order),
@@ -37,6 +80,7 @@ with its checksums, indices, commit).
 Standard library only; runs on Python >= 3.6.
 """
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -56,6 +100,14 @@ CONFIG_KEYS = {"description", "train_tsv", "dt_fs", "spacing_ps", "block_ps", "s
 SOURCE_KEYS = {"name", "flags", "traj", "start"}
 NAME_RE = re.compile(r"^[A-Za-z0-9.-]+$")
 FLAGS_HEAD = ["frame", "step", "pair", "d_A", "d_train_A", "i", "j"]
+B3_KEYS = {"description", "train_tsv", "dt_fs", "spacing_ps", "na_pairs", "water_radius_A",
+           "host_min_ps", "seed", "lattice", "sources", "host_start", "hosts"}
+B3_SOURCE_KEYS = {"name", "flags", "traj", "start", "frames"}
+HOST_KEYS = {"name", "flags", "traj"}
+NA_PAIRS = ("Fe-Na", "C-Na", "N-Na", "Na-Na")
+SITE_TOL = 1e-6   # A: lattice and host start agree on every site
+KEEP_TOL = 1e-6   # A: the placement keeps the motif's own distances
+H_CUT = 1.6       # A: an H farther than this from every O is in no water molecule
 MANIFEST_HEAD = ["index", "source", "frame", "step", "time_ps", "group", "config_type",
                  "pair", "d_A", "d_train_A", "rel_exit", "n_flags", "flagged_pairs",
                  "anchor_of", "n_atoms"]
@@ -253,6 +305,382 @@ def set_a(config, outdir, root=REPO, commit=None):
     return info, rows
 
 
+class Drop(Exception):
+    """A built frame that fails a check: dropped and counted."""
+
+
+def positive(v, zero=False):
+    ok = isinstance(v, (int, float)) and not isinstance(v, bool)
+    return ok and (v >= 0 if zero else v > 0)
+
+
+def load_config_b3(path, root):
+    with open(path) as f:
+        cfg = json.load(f)
+    if not isinstance(cfg, dict):
+        raise FramesError("{}: not a JSON object".format(path))
+    unknown = sorted(set(cfg) - B3_KEYS)
+    missing = sorted(B3_KEYS - {"description"} - set(cfg))
+    if unknown or missing:
+        raise FramesError("{}: unknown keys {}, missing keys {}".format(path, unknown, missing))
+    for k in ("dt_fs", "spacing_ps", "water_radius_A"):
+        if not positive(cfg[k]):
+            raise FramesError("{}: {} must be a positive number".format(path, k))
+    if not positive(cfg["host_min_ps"], zero=True):
+        raise FramesError("{}: host_min_ps must be a number >= 0".format(path))
+    kinds = cfg["na_pairs"]
+    if (not isinstance(kinds, list) or not kinds or len(set(kinds)) != len(kinds)
+            or not set(kinds) <= set(NA_PAIRS)):
+        raise FramesError("{}: na_pairs must be distinct kinds of {}".format(path, NA_PAIRS))
+    if isinstance(cfg["seed"], bool) or not isinstance(cfg["seed"], (str, int)) \
+            or str(cfg["seed"]) == "":
+        raise FramesError("{}: seed must be a non-empty string or an integer".format(path))
+    for key, keys in (("sources", B3_SOURCE_KEYS), ("hosts", HOST_KEYS)):
+        if not isinstance(cfg[key], list) or not cfg[key]:
+            raise FramesError("{}: {} must be a non-empty list".format(path, key))
+        names = set()
+        for s in cfg[key]:
+            if not isinstance(s, dict) or set(s) != keys:
+                raise FramesError("{}: each of {} has exactly the keys {}".format(
+                    path, key, sorted(keys)))
+            if not NAME_RE.match(str(s["name"])) or s["name"] in names:
+                raise FramesError("{}: {} name {!r}: letters, digits, '.', '-'; unique".format(
+                    path, key, s["name"]))
+            names.add(s["name"])
+            for k in ("flags", "traj", "start"):
+                if k in s:
+                    s[k] = os.path.join(root, s[k])
+    for s in cfg["sources"]:
+        fr = s["frames"]
+        if (not isinstance(fr, list) or len(fr) != 2
+                or not all(isinstance(x, int) and not isinstance(x, bool) for x in fr)
+                or not 0 <= fr[0] <= fr[1]):
+            raise FramesError("{}: source {}: frames must be [lo, hi], 0 <= lo <= hi".format(
+                path, s["name"]))
+    for k in ("train_tsv", "lattice", "host_start"):
+        cfg[k] = os.path.join(root, cfg[k])
+    return cfg
+
+
+def site_map(lattice, host_start):
+    """Lattice atom i (1-based) sits on the site of host atom (i - 1) % n + 1: same element
+    and the same position modulo the host cell. -> (lattice box, host box, host elements,
+    largest site mismatch in A)."""
+    lbox, _, lat = nr.read_data(lattice)
+    hbox, _, host = nr.read_data(host_start)
+    n = len(host)
+    if len(lat) % n:
+        raise FramesError("{}: {} atoms, not a multiple of the host's {}".format(
+            lattice, len(lat), n))
+    for k in range(3):
+        r = lbox[k] / hbox[k]
+        if round(r) < 1 or abs(r - round(r)) > 1e-9:
+            raise FramesError("{}: cell {} is not a multiple of the host cell {}".format(
+                lattice, lbox, hbox))
+    worst = 0.0
+    for i, el, p in lat:
+        _, hel, q = host[(i - 1) % n]
+        if el != hel:
+            raise FramesError("lattice atom {} is {}, host atom {} is {}".format(
+                i, el, (i - 1) % n + 1, hel))
+        worst = max(worst, nps.norm(nps.vec(p, q, hbox)))
+    if worst > SITE_TOL:
+        raise FramesError("{} and {}: site mismatch up to {:.3g} A".format(
+            lattice, host_start, worst))
+    return lbox, hbox, [el for _, el, _ in host], worst
+
+
+def dist(p, q, box):
+    return nps.norm(nps.vec(p, q, box))
+
+
+def train_min(dtr, a, b):
+    d = dtr[cs.PAIR_OF[(cs.EL[a], cs.EL[b])]]
+    if d is None:
+        raise FramesError("no training minimum for {}-{}".format(a, b))
+    return d
+
+
+def water_hydrogens(sym, pos, box, oxygens):
+    """-> {O: [H]} (0-based) for the given O: the H whose nearest O (minimum image) it is."""
+    all_o = [k for k, s in enumerate(sym) if s == "O"]
+    out = {o: [] for o in oxygens}
+    for h, s in enumerate(sym):
+        if s != "H" or not any(dist(pos[o], pos[h], box) < H_CUT for o in oxygens):
+            continue
+        near = min(all_o, key=lambda o: (dist(pos[o], pos[h], box), o))
+        if near in out:
+            out[near].append(h)
+    return out
+
+
+def motifs(rows, sym):
+    """Flags of one frame -> [(Na set (0-based), flags)], merged on shared Na, by first Na."""
+    groups = []
+    for f in rows:
+        nas = {x - 1 for x in f[3:5] if sym[x - 1] == "Na"}
+        if not nas:
+            raise FramesError("flag {} {} {}: no Na".format(f[0], f[3], f[4]))
+        g = [set(nas), [f]]
+        for h in [h for h in groups if h[0] & nas]:
+            g[0] |= h[0]
+            g[1] += h[1]
+            groups.remove(h)
+        groups.append(g)
+    return sorted(((frozenset(g[0]), g[1]) for g in groups), key=lambda g: min(g[0]))
+
+
+def transplant(src, nas, host, n_host, cfg, dtr, caps):
+    """One motif into one host frame -> (positions, record); Drop if a check fails.
+    src and host are (sym, pos, box); nas the motif's Na (0-based, source indices)."""
+    ssym, spos, sbox = src
+    hsym, hpos, hbox = host
+    nas = sorted(nas)
+    fe = [k for k, s in enumerate(ssym) if s == "Fe"]
+    d_ref, ref = min((dist(spos[n], spos[f], sbox), f) for n in nas for f in fe)
+    o_m = sorted(o for o, s in enumerate(ssym) if s == "O" and
+                 min(dist(spos[n], spos[o], sbox) for n in nas) < cfg["water_radius_A"])
+    hw = water_hydrogens(ssym, spos, sbox, o_m)
+    rec = {"motif_na": [n + 1 for n in nas], "motif_water_o": [o + 1 for o in o_m],
+           "ref_fe": ref + 1, "ref_fe_d_A": round(d_ref, 6), "host_fe": ref % n_host + 1}
+    for o in o_m:
+        if len(hw[o]) != 2:
+            raise Drop("motif water: O {} has {} H".format(o + 1, len(hw[o])))
+    motif = [(n, "Na") for n in nas] + [(a, ssym[a]) for o in o_m for a in [o] + sorted(hw[o])]
+    origin = hpos[ref % n_host]
+    placed = {}
+    for a, _ in motif:
+        v = nps.vec(spos[ref], spos[a], sbox)
+        placed[a] = [(origin[k] + v[k]) % hbox[k] for k in range(3)]
+    half = min(hbox) / 2.0
+    kept = [(n, ref, spos[ref], origin) for n in nas if dist(spos[n], spos[ref], sbox) < half]
+    kept += [(a, b, spos[b], placed[b]) for x, a in enumerate(nas) for b in nas[x + 1:]]
+    for a, b, p_src, p_host in kept:
+        if abs(dist(spos[a], p_src, sbox) - dist(placed[a], p_host, hbox)) > KEEP_TOL:
+            raise FramesError("motif atoms {} {}: distance not kept".format(a + 1, b + 1))
+    free = [k for k, s in enumerate(hsym) if s == "Na"]
+    slot = {}
+    for n in nas:
+        if not free:
+            raise FramesError("host has fewer Na than motif {}".format(rec["motif_na"]))
+        k = min(free, key=lambda k: (dist(placed[n], hpos[k], hbox), k))
+        slot[n] = k
+        free.remove(k)
+    # waters (D1: host atom count and order kept)
+    host_o = [k for k, s in enumerate(hsym) if s == "O"]
+    hh = water_hydrogens(hsym, hpos, hbox, host_o)
+    if any(len(hh[o]) != 2 for o in host_o) or \
+            sum(len(v) for v in hh.values()) != hsym.count("H"):
+        raise Drop("host water: not every O has 2 H, or an H is in no water")
+    mol = {o: [o] + sorted(hh[o]) for o in host_o}
+
+    def gap(o):
+        return min(dist(placed[m], hpos[a], hbox) - train_min(dtr, hsym[a], el)
+                   for a in mol[o] for m, el in motif)
+    clash = sorted(o for o in host_o if gap(o) < 0)
+    if len(clash) > len(o_m):
+        raise Drop("waters: {} host waters clash, the motif has {}".format(len(clash), len(o_m)))
+
+    def near(o):
+        return (min(dist(placed[m], hpos[a], hbox) for a in mol[o] for m, _ in motif), o)
+    extra = sorted((o for o in host_o if o not in clash), key=near)[:len(o_m) - len(clash)]
+    gone = sorted(clash + extra)
+    pos = [list(p) for p in hpos]
+    for n in nas:
+        pos[slot[n]] = placed[n]
+    for o_src, o_host in zip(o_m, gone):
+        for a, b in zip([o_src] + sorted(hw[o_src]), mol[o_host]):
+            pos[b] = placed[a]
+    rec.update({"na_slots": [slot[n] + 1 for n in nas], "host_waters_clash": len(clash),
+                "host_waters_extra": len(extra), "water_slots_o": [o + 1 for o in gone]})
+    mna = {slot[n] for n in nas}
+    for n in nas:
+        k = slot[n]
+        for kind in cfg["na_pairs"]:
+            a, b = kind.split("-")
+            other = a if b == "Na" else b
+            for q, s in enumerate(hsym):
+                if s == other and q not in mna:
+                    d = dist(pos[k], pos[q], hbox)
+                    if d < caps[kind] - D_TOL:
+                        raise Drop("depth: {} {:.4f} A < cap {:.4f} (atoms {} {})".format(
+                            kind, d, caps[kind], k + 1, q + 1))
+    keep = [k for k in range(len(pos)) if k not in mna]
+    mins = cs.pair_minima([hsym[k] for k in keep], [pos[k] for k in keep], hbox)
+    for key in sorted(mins):
+        d, i, j = mins[key]
+        tr = dtr[key]
+        if tr is None or d < tr:
+            raise Drop("coverage: {} {:.4f} A < {} (atoms {} {})".format(
+                cs.PAIRS[key], d, cs.fmt(tr), keep[i] + 1, keep[j] + 1))
+    return pos, rec
+
+
+def host_order(seed, cands):
+    """Candidates (host, frame) in the order of sha256("seed:host:frame")."""
+    def key(c):
+        return hashlib.sha256("{}:{}:{}".format(seed, c[0], c[1]).encode()).hexdigest()
+    return sorted(cands, key=key)
+
+
+def set_b3(config, outdir, root=REPO, commit=None):
+    commit = commit or nps.git_commit(root)
+    if os.path.exists(outdir):
+        raise FramesError("{}: exists".format(outdir))
+    cfg = load_config_b3(config, root)
+    dtr = cs.read_train(cfg["train_tsv"])
+    dt, kinds = cfg["dt_fs"], cfg["na_pairs"]
+    lbox, hbox, hels, worst = site_map(cfg["lattice"], cfg["host_start"])
+    _, _, lat = nr.read_data(cfg["lattice"])
+    lels, n_host = [el for _, el, _ in lat], len(hels)
+    h_inp = check_timestep(cfg["host_start"], dt)
+
+    # sources: Na-kind flags in range, selection, depth caps
+    caps, cap_from, picked, srcinfo = {}, {}, [], []
+    for src in cfg["sources"]:
+        inp = check_timestep(src["start"], dt)
+        box, _, atoms = nr.read_data(src["start"])
+        if [el for _, el, _ in atoms] != lels or any(abs(box[k] - lbox[k]) > 1e-9
+                                                     for k in range(3)):
+            raise FramesError("{}: elements or cell differ from the lattice".format(src["start"]))
+        lo, hi = src["frames"]
+        allflags, fl = read_flags(src["flags"]), {}
+        for k, (step, rows) in allflags.items():
+            rows = [r for r in rows if r[0] in kinds]
+            if lo <= k <= hi and rows:
+                fl[k] = (step, rows)
+                for r in rows:
+                    if r[0] not in caps or r[1] < caps[r[0]]:
+                        caps[r[0]], cap_from[r[0]] = r[1], "{} frame {}".format(src["name"], k)
+        keep, anchors, close = select(fl, dt, cfg["spacing_ps"])
+        want, got = set(keep), {}
+        for k, (step, sym, pos) in enumerate(nps.iter_lammps_xyz(src["traj"])):
+            if k in want:
+                if step != fl[k][0] or sym != lels:
+                    raise FramesError("{} frame {}: step or elements differ from flags.tsv or "
+                                      "the start".format(src["traj"], k))
+                got[k] = (step, sym, pos)
+                if len(got) == len(want):
+                    break
+        if set(got) != want:
+            raise FramesError("{}: frames {} of flags.tsv not in the traj".format(
+                src["traj"], sorted(want - set(got))))
+        n_motifs = 0
+        for k in keep:
+            step, sym, pos = got[k]
+            check_flags("{} frame {}".format(src["name"], k), allflags[k][1],
+                        cs.pair_minima(sym, pos, box), dtr)
+            for nas, rows in motifs(fl[k][1], sym):
+                picked.append((src["name"], k, step, (sym, pos, box), nas, rows,
+                               [p for p in anchors.get(k, []) if p in {r[0] for r in rows}]))
+                n_motifs += 1
+        srcinfo.append({"name": src["name"], "frames": [lo, hi], "n_flagged_frames": len(fl),
+                        "n_kept": len(keep), "n_anchor_frames": len(anchors),
+                        "n_close_anchor_pairs": close, "n_motifs": n_motifs,
+                        "flags": {"path": src["flags"], "sha256": nps.sha256(src["flags"])},
+                        "traj": {"path": src["traj"], "sha256": nps.sha256(src["traj"])},
+                        "start": {"path": src["start"], "sha256": nps.sha256(src["start"])},
+                        "in_lmp": {"path": inp, "sha256": nps.sha256(inp)}})
+    for kind in kinds:
+        if kind not in caps:
+            caps[kind], cap_from[kind] = train_min(dtr, *kind.split("-")), "training minimum"
+
+    # hosts: unflagged frames at or after host_min_ps, sha256 order, one per motif
+    cands, hostinfo = [], []
+    for h in cfg["hosts"]:
+        hflags = read_flags(h["flags"])
+        n = 0
+        for k, (step, _, _) in enumerate(nps.iter_lammps_xyz(h["traj"])):
+            n += 1
+            if k not in hflags and step * dt / 1000.0 >= cfg["host_min_ps"] - T_TOL:
+                cands.append((h["name"], k))
+        hostinfo.append({"name": h["name"], "n_frames": n, "n_flagged": len(hflags),
+                         "flags": {"path": h["flags"], "sha256": nps.sha256(h["flags"])},
+                         "traj": {"path": h["traj"], "sha256": nps.sha256(h["traj"])}})
+    n_cands = len(cands)
+    order = host_order(cfg["seed"], cands)
+    if len(order) < len(picked):
+        raise FramesError("{} host frames for {} motifs".format(len(order), len(picked)))
+    use = order[:len(picked)]
+    frames_of = {}
+    for h in cfg["hosts"]:
+        need = {k for name, k in use if name == h["name"]}
+        for k, (step, sym, pos) in enumerate(nps.iter_lammps_xyz(h["traj"])):
+            if k in need:
+                if sym != hels:
+                    raise FramesError("{} frame {}: elements differ from host_start".format(
+                        h["traj"], k))
+                bad = [cs.PAIRS[key] for key, (d, _, _) in cs.pair_minima(sym, pos, hbox).items()
+                       if dtr[key] is None or d < dtr[key]]
+                if bad:
+                    raise FramesError("{} frame {}: flagged ({}) but not in its flags.tsv".format(
+                        h["traj"], k, ",".join(bad)))
+                frames_of[(h["name"], k)] = (step, sym, pos)
+
+    # build
+    frames, rows, built, dropped = [], [], [], []
+    for (name, k, step, src, nas, fl_m, anc), hkey in zip(picked, use):
+        hstep, hsym, hpos = frames_of[hkey]
+        where = {"source": name, "frame": k, "step": step, "host": hkey[0], "host_frame": hkey[1],
+                 "host_step": hstep}
+        try:
+            pos, rec = transplant(src, nas, (hsym, hpos, hbox), n_host, cfg, dtr, caps)
+        except Drop as e:
+            where.update({"motif_na": sorted(n + 1 for n in nas), "reason": str(e)})
+            dropped.append(where)
+            continue
+        pair, d, d_train, _, _ = best_flag(fl_m)
+        t = step * dt / 1000.0
+        ids = "-".join(str(n) for n in rec["motif_na"])
+        group = "{}_f{:03d}_na{}".format(name, k, ids)
+        ct = "dc1_B3_" + pair
+        extra = ("config_type={} dc1_set=B3 dc1_source={} dc1_step={} dc1_group={} "
+                 "dc1_host={}:{} dc1_motif_na={}".format(ct, name, step, group, hkey[0], hstep, ids))
+        frames.append((hsym, pos, hbox, extra))
+        rex = rel_exit(d, d_train)
+        rows.append([len(rows), name, k, step, "{:.4f}".format(t), group, ct, pair, cs.fmt(d),
+                     cs.fmt(d_train), "inf" if rex == math.inf else "{:.4f}".format(rex),
+                     len(fl_m), ",".join(sorted({f[0] for f in fl_m})), ",".join(anc) or "-",
+                     len(hsym)])
+        where.update(rec)
+        where["index"] = len(rows) - 1
+        built.append(where)
+    os.makedirs(outdir)
+    fx, mf = os.path.join(outdir, "frames.xyz"), os.path.join(outdir, "manifest.tsv")
+    with open(fx, "w") as f:
+        for sym, pos, box, extra in frames:
+            nps.write_frame(f, sym, pos, box, extra)
+    with open(mf, "w") as f:
+        f.write("\t".join(MANIFEST_HEAD) + "\n")
+        for r in rows:
+            f.write("\t".join(str(x) for x in r) + "\n")
+    with open(os.path.join(outdir, "SHA256SUMS"), "w") as f:
+        f.write("{}  frames.xyz\n{}  manifest.tsv\n".format(nps.sha256(fx), nps.sha256(mf)))
+    reasons = {}
+    for d in dropped:
+        r = d["reason"].split(":")[0]
+        reasons[r] = reasons.get(r, 0) + 1
+    info = {"commit": commit, "set": "B3",
+            "config": {"path": os.path.abspath(config), "sha256": nps.sha256(config)},
+            "train_tsv": {"path": cfg["train_tsv"], "sha256": nps.sha256(cfg["train_tsv"])},
+            "lattice": {"path": cfg["lattice"], "sha256": nps.sha256(cfg["lattice"])},
+            "host_start": {"path": cfg["host_start"], "sha256": nps.sha256(cfg["host_start"]),
+                           "in_lmp": {"path": h_inp, "sha256": nps.sha256(h_inp)}},
+            "site_mismatch_A": worst, "dt_fs": dt, "spacing_ps": cfg["spacing_ps"],
+            "na_pairs": kinds, "water_radius_A": cfg["water_radius_A"],
+            "host_min_ps": cfg["host_min_ps"], "seed": cfg["seed"],
+            "caps_A": {k: caps[k] for k in kinds}, "caps_from": {k: cap_from[k] for k in kinds},
+            "d_tol_A": D_TOL, "keep_tol_A": KEEP_TOL, "sources": srcinfo, "hosts": hostinfo,
+            "n_host_candidates": n_cands, "n_motifs": len(picked), "n_frames": len(rows),
+            "n_dropped": len(dropped), "dropped_by_reason": reasons, "built": built,
+            "dropped": dropped, "frames_xyz_sha256": nps.sha256(fx),
+            "manifest_sha256": nps.sha256(mf)}
+    with open(os.path.join(outdir, "info.json"), "w") as f:
+        json.dump(info, f, indent=2)
+        f.write("\n")
+    return info, rows
+
+
 def check_sums(setdir):
     """SETDIR/SHA256SUMS -> {name: sha256}, after checking every listed file."""
     sums = {}
@@ -331,17 +759,22 @@ def main(argv=None):
     p = sub.add_parser("set-a")
     p.add_argument("config")
     p.add_argument("outdir")
+    p = sub.add_parser("set-b3")
+    p.add_argument("config")
+    p.add_argument("outdir")
     p = sub.add_parser("pick")
     p.add_argument("setdir")
     p.add_argument("outdir")
     p.add_argument("indices", type=int, nargs="+")
     a = ap.parse_args(argv)
-    if a.cmd not in ("set-a", "pick"):
+    if a.cmd not in ("set-a", "set-b3", "pick"):
         ap.print_help()
         return 2
     try:
         if a.cmd == "pick":
             info, rows = pick(a.setdir, a.outdir, a.indices)
+        elif a.cmd == "set-b3":
+            info, rows = set_b3(a.config, a.outdir)
         else:
             info, rows = set_a(a.config, a.outdir)
     except (FramesError, cs.ScreenError, nps.ScanError, nr.RestraintError, OSError,
@@ -352,6 +785,18 @@ def main(argv=None):
         for r in rows:
             print("index {}: {} frame {} (step {}), {} {} A, {} atoms".format(
                 r[0], r[1], r[2], r[3], r[7], r[8], r[-1]))
+        print("wrote {}/frames.xyz (sha256 {})".format(a.outdir, info["frames_xyz_sha256"]))
+        return 0
+    if a.cmd == "set-b3":
+        for s in info["sources"]:
+            print("{:<16} frames {}-{}: {} flagged, {} kept, {} motifs".format(
+                s["name"], s["frames"][0], s["frames"][1], s["n_flagged_frames"], s["n_kept"],
+                s["n_motifs"]))
+        print("caps: " + ", ".join("{} {:.4f} ({})".format(k, v, info["caps_from"][k])
+                                   for k, v in info["caps_A"].items()))
+        print("hosts: {} candidate frames".format(info["n_host_candidates"]))
+        print("set B3: {} motifs, {} built, {} dropped {}".format(
+            info["n_motifs"], info["n_frames"], info["n_dropped"], info["dropped_by_reason"]))
         print("wrote {}/frames.xyz (sha256 {})".format(a.outdir, info["frames_xyz_sha256"]))
         return 0
     for s in info["sources"]:
