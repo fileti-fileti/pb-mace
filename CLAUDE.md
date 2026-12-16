@@ -143,7 +143,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-16 — neumann
+- Updated: 2026-12-16 — sdumont
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
   PB(100)/water slab (ADR-0015), `data/slab100-thick/`. Production model: A3 (ADR-0020;
   no replay, MSE, MP-0b3 medium + ZBL), ID-10 yes (`docs/a3-validation.md`): 15/15
@@ -162,8 +162,8 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     (`docs/directed-cycle-1.md`): decisions 1–3, 5–7 approved (sets A, B1, B2, B3;
     split; ID-12, ID-13 pending in `docs/claims.md`); decision 4 (label budget) open. Set
     A: 106 frames (`results/dc1-set-a-v3/`); label pilot of 2 frames
-    (`results/dc1-pilot/`). A3 stays until A4 passes its claims. B1 tool:
-    `src/dc1_windows.py` (`fcd089f`; no config yet).
+    (`results/dc1-pilot/`). A3 stays until A4 passes its claims. Set B1:
+    `configs/dc1/b1_windows.json` (`1d3e742`), job 11789710 RUNNING (`runs/dc1-b1-windows`).
   - Stop test (ADR-0025, supersedes ADR-0022 item 2): the production model runs the 3×3
     at the production length (2 × 60 ps now) and passes ID-13's rule; the production
     slab claim is the stop test (its rule carries that pass rule).
@@ -183,8 +183,8 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 - Now (neumann):
   - Label pilot 2 (4672) at its end: ledger; spin gate 3.90/0.70 (as `results/dc1-pilot-labels/gate_3.90_0.70.txt`); time per frame per size; register `results/dc1-pilot2-labels/`; then decision 4.
 - Now (SDumont):
-  - Set B1: config `configs/dc1/b1_*.json` (agent proposes the `slab100-train-1x1` start frame, the pairs with the nearest same-side partner, K, `dump_every` 100); commit; `dev` + `check`; `build`; the 9 windows (job, ask first).
-  - Set B3 transplant tool (`docs/directed-cycle-1.md`, §1) with a test.
+  - Set B1 (11789710) at its end: per-window status; ledger; coverage screen of the 9 trajectories; frame-selection rule (agent's proposal: frames before the first framework pair below 0.9 × its A3 training minimum; owner's ok); register.
+  - Set B3 transplant tool (`docs/directed-cycle-1.md`, §1) with a test; plan shown to the owner first.
   - Set B2 frames with `src/na_pair_scan.py build` (agent proposes the 1×1 frame and the Na pair).
 - Later:
   - A slab-water claim in place of ID-7, with A4 after ID-13 (owner); its rule carries ADR-0025's stop-test pass rule (item 4).
@@ -211,6 +211,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Directed cycle 1: decision 4 (label budget) from pilots 1 and 2, after 4672; agent's proposal: pilot labels that pass the gate go into `consolidado-dc1` as set A labels (same protocol).
   - `docs/label-protocol.md` TODO: is `chute.wfn` the interface-1np AIMD wavefunction at i = 5500?
   - ID-7 runs 11785272–11785274 (DONE, not used by any claim): register their logs?
+  - `runs/dc1-b1-dev` (B1 pair-zero check, 9/9 PASS): register it, as `na-restraint-dev-*`?
   - Dataset: which labelled subsystems outside `consolidado` exist (all 20 config types are in already); which run "nem chegou a evoluir".
   - Paper on cubo222 and the interface: scope of dynamics (diffusion), DFT single points on MLMD frames (agent's proposals 2026-12-06).
   - v3: brief sha256 mismatch; the duplicate v3 files in `/scratch/acmes/eudes.fileti3/` (delete?); (a) targeted DFT data "vamos discutir mais".
@@ -222,5 +223,5 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
 - Last sync — neumann: 2026-12-16, end-of-session commit on top of `45ce201`
-- Last sync — sdumont: 2026-12-16, end-of-session commit on top of `bd1dd6c`
+- Last sync — sdumont: 2026-12-16, end-of-session commit on top of `1d3e742`
 <!-- END STATUS -->

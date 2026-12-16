@@ -15,6 +15,73 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-16 — sdumont — set B1 config, dev check and job 11789710
+- Goal: the Now task (SDumont): set B1 config, `dev` + `check`, `build`, the 9 windows.
+- Done:
+  - `/start-session`: tree clean, behind `origin` by 4 (neumann's `42b1540`, `51cc28e`,
+    `45ce201`, `a8f27df`); `git pull --ff-only origin main`. All registered results'
+    checksums OK; 0 ended project jobs outside the ledger.
+  - Start frame read (session scratchpad): first `interface_longa` frame of
+    `data/consolidado/train.xyz` (frame 1352). Fe planes at z −1.3, 3.8, 8.9, 14.0 Å
+    (unwrapped); the 8 Na are all in cages: 260–262 in the lower surface cage layer,
+    263–264 in the middle one, 265–267 in the upper surface one.
+  - 3×3 facts used for the choice:
+    - M1's surface Fe 2882 is FeC6 (`runs/mlmd-a3-f32-slab100-thick-3x3/start.data`);
+    - the collapsing pair 2733/3551 starts at z 29.58 and 25.97 Å, on the two sides of
+      the sub-surface Fe plane at 27.6 Å;
+    - Na-Na flags of `results/coverage-screen-a3/slab100-thick-3x3-rep1/flags.tsv` in
+      frames 0–98 (B3's source range): 2726-2727 in 50 frames (min 2.6829 Å), 2730-2732
+      in 1 (3.4195 Å), 1499-2320 in 1 (3.5021 Å); none on the collapsing pair. The step
+      3 sources (`results/mlmd-a3-restraint-f90/screen-rep{1,2}/flags.tsv`, rep1 frames
+      1–8, rep2 frames 1–13) flag 2726-2727 only.
+  - `1d3e742`: `configs/dc1/b1_windows.json`.
+  - `dev` (`runs/dc1-b1-dev`, 38 s on the login node) and `check`: 9/9 PASS; max |dF|
+    4.971e-11 eV/Å; E LAMMPS = E analytic in every window (NaNa-2.40: 678.04434341 eV);
+    `f_wnd` at step 0 ≤ 2.132e-11 eV; dump steps 0, 100, 200, 300.
+  - `build` at `1d3e742`: `runs/dc1-b1-windows` (`sequana_gpu`, 03:00:00, 6 CPUs,
+    `--exclude sdumont8042`).
+  - Job 11789710 submitted: RUNNING on sdumont8066 since 2026-12-16T16:07:22; NaNa-2.40
+    started 16:07:23.
+  - `docs/directed-cycle-1.md`, set B1: the config and the job.
+  - Ledger: 0 rows added; 52 ended jobs outside the project skipped (all
+    `alcl3-urea-mlmd-store`).
+  - Suite: 268 OK (36 skipped), `/usr/bin/python3` 3.6.8.
+- Results: none (11789710 running). Wall estimate: the train-1x1 production replicas of
+  11785274 ran at 7.557 and 7.649 timesteps/s (their `log.lammps`), so 9 × 3000 steps
+  take about 1 h.
+- Decisions:
+  - B1 config (owner: "aprovo"). Agent's justification:
+    - start: the ID-7 train-1x1 start, already in the form `dc1_windows` reads;
+    - Na-Na 264/266 (5.00 Å, vertical, through the Fe plane at 8.9 Å): the geometry of
+      the collapsing pair and of ID-11, which only B1 can put in train (B2 goes to
+      valid; B3's sources flag the lateral pair 2726/2727 only);
+    - Fe-Na 7/262 (3.30 Å) and C-Na 50/262 (2.41 Å): the shortest of each kind in the
+      frame; Fe 7 is FeC6 of the outer plane, as M1's Fe 2882; C 50 is bonded to Fe 7;
+    - K 100 eV/Å²: A3's Na-Na force reaches 8.7 eV/Å in ID-11's rigid scan, an offset
+      F/(2K) of 0.04 Å (0.17 Å at ADR-0023's 25, over half the 0.3 Å window step);
+      thermal spread 0.012 Å at 350 K; spring period ≥ 12.7 fs (C-Na) at dt 1 fs;
+    - ramp 500 + hold 2500 steps (decision 2's 3 ps, the ramp is the 0.5 ps
+      discarded); `seed_base` 6000 (seeds used before: 1001–5002).
+  - Build on `sequana_gpu`, 3 h (owner: "ok, roda o build e mostra o job.sbatch"): one
+    job runs the 9 windows in turn, about 1 h, above `sequana_gpu_dev`'s 20 min; 3 h
+    covers the check-speed estimate (2.2 h).
+  - Submission (owner: "ok, submete o B1").
+  - Agent's proposal, not decided: B1 frames are kept only before the window's first
+    framework pair below 0.9 × its A3 training minimum (decision 6's breakup rule), read
+    with `src/coverage_screen.py` before any transfer.
+- Problems:
+  - The status block's "nearest same-side partner" was ambiguous. The nearest Na-Na pair
+    within one surface cage layer (260/261, 4.49 Å) has the lateral geometry that B3
+    already holds, while the 3×3 collapse was a vertical pair. The owner approved the
+    vertical pair.
+  - The 50-step check speed (3.4 steps/s) is half the train-1x1 production speed, so
+    wall estimates taken from checks are about 2× too high.
+- Next:
+  - 11789710 at its end: per-window status, ledger, coverage screen of the 9
+    trajectories, frame-selection rule (owner's ok), register.
+  - B3 transplant tool (plan shown to the owner first); B2 frames.
+  - neumann: 4672 at its end → decision 4.
+
 ## 2026-12-16 — neumann — label pilot 2 built and submitted (4672)
 - Goal: the Now task: label pilot 2 (`configs/dc1/pilot2_labels.json`), after the owner's
   ok.

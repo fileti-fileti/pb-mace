@@ -94,6 +94,19 @@ training set, give a model (A4) that:
       ≈ 2.2 h of one V100.
     - The Na contacts of the step 3 run before its framework breakup lie within these
       windows (What the detector found), so no window is added.
+    - Config `configs/dc1/b1_windows.json` (`1d3e742`; owner 2026-12-16, "aprovo"):
+      - start: first `interface_longa` frame of `data/consolidado/train.xyz` (frame 1352,
+        the ID-7 train-1x1 start);
+      - pairs (LAMMPS ids): Na-Na 264/266 (5.00 Å), the vertical geometry of the
+        collapsing 3×3 pair 2733/3551, through an Fe plane; no B3 source flags it (their
+        Na-Na flags are the lateral surface pair 2726/2727, which enters through B3). Fe-Na 7/262 (3.30 Å; Fe 7
+        is FeC6 of the outer plane, as Fe 2882). C-Na 50/262 (2.41 Å; C 50 is bonded to
+        Fe 7);
+      - K 100 eV/Å²: offset F/(2K) 0.04 Å at A3's largest Na-Na force in ID-11's rigid
+        scan (8.7 eV/Å; 0.17 Å at ADR-0023's 25); ramp 500 + hold 2500 steps;
+        `seed_base` 6000.
+    - Job 11789710 (`runs/dc1-b1-windows`, `sequana_gpu`). The train-1x1 production
+      replicas ran at 7.6 steps/s, so the 9 windows take about 1 h.
   - **B3, transplant from the 3×3** (approved, decision 7). The Na environment that
     broke the 3×3, moved into the 411-atom thick 1×1 cell. The 3×3 is that cell repeated
     3×3 (30.261 = 3 × 10.087 Å, 3699 = 9 × 411 atoms), and before the breakup its
