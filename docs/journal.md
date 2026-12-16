@@ -15,6 +15,54 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-16 — neumann — label pilot 2 built and submitted (4672)
+- Goal: the Now task: label pilot 2 (`configs/dc1/pilot2_labels.json`), after the owner's
+  ok.
+- Done:
+  - `/start-session`: clone in sync with `origin` (ahead 0, behind 0), tree clean; all
+    registered results' checksums OK; no ended project job outside the ledger.
+  - Built `runs/dc1-pilot2-labels` with
+    `/usr/bin/python3 -I src/cp2k_label.py build configs/dc1/pilot2_labels.json runs/dc1-pilot2-labels`
+    at `45ce201` (clean tree). Checks:
+    - `job.sbatch` is 4660's, except the job name and the commit in its comment;
+    - `relabel.inp` differs from pilot 1's only in `STEPS` and `LAST_SNAPSHOT` (1 → 4),
+      in both blocks; `prep.inp` is identical;
+    - `indices.txt`: f267 3, 4, 23, 17; f411 72, 57, 103, 68; 4 frames in each
+      `pool_lote.xyz`;
+    - guess per frame: `EXTRAPOLATION USE_GUESS` with `SCF_GUESS RESTART`. f267 starts
+      every frame from `chute.wfn`; f411 starts every frame from `prep-RESTART.wfn`. The
+      label's PROJECT is `rqz`, so it does not overwrite the prep file.
+  - Job 4672 submitted from `runs/dc1-pilot2-labels`. RUNNING on n11; f267
+    `relabel.inp` started 2026-12-16 15:47:07 (`slurm-4672.out`).
+  - The first f267 SCF steps print "unphysical Mulliken charges". Pilot 1's f267 output
+    has this warning 402 times, and that run ended with the gate OK.
+  - Frame count, for decision 4:
+    - set A: 106 frames (43 of 267 atoms, 63 of 411). Pilot 1 labelled 2 of them and
+      pilot 2 labels 8, which leaves 96;
+    - set B is not generated yet. B1 has 9 windows of 5–6 frames each (45–54; the exact
+      number comes from its config, not written yet); B2 has 9 points; B3 is unknown.
+  - Nothing has to be sent to SDumont for set B: the A3 model, the 1×1 and 3×3 MLMD
+    runs and set A's sources are there (set A and the coverage screen were built there,
+    `PROVENANCE.json`).
+  - Ledger: 0 rows added; 22 jobs outside the project skipped. Suite: 268 OK (36
+    skipped), `/usr/bin/python3` 3.6.8.
+- Results: none (4672 is running).
+- Decisions:
+  - Owner: "ok, monta o piloto 2 e mostra o job.sbatch", then "ok, submete o piloto 2 no
+    n11". Agent's justification: pilot 1 measured one frame per size. Its f267 label
+    (2628 s) is above the legacy range, and its f411 label (127 s) restarted from a prep
+    of the same frame, the best case. Pilot 2 measures the cost per frame with the
+    production guess (one prep for several frames) on the deepest Fe-Na frames, the
+    hardest case for the SCF and the gate.
+  - Agent's proposal, not decided: pilot labels that pass the gate go into
+    `consolidado-dc1` as set A labels (same protocol).
+- Problems: none.
+- Next:
+  - At the end of 4672: ledger; spin gate 3.90/0.70 (as
+    `results/dc1-pilot-labels/gate_3.90_0.70.txt`); time per frame per size; register
+    `results/dc1-pilot2-labels/`; then decision 4.
+  - SDumont, while 4672 runs: set B1 config (Now, SDumont).
+
 ## 2026-12-16 — neumann — label pilot 4660 read; set A on neumann; pilot 2 config; sync
 - Goal: pick up the label pilot (4660) and the set A frames the owner brought to neumann
   ("os frames a serem rotulados estao em ... data/dc1-set-a-v3").
