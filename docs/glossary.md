@@ -96,3 +96,4 @@ One line per term.
 - **Host frame** (set B3): an unflagged frame (t ≥ 20 ps) of the A3 thick 1×1 runs into which one motif is transplanted; it gives the built frame its 411 atoms and their order (D1, D3; `src/dc1_frames.py set-b3`).
 - **Site map** (set B3): 3×3 atom id i sits on the site of thick 1×1 atom (i − 1) mod 411 + 1; checked on the two start structures (same element, same position modulo the 1×1 cell).
 - **Depth cap** (set B3, D2): per Na pair kind, the smallest flagged distance over B3's sources; a built frame whose motif Na is closer than that to a non-motif Fe, C, N or Na is dropped.
+- **Framework ratio** (ID-13): a framework pair kind's minimum distance in a frame divided by its A3 training minimum; below 0.9 is a framework breakup (`src/dc1_frames.py set-b1` reports each window's smallest).

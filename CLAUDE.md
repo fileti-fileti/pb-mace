@@ -162,11 +162,12 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     (`docs/directed-cycle-1.md`): decisions 1–3, 5–7 approved (sets A, B1, B2, B3;
     split; ID-12, ID-13 pending in `docs/claims.md`); decision 4 (label budget) open. Set
     A: 106 frames (`results/dc1-set-a-v3/`); label pilot of 2 frames
-    (`results/dc1-pilot/`). A3 stays until A4 passes its claims. Set B1:
-    `configs/dc1/b1_windows.json` (`1d3e742`), job 11789710 RUNNING (`runs/dc1-b1-windows`).
+    (`results/dc1-pilot/`). A3 stays until A4 passes its claims. Set B1: 45 frames of 267
+    atoms (`results/dc1-set-b1/`), 5 per driven window of 11789710
+    (`results/dc1-b1-windows/`; no framework breakup in the 9 windows).
     Set B3: 26 frames of 411 atoms (`results/dc1-set-b3/`; D1–D3, 14 of 40 motifs dropped);
     set B2: 9 scan frames of 411 atoms (`results/dc1-set-b2/`); `src/dc1_frames.py set-b3`,
-    `set-b2`.
+    `set-b2`, `set-b1`.
   - Stop test (ADR-0025, supersedes ADR-0022 item 2): the production model runs the 3×3
     at the production length (2 × 60 ps now) and passes ID-13's rule; the production
     slab claim is the stop test (its rule carries that pass rule).
@@ -185,9 +186,9 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     `pb-mace-store/manuscript/`.
 - Now (neumann):
   - Label pilot 2 (4672) at its end: ledger; spin gate 3.90/0.70 (as `results/dc1-pilot-labels/gate_3.90_0.70.txt`); time per frame per size; register `results/dc1-pilot2-labels/`; then decision 4.
-  - Set B3 and B2 frames (`runs/dc1-set-b{3,2}/frames.xyz`, copied by the owner via the Mac): `sha256sum -c` against `results/dc1-set-b{3,2}/SHA256SUMS` on arrival (ADR-0021).
+  - Set B3, B2 and B1 frames (`runs/dc1-set-b{3,2,1}/frames.xyz`, copied by the owner via the Mac): `sha256sum -c` against `results/dc1-set-b{3,2,1}/SHA256SUMS` on arrival (ADR-0021).
 - Now (SDumont):
-  - Set B1 (11789710) at its end: per-window status; ledger; coverage screen of the 9 trajectories; frame-selection rule (agent's proposal: frames before the first framework pair below 0.9 × its A3 training minimum; owner's ok); B1 frames as a dc1 set (tool with a test); register.
+  - None: the next SDumont step (A4) waits on decision 4 and the labels.
 - Later:
   - A slab-water claim in place of ID-7, with A4 after ID-13 (owner); its rule carries ADR-0025's stop-test pass rule (item 4).
   - `configs/dc1/pilot_labels.json` reads `chute.wfn` and `dftd3.dat` in place from `~/prussian-blue/.../interface-1np/base/` (the agent's copy was denied; the owner's did not reach neumann): copy them to `data/legacy-label-protocol-qz/` (owner) before the legacy tree can move.
@@ -210,7 +211,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - `prep_mace_train.py`: refuse `--max-chain` > 0 on a `*_dev` partition (11778592, journal 2026-12-09).
 - Waiting on owner:
   - Stability: the job's UNSTABLE test misses a structural breakup. The 3×3 production claim reads the coverage screen (ADR-0025); agent's proposal, open for other MLMD readings: the coverage screen as a required step.
-  - Directed cycle 1: decision 4 (label budget) from pilots 1 and 2, after 4672 (frames: A 106, B3 26, B2 9, B1 45–54 expected); agent's proposal: pilot labels that pass the gate go into `consolidado-dc1` as set A labels (same protocol).
+  - Directed cycle 1: decision 4 (label budget) from pilots 1 and 2, after 4672 (frames: A 106, B3 26, B2 9, B1 45; 186 in all); agent's proposal: pilot labels that pass the gate go into `consolidado-dc1` as set A labels (same protocol).
   - `docs/label-protocol.md` TODO: is `chute.wfn` the interface-1np AIMD wavefunction at i = 5500?
   - ID-7 runs 11785272–11785274 (DONE, not used by any claim): register their logs?
   - Dataset: which labelled subsystems outside `consolidado` exist (all 20 config types are in already); which run "nem chegou a evoluir".
@@ -224,5 +225,5 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
 - Last sync — neumann: 2026-12-16, end-of-session commit on top of `45ce201`
-- Last sync — sdumont: 2026-12-16, end-of-session commit on top of `315bcef`
+- Last sync — sdumont: 2026-12-16, end-of-session commit on top of `fbfdb0e`
 <!-- END STATUS -->

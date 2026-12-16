@@ -15,6 +15,77 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-16 — sdumont — B1 windows ended; set B1 built and registered
+- Goal: continued after the end-of-session commit `570578d`: set B1 at the end of 11789710
+  (Now, SDumont).
+- Done:
+  - 11789710: COMPLETED, 01:03:05 (16:07:22–17:10:27, sdumont8066); 9 of 9 windows
+    `rc=0 DONE`, top-level `DONE`; about 7 min per window.
+  - `ae3dd76`: ledger row of 11789710 (3785 s; SDumont unit unknown), committed alone so
+    that `set-b1` ran on a clean tree.
+  - Coverage screen of the 9 trajectories (`src/coverage_screen.py traj`, login node) →
+    `runs/dc1-b1-windows/screen-<window>/`; 31 frames each.
+  - `b7c340c`: `src/dc1_frames.py set-b1`, `tests/test_dc1_b1.py` (2 tests),
+    `configs/dc1/set_b1.json`, the B1 rule in `docs/directed-cycle-1.md`. Written in a
+    scratch copy; suite there 276 OK (`/usr/bin/python3` 3.6.8, 36 skipped; 3.10.20); 276
+    OK in the repo before the commit.
+  - `set-b1` at `b7c340c` → `runs/dc1-set-b1`. `frames.xyz` sha256
+    `3e623c883bc67aabf14cb17860293df76d140580fbeb0071a9b9de1902a5e99a`, the same as the
+    scratch dry run; `sha256sum -c` OK. The flagged pairs of the 45 frames match the
+    screens' `flags.tsv` (0 differences).
+  - `fbfdb0e`: `results/dc1-set-b1/` (`manifest.tsv`, `SHA256SUMS`, `info.json`, as B3
+    and B2); `--check` OK.
+  - `results/dc1-b1-windows/` (48 files: `job.sbatch`, `run_info.json`,
+    `slurm-11789710.out`, `*/in.lmp`, `*/log.lammps`, `screen-*/*.tsv`; precedent
+    `mlmd-a3-restraint-f90`); `--check` OK; in this end-of-session commit.
+  - Glossary: Framework ratio.
+  - Ledger at the end: 0 rows added; 27 ended jobs outside the project skipped.
+  - Suite: 276 OK (36 skipped), `/usr/bin/python3` 3.6.8.
+- Results:
+  - B1 windows (`results/dc1-set-b1/info.json`): every window has 31 frames and no
+    framework breakup. d is the restrained pair over the 5 kept frames.
+
+    | Window | Pair | d kept (Å) | Smallest framework ratio |
+    |---|---|---|---|
+    | NaNa-2.40 | 264-266 | 2.4007–2.4215 | 1.0017 (C-N, frame 13) |
+    | NaNa-2.70 | 264-266 | 2.7009–2.7137 | 0.9985 (C-N, frame 1) |
+    | NaNa-3.00 | 264-266 | 2.9887–3.0029 | 1.0085 (C-N, frame 9) |
+    | NaNa-3.30 | 264-266 | 3.3016–3.3032 | 1.0105 (C-C, frame 6) |
+    | FeNa-2.50 | 7-262 | 2.5006–2.5337 | 1.0054 (C-N, frame 1) |
+    | FeNa-2.70 | 7-262 | 2.7006–2.7168 | 1.0169 (C-N, frame 25) |
+    | FeNa-2.90 | 7-262 | 2.8999–2.9152 | 0.9922 (Fe-N, frame 11) |
+    | CNa-2.00 | 50-262 | 2.0052–2.0269 | 1.0096 (Fe-C, frame 16) |
+    | CNa-2.20 | 50-262 | 2.2035–2.2247 | 1.0182 (C-N, frame 19) |
+
+  - Set B1 (`results/dc1-set-b1/manifest.tsv`): 45 frames of 267 atoms, steps 1000–3000
+    of each window; `dc1_B1_Na-Na` 20, Fe-Na 15, C-Na 10. Flagged pairs per frame: Na-Na
+    17, C-Na + Fe-Na 17, Fe-Na 4, C-Na 4, Fe-Na + Na-Na 3.
+  - Secondary contacts (`results/dc1-b1-windows/screen-*/summary.tsv`): pulling Na 262
+    toward Fe 7 brings it close to Fe 7's C; C-Na reaches 2.1287 Å (FeNa-2.50) and 2.1279 Å
+    (FeNa-2.70) against a training minimum of 2.3229. In the C-Na windows, Fe 7–Na 262
+    reaches 2.7024 Å (CNa-2.00) against 3.0211.
+  - Frames of iteration 1 for decision 4: A 106 (2 in pilot 1, 8 in pilot 2), B3 26, B2 9,
+    B1 45; 186 in all.
+- Decisions:
+  - B1 frame selection (owner: "aprovo"): per window, steps 1000 to 3000 every 500,
+    before its first framework breakup. Agent's justification: the doc's "first 0.5 ps
+    discarded" read both ways (45 or 54 frames). The ramp's last frame (step 500) has the
+    pair just at d0 and the cell not yet relaxed around it. One 267-atom label took 2628 s
+    in pilot 1.
+  - `set-b1` code, run and registration (owner: "aprovo, faz o set-b1 e mostra o diff";
+    then "ok, aplica, commita, roda o set-b1 e registra"). `d0_tol_A` 0.1 Å is a check
+    that refuses the run, not a filter; it was shown in the diff as not approved
+    separately. The largest offset was 0.0337 Å (FeNa-2.50).
+  - `dc1-b1-windows` registered (owner chose "Registrar", the agent's recommended globs).
+- Problems:
+  - No job problem. One test file alone: `python3 -I -m unittest discover -s tests -p
+    test_dc1_b1.py`; `-m unittest tests.test_dc1_b1` fails (`tests/` is not a package).
+- Next:
+  - Transfer of the B3, B2 and B1 `frames.xyz` to neumann via the Mac; `sha256sum -c` on
+    arrival (ADR-0021).
+  - neumann: 4672 at its end → decision 4 with the 186 frames.
+  - `consolidado-dc1` assembly tool once labels exist; then A4 on SDumont.
+
 ## 2026-12-16 — sdumont — sets B3 and B2 built and registered; B1 running
 - Goal: continued after the end-of-session commit `bb67264`: the B3 transplant tool and
   the B2 frames (Now, SDumont) while 11789710 runs.
