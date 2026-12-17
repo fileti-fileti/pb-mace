@@ -97,3 +97,4 @@ One line per term.
 - **Site map** (set B3): 3×3 atom id i sits on the site of thick 1×1 atom (i − 1) mod 411 + 1; checked on the two start structures (same element, same position modulo the 1×1 cell).
 - **Depth cap** (set B3, D2): per Na pair kind, the smallest flagged distance over B3's sources; a built frame whose motif Na is closer than that to a non-motif Fe, C, N or Na is dropped.
 - **Framework ratio** (ID-13): a framework pair kind's minimum distance in a frame divided by its A3 training minimum; below 0.9 is a framework breakup (`src/dc1_frames.py set-b1` reports each window's smallest).
+- **Label stage 1 / 2** (directed cycle 1, decision 4): the two parts of the dc1 labelling: stage 1 the 267-atom frames (set A and B1), stage 2 the 411-atom frames (set A, B3, B2) with one prep per frame; the owner decides after each stage. Not the v3 training stages.

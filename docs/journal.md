@@ -15,6 +15,73 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-17 — neumann — pilot 2 ended in NODE_FAIL; decision 4; label stage 1 on n12
+- Goal: Now (neumann): label pilot 2 (4672) at its end: ledger, spin gate, time per
+  frame, register; then decision 4.
+- Done:
+  - `/start-session`: clone in sync with `origin` (`92d8a31`), tree clean, no pull. All
+    registered results' checksums OK. 4672 ended NODE_FAIL at 2026-12-16T22:08:55 after
+    6:21:51 on n11 (610.9600 core-hours).
+  - neumann outage (owner, as admin; agent read-only checks): n01, n02, n04–n06, n08, n10
+    and n11 "Not responding" since 2026-12-16T22:08:55, no ping, ARP `FAILED` for n10 and
+    n11 on `enp7s0f1`. Owner: `rpower stat` all "on", `rpower reset` at 05:52; n10 pinged
+    at 05:54:36; all 8 `idle` at 05:58 (`ReturnToService = 2`). n03 is down since
+    2025-12-20 and was not reset. 4661 (owner, outside the project, n12) also ended
+    NODE_FAIL at 22:08:55; n12 came back without a reset.
+  - Ledger: 4672 (`f65b807`).
+  - Spin gate 3.90 / 0.70 on pilot 2 (`results/dc1-pilot2-labels/gate_3.90_0.70.txt`,
+    same command as pilot 1): f267 pool 3 ESTADO (Fe3min 4.00, Fe2max 0.75), 4 NAO_CONV
+    (0.74, 3.31), 23 OK, 17 OK; f411 pool 72 ESTADO (3.98, 0.78). f411 frame 57 had not
+    converged when the node failed (outer SCF iteration 7); 103 and 68 did not run.
+  - Time per frame (OT step times summed per frame in `relabel.out`, session script
+    `frame_times.py`): f267 1754, 6490 (NAO_CONV, 1100 steps), 505, 499 s (CP2K total
+    9262.6 s); f411 prep 3613 s (run total), frame 72 99 s, frame 57 ≥ 9544 s (650 steps).
+  - Registered `results/dc1-pilot2-labels/` as partial (24 files, `--check` OK; same
+    globs as pilot 1 with `slurm-4672.out`) (`f65b807`).
+  - Decision 4 in `docs/directed-cycle-1.md` and `docs/label-protocol.md` (`f65b807`).
+  - Stage 1 configs on n11 (`078329f`), built into `runs/dc1-s1-{a267,b1}-labels`, not
+    submitted. Node changed to n12 (`b1df6e2`): `share_node` in `src/cp2k_label.py`
+    (no `--mem=0`, so jobs share a node) with a test; 4 configs
+    `configs/dc1/s1_{a267_1,a267_2,b1_1,b1_2}_labels.json`; the 2 n11 configs removed.
+  - Run dirs at `b1df6e2`: `runs/dc1-s1-{a267-1,a267-2,b1-1,b1-2}-labels` (19, 19, 23, 22
+    frames; blocks of 6–8). Checks: `relabel.inp` differs from pilot 2's f267 only in
+    `STEPS`/`LAST_SNAPSHOT`; `bash -n` OK; each Fe's kind against its C/N neighbours
+    within 2.4 Å (session script `fe_kind_check.py`): 0 mismatches in the 83 frames.
+  - Submitted 4673–4676 on n12 (owner ok), started 06:16:57; `relabel.out` shows 112 MPI
+    processes in each; `CPUAlloc=448`. At 06:19:53 no frame had ended yet.
+  - Ledger at the end: 0 rows added; 16 ended jobs outside the project skipped. Suite:
+    277 OK.
+- Results: `results/dc1-pilot2-labels/` (partial). Pilots 1 and 2 together: 4 OK,
+  2 ESTADO, 1 NAO_CONV of 7 frames. No claim changed (labelling is dataset generation).
+- Decisions:
+  - Owner: "ok, lança o 4672 no ledger e roda o gate"; "ok, registra o dc1-pilot2-labels
+    como parcial"; "ok, leva a decision 4 com os 7 frames" (no rerun of f411 57, 103, 68
+    before decision 4).
+  - Decision 4: owner "ok, aprovado, registra a decision 4"; then "ok, aplica as edições"
+    (text and agent's justification in `docs/directed-cycle-1.md`, Decisions, item 4).
+  - Node: owner "nao, vamos usar o n12; vamos usa-lo inteiro". Agent: 4 jobs of 112 ranks
+    × 1 thread without `--mem=0`, the owner's n12 label layout (zn-proton `umbrella-v1`,
+    "n12 four chains", 2026-12-10; 4602, 4605, 4608, 4610 started together). No
+    benchmark compares it with 2 × 112 or 224 × 2 on n12. Owner: "ok, aplica o diff e gera
+    os 4 run dirs"; "ok, submete os 4 jobs no n12".
+- Problems:
+  - 4672 NODE_FAIL: n11 froze with 7 other nodes at the same time (BMC "on", no ARP).
+    Root cause unknown; the headnode log from 2026-12-16 21:55 to 22:10 was not read
+    (needs root).
+  - The agent first read "the second frame fails in both sizes" as a position effect.
+    The input says otherwise: `EXTRAPOLATION USE_GUESS` with `SCF_GUESS RESTART` from a
+    fixed file (`chute.wfn` for f267, `prep-RESTART.wfn` for f411), so every frame starts
+    from the same guess. Why frames 4 and 57 fail is not known.
+  - Pilot 1 times are CP2K run totals (one frame per run); pilot 2's are OT step sums
+    per frame. Both kinds are in decision 4's record, labelled.
+  - `runs/dc1-s1-a267-labels` and `runs/dc1-s1-b1-labels` (n11 builds, `078329f`) are
+    unused; left in place (`rm -rf` is denied to the agent).
+  - `ssh n10` (publickey) and `ssh n11` (host key verification) failed after the reset;
+    not needed.
+- Next: stage 1 (4673–4676): time per frame on n12 after the first frames; at the end,
+  the gate per block, ledger, register; report the gate rate and cost; stage 2 after the
+  owner's go.
+
 ## 2026-12-16 — neumann — set B frames checked on arrival; pilot 2 running
 - Goal: Now (neumann): set B3, B2 and B1 frames, sha256 on arrival (ADR-0021); 4672 at
   its end.

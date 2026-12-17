@@ -143,7 +143,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-16 — neumann
+- Updated: 2026-12-17 — neumann
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
   PB(100)/water slab (ADR-0015), `data/slab100-thick/`. Production model: A3 (ADR-0020;
   no replay, MSE, MP-0b3 medium + ZBL), ID-10 yes (`docs/a3-validation.md`): 15/15
@@ -159,8 +159,8 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     restraint is not used on the 3×3; the slab waits for A4.
   - Directed cycle (ADR-0022): the 3×3 is the production size; holes found by
     `src/coverage_screen.py` (`results/coverage-screen-a3/`). Iteration 1
-    (`docs/directed-cycle-1.md`): decisions 1–3, 5–7 approved (sets A, B1, B2, B3;
-    split; ID-12, ID-13 pending in `docs/claims.md`); decision 4 (label budget) open. Set
+    (`docs/directed-cycle-1.md`): decisions 1–7 approved (sets A, B1, B2, B3; split;
+    ID-12, ID-13 pending in `docs/claims.md`; decision 4, label budget, 2026-12-17). Set
     A: 106 frames (`results/dc1-set-a-v3/`); label pilot of 2 frames
     (`results/dc1-pilot/`). A3 stays until A4 passes its claims. Set B1: 45 frames of 267
     atoms (`results/dc1-set-b1/`), 5 per driven window of 11789710
@@ -176,9 +176,13 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     (4660, `results/dc1-pilot-labels/`, 96 ranks on n11): gate OK on both frames;
     f267 label 2628 s from `chute.wfn`; f411 prep 1698 s plus label 127 s. Set A frames
     on neumann: `data/dc1-set-a-v3/` (sha256 OK); set B frames: `runs/dc1-set-b{3,2,1}/`
-    (sha256 OK). Pilot 2 (4672, `runs/dc1-pilot2-labels`, `45ce201`; f267 3, 4, 23, 17;
-    f411 72, 57, 103, 68): RUNNING on n11 since 2026-12-16 15:47; f267 frame 1 converged,
-    frame 2 not converged after 8 outer SCF iterations (journal 2026-12-16, neumann).
+    (sha256 OK). Pilot 2 (4672, NODE_FAIL; `results/dc1-pilot2-labels/`, partial): 5 of
+    8 frames written; gate: f267 23, 17 OK, 3 ESTADO, 4 NAO_CONV; f411 72 ESTADO.
+  - Decision 4 (`docs/directed-cycle-1.md`, item 4): all 186 frames in two label stages;
+    passing pilot frames (267: 35, 23, 17; 411: 88) join set A. Stage 1 (83 frames of 267
+    atoms): 4673–4676 RUNNING on n12 since 2026-12-17 06:16:57, 4 jobs of 112 ranks
+    sharing the node (`share_node`), `runs/dc1-s1-{a267-1,a267-2,b1-1,b1-2}-labels`,
+    `b1df6e2`. Stage 2 (96 frames of 411 atoms, one prep per frame) after the owner's go.
   - A3 float32 export (`f32/`, sha256 `86992c26…d8c8f`) was checked on the four ID-7
     systems (`results/mlmd-a3-slab-f32-check/`). RDF window: ADR-0019.
   - v3 (stage 2, epoch 392) is above G1 and not used; ID-8 Q1 yes, ID-9 inconclusive.
@@ -186,12 +190,14 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Na labels: legacy (ADR-0017, ID-4 yes). Pending: ID-1, ID-2. V7 in
     `pb-mace-store/manuscript/`.
 - Now (neumann):
-  - Label pilot 2 (4672) at its end: ledger; spin gate 3.90/0.70 (as `results/dc1-pilot-labels/gate_3.90_0.70.txt`) with its NAO_CONV count; time per frame per size; register `results/dc1-pilot2-labels/`; then decision 4.
+  - Label stage 1 (4673–4676, n12): time per frame on n12 from the first frames; at the end, spin gate 3.90/0.70 per block (as `results/dc1-pilot2-labels/gate_3.90_0.70.txt`), ledger, register; report gate rate and cost to the owner (decision 4).
 - Now (SDumont):
-  - None: the next SDumont step (A4) waits on decision 4 and the labels.
+  - None: A4 waits on the labels (stage 1 running, stage 2 after it).
 - Later:
   - A slab-water claim in place of ID-7, with A4 after ID-13 (owner); its rule carries ADR-0025's stop-test pass rule (item 4).
-  - `configs/dc1/pilot_labels.json` reads `chute.wfn` and `dftd3.dat` in place from `~/prussian-blue/.../interface-1np/base/` (the agent's copy was denied; the owner's did not reach neumann): copy them to `data/legacy-label-protocol-qz/` (owner) before the legacy tree can move.
+  - Label stage 2: build the 96 411-atom frames (set A 61 with 57, B3 26, B2 9), one frame per block (`guess: prep`), after the stage 1 report and the owner's go.
+  - Why pilot 2 frames 4 (f267) and 57 (f411) do not converge (same guess file as the frames that do): look only if stage 1's NAO_CONV rate is high.
+  - `configs/dc1/*_labels.json` read `chute.wfn` and `dftd3.dat` in place from `~/prussian-blue/.../interface-1np/base/` (the agent's copy was denied; the owner's did not reach neumann): copy them to `data/legacy-label-protocol-qz/` (owner) before the legacy tree can move.
   - Dataset `consolidado-dc1` assembly tool (valid blocks drawn with a fixed seed, SHA256SUMS), with a test, once labels exist.
   - `prep_mlmd.py` and `src/dc1_windows.py build`: refuse a `time` above the partition's limit (`sequana_gpu_dev` 20 min; 11787487 sat PENDING).
   - Structure check (non-O-H pairs < 0.85 Å, H–H pairs, per-frame displacement; session scratchpad 2026-12-14) into `src/` with a test, if a reading needs it.
@@ -211,8 +217,9 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - `prep_mace_train.py`: refuse `--max-chain` > 0 on a `*_dev` partition (11778592, journal 2026-12-09).
 - Waiting on owner:
   - Stability: the job's UNSTABLE test misses a structural breakup. The 3×3 production claim reads the coverage screen (ADR-0025); agent's proposal, open for other MLMD readings: the coverage screen as a required step.
-  - Directed cycle 1: decision 4 (label budget) from pilots 1 and 2, after 4672 (frames: A 106, B3 26, B2 9, B1 45; 186 in all; NAO_CONV rate from pilot 2); agent's proposal: pilot labels that pass the gate go into `consolidado-dc1` as set A labels (same protocol).
-  - neumann nodes for label batches after decision 4: do n10 and n12 run CP2K, and with which rank layout? (n09 kills CP2K after ~11–13 h; n01–n08 do not run it; owner-reported)
+  - neumann outage 2026-12-16 22:08:55 (8 nodes froze, n12 lost contact; owner reset them 2026-12-17 05:52): root cause (headnode log 21:55–22:10, as root)? n03 down since 2025-12-20.
+  - Unused run dirs `runs/dc1-s1-{a267,b1}-labels` (n11 builds, never submitted): owner deletes them (`rm -r`)?
+  - n10 for label batches: does it run CP2K, and with which rank layout? (n12: owner's 4 × 112 layout; n09 kills CP2K after ~11–13 h; n01–n08 do not run it; owner-reported)
   - `docs/label-protocol.md` TODO: is `chute.wfn` the interface-1np AIMD wavefunction at i = 5500?
   - ID-7 runs 11785272–11785274 (DONE, not used by any claim): register their logs?
   - Dataset: which labelled subsystems outside `consolidado` exist (all 20 config types are in already); which run "nem chegou a evoluir".
@@ -225,6 +232,6 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
-- Last sync — neumann: 2026-12-16, end-of-session commit on top of `c9c0a4c`
+- Last sync — neumann: 2026-12-17, end-of-session commit on top of `b1df6e2`
 - Last sync — sdumont: 2026-12-16, end-of-session commit on top of `fbfdb0e`
 <!-- END STATUS -->
