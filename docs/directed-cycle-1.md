@@ -1,7 +1,7 @@
 # Directed cycle, iteration 1: Na contacts at the PB(100) surface (ADR-0022)
 
 Opened 2026-12-15. Decisions 1, 2, 3, 5, 6 and 7 approved by the owner on 2026-12-15;
-decision 4 (label budget) waits for the neumann cost. A4's claims are fixed here and in
+decision 4 (label budget) on 2026-12-17. A4's claims are fixed here and in
 `docs/claims.md` before A4 is trained (ADR-0013). Frame selection, labelling and the
 dataset build are dataset generation, which is exempt from the reading rule (CLAUDE.md,
 Hard rules).
@@ -172,9 +172,8 @@ training set, give a model (A4) that:
 - CP2K single points on neumann with the `consolidado` protocol (ADR-0021, item 2).
   Protocol: `docs/label-protocol.md` (neumann, 2026-12-15), from the legacy inputs
   registered in `results/legacy-label-protocol-qz/`.
-- Budget (decision 4, open): TODO(owner): neumann cost of one 267-atom and one 411-atom
-  single point. The number of labels of this iteration is set from it, in a neumann
-  session.
+- Budget (decision 4, approved 2026-12-17; Decisions, item 4): all 186 frames, the
+  267-atom frames first; each 411-atom frame gets its own prep.
 - Transfer: frames from SDumont to the Mac to neumann, and labels back the same way. Each
   transfer gets a registered `SHA256SUMS` and a journal entry; the sha256 is checked on
   arrival (ADR-0021).
@@ -241,7 +240,31 @@ and 6 below; 4 left to a neumann session.
 2. Set B1: driven windows rather than rigid scans; the list of windows. Approved; the
    step 3 run adds no window.
 3. Set B2: a 9-point DFT Na-Na scan as a diagnostic. Approved.
-4. Label budget of this iteration. Open: needs the neumann cost per single point.
+4. Label budget of this iteration. Approved 2026-12-17 (owner, verbatim: "ok, aprovado,
+   registra a decision 4"), from pilots 1 and 2 (`results/dc1-pilot-labels/`;
+   `results/dc1-pilot2-labels/`, partial: 4672 ended in NODE_FAIL):
+   - all 186 frames, in two stages, on n11 with the pilots' layout (96 ranks, 1 thread);
+   - stage 1: the 83 267-atom frames not yet tried (set A 38, B1 45), about 8 per block;
+   - stage 2: the 96 411-atom frames not yet tried (set A 61 with frame 57, B3 26, B2 9),
+     one frame per block, so each gets its own 400/60 prep (`guess: prep`);
+   - pilot frames that pass the gate go into `consolidado-dc1` as set A labels (267: 35,
+     23, 17; 411: 88); those that failed it (3, 4, 72) are dropped, not retried;
+   - after each stage the agent reports the gate rate and the cost; the owner decides
+     whether to go on.
+   Agent's justification: the 267-atom cost is measured on 5 frames, and n11 is the only
+   node with a known CP2K layout. The only 411-atom frame that restarted from another
+   frame's prep (57) had not converged after ≥ 9544 s when the node failed; the two
+   411-atom frames labelled from their own prep took 1825 and 3712 s in all.
+   Pilot data (n11, 96 ranks; pilot 1: CP2K run totals, one frame per run; pilot 2: OT
+   step times summed per frame in `relabel.out`, prep as its run total):
+   - 267 atoms, 5 frames: 2628, 1754, 505, 499 s converged; 6490 s for the NAO_CONV
+     frame (outer SCF cap, 1100 steps); mean 2375 s.
+   - 411 atoms, prep on the same frame, 2 frames: prep 1698 and 3613 s, label 127 and
+     99 s; mean 2768 s.
+   - Gate 3.90 / 0.70: 4 OK, 2 ESTADO (Fe2max 0.75, 0.78), 1 NAO_CONV of 7.
+   - Estimate (pilot mean × frames; n = 5 and 2): stage 1 about 55 h of n11, stage 2
+     about 74 h, about 12 300 core-hours in all (the pilots: 730). The pilots took the
+     deepest Fe-Na frames, so the gate rate of the other frames is not known.
 5. Split: set A by 5 ps blocks, about 10% of them to valid; B1 to train; B2 to valid.
    Approved (changed from "about 10% of the (run, replica) groups": set A has only four
    such groups, so one replica or one B1 window would go to valid whole).

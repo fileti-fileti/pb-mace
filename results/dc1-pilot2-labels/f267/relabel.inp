@@ -1,0 +1,155 @@
+&GLOBAL
+  SEED 4301
+  PROJECT rqz
+  RUN_TYPE MD
+  PRINT_LEVEL LOW
+  FFTW_PLAN_TYPE MEASURE
+&END GLOBAL
+
+&FORCE_EVAL
+  STRESS_TENSOR ANALYTICAL
+  METHOD Quickstep
+
+  &DFT
+    WFN_RESTART_FILE_NAME /home/eudes/prussian-blue/cubo/dataset/eventos/interface-1np/base/chute.wfn
+    BASIS_SET_FILE_NAME BASIS_MOLOPT
+    POTENTIAL_FILE_NAME POTENTIAL
+    UKS TRUE
+    CHARGE 0
+    MULTIPLICITY 41
+    PLUS_U_METHOD Mulliken
+
+    &MGRID
+      CUTOFF 700
+      REL_CUTOFF 70
+    &END MGRID
+
+    &QS
+      EPS_DEFAULT 1.0E-12
+      EXTRAPOLATION USE_GUESS
+    &END QS
+
+    &SCF
+      SCF_GUESS RESTART
+      MAX_SCF 100
+      EPS_SCF 1.0E-6
+      IGNORE_CONVERGENCE_FAILURE T
+
+      &OT
+        MINIMIZER DIIS
+        STEPSIZE 0.05
+        PRECONDITIONER FULL_ALL
+        ENERGY_GAP 0.01
+      &END OT
+
+      &OUTER_SCF
+        MAX_SCF 10
+        EPS_SCF 1.0E-6
+      &END OUTER_SCF
+    &END SCF
+
+    &XC
+      &XC_FUNCTIONAL PBE
+      &END XC_FUNCTIONAL
+      &vdW_POTENTIAL
+        DISPERSION_FUNCTIONAL PAIR_POTENTIAL
+        &PAIR_POTENTIAL
+          TYPE DFTD3(BJ)
+          PARAMETER_FILE_NAME /home/eudes/prussian-blue/cubo/dataset/eventos/interface-1np/base/dftd3.dat
+          REFERENCE_FUNCTIONAL PBE
+        &END PAIR_POTENTIAL
+      &END vdW_POTENTIAL
+    &END XC
+    &PRINT
+      &MULLIKEN ON
+        &EACH
+          MD 1
+        &END EACH
+      &END MULLIKEN
+    &END PRINT
+  &END DFT
+
+  &SUBSYS
+    &CELL
+      ABC 10.087000 10.087000 36.002000
+    &END CELL
+
+    &COORD
+      @INCLUDE COORD.inc
+    &END COORD
+
+    &KIND Fe2
+      ELEMENT Fe
+      BASIS_SET DZVP-MOLOPT-SR-GTH
+      POTENTIAL GTH-PBE-q16
+      MAGNETIZATION 0.0
+    &END KIND
+
+    &KIND Fe3
+      ELEMENT Fe
+      BASIS_SET DZVP-MOLOPT-SR-GTH
+      POTENTIAL GTH-PBE-q16
+      MAGNETIZATION 5.0
+      &DFT_PLUS_U on
+        INIT_U_RAMPING_EACH_SCF F
+        L 2
+        U_MINUS_J [eV] 6.0
+        U_RAMPING [eV] 0.0
+      &END DFT_PLUS_U
+    &END KIND
+
+
+    &KIND C
+      BASIS_SET DZVP-MOLOPT-SR-GTH
+      POTENTIAL GTH-PBE-q4
+    &END KIND
+
+    &KIND N
+      BASIS_SET DZVP-MOLOPT-SR-GTH
+      POTENTIAL GTH-PBE-q5
+    &END KIND
+
+    &KIND O
+      BASIS_SET DZVP-MOLOPT-SR-GTH
+      POTENTIAL GTH-PBE-q6
+    &END KIND
+
+    &KIND H
+      MASS 2.0141
+      BASIS_SET DZVP-MOLOPT-SR-GTH
+      POTENTIAL GTH-PBE-q1
+    &END KIND
+    &KIND Na
+      BASIS_SET DZVP-MOLOPT-SR-GTH
+      POTENTIAL GTH-PBE-q9
+    &END KIND
+  &END SUBSYS
+
+  &PRINT
+  &END PRINT
+&END FORCE_EVAL
+&MOTION
+  &MD
+    ENSEMBLE REFTRAJ
+    STEPS 4
+    &REFTRAJ
+      TRAJ_FILE_NAME pool_lote.xyz
+      FIRST_SNAPSHOT 1
+      LAST_SNAPSHOT 4
+      EVAL_ENERGY_FORCES T
+      EVAL_FORCES T
+    &END REFTRAJ
+  &END MD
+  &PRINT
+    &TRAJECTORY
+      &EACH
+        MD 1
+      &END EACH
+    &END TRAJECTORY
+    &FORCES
+      &EACH
+        MD 1
+      &END EACH
+    &END FORCES
+  &END PRINT
+&END MOTION

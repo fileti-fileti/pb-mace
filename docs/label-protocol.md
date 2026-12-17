@@ -122,6 +122,8 @@ This answers the agent's proposals for the label pilot (`results/dc1-pilot/`).
   1. Guess: an ENERGY_FORCE prep at 400/60 Ry from `SCF_GUESS ATOMIC` (as
      `teste_atomic/prep.inp`), then the 700/70 Ry label restarting from its wavefunction.
      `chute.wfn` cannot be used, because it belongs to another system.
+     One prep per frame (decision 4, 2026-12-17): in pilot 2 the only frame that
+     restarted from another frame's prep had not converged when the node failed.
   2. Gate: 3.90 / 0.70. The surface Fe sites are those of the interface.
   3. Input:
      - kinds: atoms 1–267 as `base/COORD.inc`; atoms 268–411 are 48 water molecules
@@ -135,9 +137,8 @@ This answers the agent's proposals for the label pilot (`results/dc1-pilot/`).
 - After labelling, as the legacy pipeline:
   - units and keys as above;
   - a frame is kept only if it passes the gate.
-- The label budget (decision 4 of `docs/directed-cycle-1.md`) is set from the pilot's
-  measured cost of one 267-atom and one 411-atom single point. TODO(owner): after the
-  pilot job.
+- The label budget is decision 4 of `docs/directed-cycle-1.md` (approved 2026-12-17),
+  set from pilots 1 and 2.
 
 ## Limits
 - Na forces: the qz Na force labels carry the CP2K grid (egg-box) error
