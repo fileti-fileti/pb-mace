@@ -265,6 +265,10 @@ and 6 below; 4 left to a neumann session.
    - Estimate (pilot mean × frames; n = 5 and 2): stage 1 about 55 h of n11, stage 2
      about 74 h, about 12 300 core-hours in all (the pilots: 730). The pilots took the
      deepest Fe-Na frames, so the gate rate of the other frames is not known.
+   Node changed before any submission (owner, 2026-12-17, verbatim: "nao, vamos usar o
+   n12; vamos usa-lo inteiro"): stage 1 runs on n12 as 4 jobs of 112 ranks x 1 thread
+   that share the node (`share_node`), the owner's n12 label layout (zn-proton
+   `umbrella-v1`, "n12 four chains", 2026-12-10).
 5. Split: set A by 5 ps blocks, about 10% of them to valid; B1 to train; B2 to valid.
    Approved (changed from "about 10% of the (run, replica) groups": set A has only four
    such groups, so one replica or one B1 window would go to valid whole).

@@ -22,7 +22,9 @@ Clean tree. CONFIG (configs/dc1/*.json; paths relative to the repo; unknown keys
                   from chute_wfn, as the legacy interface labels. guess "prep": an ATOMIC prep
                   (prep_template) on the block's first frame, then the label restarts from
                   the prep's wavefunction;
-  job             {name, partition, node, ntasks, time}.
+  job             {name, partition, node, ntasks, time[, share_node]}: share_node true leaves
+                  out --mem=0, so several jobs share the node (the owner's n12 label jobs:
+                  4 x 112 ranks); absent or false: --mem=0, the whole node's memory.
 Per block, OUTDIR/<name>/:
   - relabel.inp: the label template with the cell, the guess file, the D3 file, STEPS and
     LAST_SNAPSHOT set; every other line verbatim;
@@ -58,6 +60,7 @@ CONFIG_KEYS = {"description", "set_dir", "legacy_dir", "label_template", "prep_t
                "kinds", "copy", "d3_parameters", "chute_wfn", "gate", "blocks", "job"}
 BLOCK_KEYS = {"name", "indices", "guess"}
 JOB_KEYS = {"name", "partition", "node", "ntasks", "time"}
+JOB_OPTIONAL = {"share_node"}
 FILE_KEYS = {"path", "sha256"}
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 NODE_RE = re.compile(r"^[a-z0-9\[\],-]+$")
@@ -87,8 +90,10 @@ def load_config(path, root=REPO):
             isinstance(v, (int, float)) and not isinstance(v, bool) for v in g.values()):
         raise LabelError("{}: gate is {{f3min, f2max}}, numbers".format(path))
     j = cfg["job"]
-    if not isinstance(j, dict) or set(j) != JOB_KEYS:
-        raise LabelError("{}: job has exactly the keys {}".format(path, sorted(JOB_KEYS)))
+    if (not isinstance(j, dict) or set(j) - JOB_OPTIONAL != JOB_KEYS
+            or not isinstance(j.get("share_node", False), bool)):
+        raise LabelError("{}: job has the keys {} and may have {} (true/false)".format(
+            path, sorted(JOB_KEYS), sorted(JOB_OPTIONAL)))
     if not (NAME_RE.match(str(j["name"])) and NODE_RE.match(str(j["node"]))
             and TIME_RE.match(str(j["time"])) and isinstance(j["ntasks"], int)
             and not isinstance(j["ntasks"], bool) and j["ntasks"] > 0):
@@ -198,7 +203,7 @@ def job_script(cfg, outdir, module, commit):
            "#SBATCH -N 1",
            "#SBATCH -n {}".format(j["ntasks"]),
            "#SBATCH --cpus-per-task=1",
-           "#SBATCH --mem=0",
+           ] + ([] if j.get("share_node") else ["#SBATCH --mem=0"]) + [
            "#SBATCH --time={}".format(j["time"]),
            "#SBATCH --output=slurm-%j.out",
            "# Written by src/cp2k_label.py at commit {}: one MPI rank per CPU, one thread,"

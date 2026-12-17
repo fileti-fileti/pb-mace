@@ -174,6 +174,7 @@ class BuildTest(unittest.TestCase):
 
             job = (out / "job.sbatch").read_text()
             for s in ("#SBATCH -p batch", "#SBATCH -w n11", "#SBATCH -n 96",
+                      "#SBATCH --mem=0\n",
                       "#SBATCH --time=24:00:00", "module load cp2k/test",
                       "cd $RUN/f267 && run_cp2k relabel.inp relabel.out\n",
                       "cd $RUN/f411 && run_cp2k prep.inp prep.out && ended prep.out && "
@@ -246,6 +247,17 @@ class RefuseTest(unittest.TestCase):
             p.write_text(p.read_text().replace("  &DFT\n", "  &DFT\n    WFN_RESTART_FILE_NAME x\n"))
         self.refuses(f, "must not name a restart file")
 
+    def test_share_node(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            cfg = fixture(t)
+            cfg["job"]["share_node"] = True
+            build(t, cfg)
+            job = (t / "out" / "job.sbatch").read_text()
+            self.assertNotIn("--mem", job)
+            self.assertIn("#SBATCH --cpus-per-task=1\n#SBATCH --time=24:00:00\n", job)
+            subprocess.run(["bash", "-n", str(t / "out" / "job.sbatch")], check=True)
+
     def test_outdir_exists(self):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
@@ -264,6 +276,7 @@ class ConfigTest(unittest.TestCase):
                            lambda c: c["blocks"][0].update(guess="atomic"),
                            lambda c: c["blocks"][1].update(indices=[11]),
                            lambda c: c["job"].update(ntasks=0),
+                           lambda c: c["job"].update(share_node="yes"),
                            lambda c: c["gate"].pop("f2max")):
                 cfg = copy.deepcopy(base)
                 change(cfg)
