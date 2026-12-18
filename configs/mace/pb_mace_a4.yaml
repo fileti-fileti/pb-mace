@@ -1,0 +1,39 @@
+# pb_mace_a4: A3's protocol (configs/mace/pb_mace_a3.yaml) on consolidado-dc1, directed
+# cycle 1 (docs/directed-cycle-1.md §3-4; claims ID-12, ID-13), fixed 2026-12-18 before A4
+# is trained. Only name, train_file and valid_file differ from A3. E0s "estimated" are refit
+# on the new train set (part of A3's protocol). Dataset sha256: docs/directed-cycle-1.md §3.
+# Paths under data/ are relative to the repo root; prep_mace_train.py writes absolute paths
+# into runs/<name>/config.yaml. Do not run mace_run_train on this file.
+model: "MACE"
+name: "pb_mace_a4"
+foundation_model: data/foundation/v3/mace-mp-0b3-medium.model
+train_file: data/consolidado-dc1/train.xyz
+valid_file: data/consolidado-dc1/valid.xyz
+energy_key: "REF_energy"
+forces_key: "REF_forces"
+E0s: "estimated"
+multiheads_finetuning: False
+loss: "weighted"
+energy_weight: 1.0
+forces_weight: 100.0
+stress_weight: 0.0
+lr: 0.0002
+batch_size: 2
+valid_batch_size: 2
+max_num_epochs: 150
+patience: 40
+scheduler_patience: 10
+seed: 1
+r_max: 6.0
+ema: true
+ema_decay: 0.99
+amsgrad: true
+default_dtype: float64
+device: cuda
+enable_cueq: False
+model_dir: MACE_models
+log_dir: MACE_models
+results_dir: MACE_models
+checkpoints_dir: MACE_models
+save_all_checkpoints: False
+restart_latest: true

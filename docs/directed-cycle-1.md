@@ -292,4 +292,20 @@ and 6 below; 4 left to a neumann session.
 - Dataset assembly (`consolidado-dc1`) with SHA256SUMS.
 
 ## Results
-- pending
+- Test 2 (§2, reported only; 2026-12-18): A3 float64 (`pb_mace_a3.model`, sha256
+  `8cedec19…07c26`) on `data/dc1-labels-v1/labels.xyz` (143 frames), job 11792445
+  (`sequana_gpu_dev`, 3 min 28 s), `src/mace_errors.py`; `results/pb-mace-a3-dc1-labels/`.
+  - All atoms: RMSE_E 2.784 meV/atom, RMSE_F 787.763 meV/Å; A3 on `consolidado`
+    `valid.xyz` (G1): 4.368 and 78.420. RMSE_F per element (valid in brackets): Na 645.3
+    (400.4), Fe 848.8 (105.2), N 2015.9 (87.1), C 244.3 (41.9), O 61.7 (45.7), H 28.4 (15.0).
+  - One frame dominates: frame 139 of `labels.xyz`, B3 index 20
+    (`f90-rep1_f007_na2726-2727`), RMSE_F 8508.0 meV/Å. A3 gives 73–137 eV/Å on the six N
+    bound to Fe 2 (0-based; Fe-N 2.05–2.37 Å; Na 263 at 2.36 Å from N 24), DFT
+    1.2–2.5 eV/Å. The frame passed the gate; it is in A4's train set. Next: the B2 frames
+    at 2.0, 2.2 and 2.4 Å (441.8, 313.0, 249.1 meV/Å).
+  - Per config_type, RMSE_F: set A, B1, and B3 C-Na and Fe-Na 82–128 meV/Å; B2 262.2;
+    B3 Na-Na 2837.7 (frame 139).
+  - B2 Na-Na curve, E(d) − E(3.0 Å) in eV, DFT / A3 (`b2_curve.tsv`): 2.0 Å 3.731 / 6.034;
+    2.2 2.700 / 4.075; 2.4 2.845 / 2.625; 2.6 1.155 / 1.537; 2.8 0.545 / 0.684. The DFT
+    curve is not monotonic at 2.4 Å (cause unknown; not pursued, owner 2026-12-18). The
+    geometry is not ID-11's (3×3 frame 109), where A3 had no barrier.
