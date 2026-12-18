@@ -25,9 +25,22 @@ most once over all run dirs.
 OUTDIR (new): labels.xyz, frames.tsv (one row per frame tried), info.json (commit, gate,
 inputs with sha256, counts), SHA256SUMS. Clean tree (the commit is recorded); --dry-run
 prints the counts and writes nothing.
+
+    python3 src/dc1_dataset.py assemble CONFIG OUTDIR [--dry-run]
+
+CONFIG (configs/dc1/consolidado_dc1.json; paths relative to the repo; unknown keys refused):
+base_dir with base_sha256 {train.xyz, valid.xyz}; labels_dir with labels_sha256
+{labels.xyz} (a `labels` output); set_a_manifest; valid_draw {set, n_groups, prefix};
+split {set tag: train | valid | draw}, one "draw" set, the valid_draw set. Every input's
+sha256 must match. The draw ranks every group of set_a_manifest by sha256(prefix + group)
+and sends the first n_groups to valid; the labels are not read for it (decision 5).
+OUTDIR (new): train.xyz and valid.xyz = the base file verbatim, then its dc1 frames verbatim
+in labels.xyz order; draw.tsv (every group: rank, sha256, dest, OK frames); split.tsv (every
+dc1 frame: dest); info.json; SHA256SUMS. The base test set is not copied.
 Standard library only; runs on Python >= 3.6.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -329,6 +342,167 @@ def labels(outdir, run_dirs, gate, dry_run=False, commit=None):
     return text
 
 
+ASM_KEYS = {"description", "base_dir", "base_sha256", "labels_dir", "labels_sha256",
+            "set_a_manifest", "valid_draw", "split"}
+DRAW_KEYS = {"set", "n_groups", "prefix"}
+DESTS = ("train", "valid", "draw")
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def load_assemble_config(path, root=REPO):
+    with open(path) as f:
+        cfg = json.load(f)
+    if not isinstance(cfg, dict):
+        raise DatasetError("{}: not a JSON object".format(path))
+    unknown = sorted(set(cfg) - ASM_KEYS)
+    missing = sorted(ASM_KEYS - {"description"} - set(cfg))
+    if unknown or missing:
+        raise DatasetError("{}: unknown keys {}, missing keys {}".format(path, unknown, missing))
+    for k, names in (("base_sha256", ["train.xyz", "valid.xyz"]),
+                     ("labels_sha256", ["labels.xyz"])):
+        v = cfg[k]
+        if not isinstance(v, dict) or sorted(v) != names or not all(
+                isinstance(h, str) and HEX64.match(h) for h in v.values()):
+            raise DatasetError("{}: {} must map {} to sha256 hex".format(path, k, names))
+    d = cfg["valid_draw"]
+    if not isinstance(d, dict) or set(d) != DRAW_KEYS:
+        raise DatasetError("{}: valid_draw needs keys {}".format(path, sorted(DRAW_KEYS)))
+    if not isinstance(d["n_groups"], int) or isinstance(d["n_groups"], bool) or d["n_groups"] < 1:
+        raise DatasetError("{}: valid_draw.n_groups must be a positive int".format(path))
+    if not isinstance(d["prefix"], str) or not d["prefix"]:
+        raise DatasetError("{}: valid_draw.prefix must be a non-empty string".format(path))
+    s = cfg["split"]
+    if not isinstance(s, dict) or not s or any(v not in DESTS for v in s.values()):
+        raise DatasetError("{}: split maps set tags to one of {}".format(path, DESTS))
+    if [k for k, v in s.items() if v == "draw"] != [d["set"]]:
+        raise DatasetError("{}: split must draw exactly the valid_draw set {!r}".format(
+            path, d["set"]))
+    for k in ("base_dir", "labels_dir", "set_a_manifest"):
+        cfg[k] = os.path.join(root, cfg[k])
+    return cfg
+
+
+def draw_valid(groups, n, prefix):
+    """Rank groups by sha256(prefix + group); the first n go to valid."""
+    ranked = sorted(set(groups), key=lambda g: (
+        hashlib.sha256((prefix + g).encode()).hexdigest(), g))
+    if n > len(ranked):
+        raise DatasetError("valid_draw: {} groups asked, {} exist".format(n, len(ranked)))
+    return ranked, set(ranked[:n])
+
+
+def frame_info(lines, where):
+    head = lines[1]
+    out = {}
+    for k in ("config_type", "grupo", "dc1_index"):
+        m = re.search(r"(?:^| ){}=(\S+)".format(k), head)
+        if not m:
+            raise DatasetError("{}: no {}".format(where, k))
+        out[k] = m.group(1)
+    return out
+
+
+def assemble(cfg, outdir, dry_run=False, commit=None, config_path=None):
+    if not dry_run:
+        commit = commit or nps.git_commit(REPO)
+        if os.path.exists(outdir):
+            raise DatasetError("{}: exists".format(outdir))
+    for d, sums in ((cfg["base_dir"], cfg["base_sha256"]), (cfg["labels_dir"], cfg["labels_sha256"])):
+        for name, h in sums.items():
+            if nps.sha256(os.path.join(d, name)) != h:
+                raise DatasetError("{}/{}: sha256 differs from the config".format(d, name))
+    with open(cfg["set_a_manifest"]) as f:
+        man = [line.rstrip("\n").split("\t") for line in f]
+    if man[0] != dc.MANIFEST_HEAD:
+        raise DatasetError("{}: not a dc1 manifest".format(cfg["set_a_manifest"]))
+    draw = cfg["valid_draw"]
+    rows = [dict(zip(man[0], r)) for r in man[1:]]
+    bad = sorted({r["config_type"] for r in rows if set_tag(r["config_type"]) != draw["set"]})
+    if bad:
+        raise DatasetError("{}: config_types {} are not set {}".format(
+            cfg["set_a_manifest"], bad, draw["set"]))
+    ranked, valid_groups = draw_valid([r["group"] for r in rows], draw["n_groups"],
+                                      draw["prefix"])
+    lab = os.path.join(cfg["labels_dir"], "labels.xyz")
+    split, dc1 = [], {"train": [], "valid": []}
+    for k, blk in enumerate(dc.frame_blocks(lab)):
+        fi = frame_info(blk, "{} frame {}".format(lab, k))
+        tag = set_tag(fi["config_type"])
+        if tag not in cfg["split"]:
+            raise DatasetError("{} frame {}: set {} is not in split".format(lab, k, tag))
+        dest = cfg["split"][tag]
+        if dest == "draw":
+            if fi["grupo"] not in ranked:
+                raise DatasetError("{} frame {}: group {} is not in {}".format(
+                    lab, k, fi["grupo"], cfg["set_a_manifest"]))
+            dest = "valid" if fi["grupo"] in valid_groups else "train"
+        dc1[dest].append("\n".join(blk) + "\n")
+        split.append((fi["dc1_index"], tag, fi["config_type"], fi["grupo"], dest,
+                      int(blk[0])))
+    n_ok = {}
+    for s in split:
+        if s[1] == draw["set"]:
+            n_ok[s[3]] = n_ok.get(s[3], 0) + 1
+    counts = {}
+    for s in split:
+        c = counts.setdefault(s[2], {"train": 0, "valid": 0})
+        c[s[4]] += 1
+    base_n = {n: len(dc.frame_blocks(os.path.join(cfg["base_dir"], n)))
+              for n in ("train.xyz", "valid.xyz")}
+    lines = ["valid groups of {} ({} of {}): {}".format(
+        draw["set"], len(valid_groups), len(ranked),
+        ", ".join("{} ({} OK)".format(g, n_ok.get(g, 0)) for g in ranked[:draw["n_groups"]]))]
+    for dest in ("train", "valid"):
+        sel = [s for s in split if s[4] == dest]
+        lines.append("{}: base {} frames + dc1 {} frames ({} atoms)".format(
+            dest, base_n[dest + ".xyz"], len(sel), sum(s[5] for s in sel)))
+    for ct in sorted(counts):
+        lines.append("  {:22s} train {:4d}  valid {:4d}".format(
+            ct, counts[ct]["train"], counts[ct]["valid"]))
+    text = "\n".join(lines)
+    if dry_run:
+        return text
+    os.makedirs(outdir)
+    for dest in ("train", "valid"):
+        with open(os.path.join(cfg["base_dir"], dest + ".xyz")) as f:
+            base = f.read()
+        if not base.endswith("\n"):
+            raise DatasetError("{}/{}.xyz: no final newline".format(cfg["base_dir"], dest))
+        with open(os.path.join(outdir, dest + ".xyz"), "w") as f:
+            f.write(base)
+            f.write("".join(dc1[dest]))
+        n = len(dc.frame_blocks(os.path.join(outdir, dest + ".xyz")))
+        if n != base_n[dest + ".xyz"] + len(dc1[dest]):
+            raise DatasetError("{}/{}.xyz: {} frames written".format(outdir, dest, n))
+    with open(os.path.join(outdir, "draw.tsv"), "w") as f:
+        f.write("rank\tgroup\tsha256\tdest\tdc1_ok_frames\n")
+        for k, g in enumerate(ranked):
+            f.write("{}\t{}\t{}\t{}\t{}\n".format(
+                k + 1, g, hashlib.sha256((draw["prefix"] + g).encode()).hexdigest(),
+                "valid" if g in valid_groups else "train", n_ok.get(g, 0)))
+    with open(os.path.join(outdir, "split.tsv"), "w") as f:
+        f.write("dc1_index\tset\tconfig_type\tgrupo\tdest\tn_atoms\n")
+        for s in split:
+            f.write("\t".join(str(x) for x in s) + "\n")
+    info = dict(commit=commit,
+                config=dict(path=config_path, sha256=nps.sha256(config_path)
+                            if config_path else None),
+                base=dict(dir=cfg["base_dir"], sha256=cfg["base_sha256"], frames=base_n),
+                labels=dict(dir=cfg["labels_dir"], sha256=cfg["labels_sha256"]),
+                set_a_manifest=dict(path=cfg["set_a_manifest"],
+                                    sha256=nps.sha256(cfg["set_a_manifest"])),
+                valid_draw=draw, split=cfg["split"], valid_groups=sorted(valid_groups),
+                dc1_counts=counts,
+                dc1_frames={d: len(v) for d, v in dc1.items()})
+    with open(os.path.join(outdir, "info.json"), "w") as f:
+        json.dump(info, f, indent=1, sort_keys=True)
+        f.write("\n")
+    with open(os.path.join(outdir, "SHA256SUMS"), "w") as f:
+        for name in ("draw.tsv", "info.json", "split.tsv", "train.xyz", "valid.xyz"):
+            f.write("{}  {}\n".format(nps.sha256(os.path.join(outdir, name)), name))
+    return text
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd")
@@ -337,17 +511,28 @@ def main(argv=None):
     q.add_argument("run_dirs", nargs="+")
     q.add_argument("--gate", nargs=2, type=float, required=True, metavar=("F3MIN", "F2MAX"))
     q.add_argument("--dry-run", action="store_true")
+    q = sub.add_parser("assemble", help="consolidado + dc1 labels -> train/valid extxyz")
+    q.add_argument("config")
+    q.add_argument("outdir")
+    q.add_argument("--dry-run", action="store_true")
     a = p.parse_args(argv)
-    if a.cmd != "labels":
+    if a.cmd not in ("labels", "assemble"):
         p.print_help()
         return 2
     try:
-        print(labels(a.outdir, a.run_dirs, tuple(a.gate), dry_run=a.dry_run))
+        if a.cmd == "labels":
+            print(labels(a.outdir, a.run_dirs, tuple(a.gate), dry_run=a.dry_run))
+            done = "labels.xyz frames.tsv info.json SHA256SUMS"
+        else:
+            cfg = load_assemble_config(a.config)
+            print(assemble(cfg, a.outdir, dry_run=a.dry_run,
+                           config_path=os.path.abspath(a.config)))
+            done = "train.xyz valid.xyz draw.tsv split.tsv info.json SHA256SUMS"
     except (DatasetError, dc.FramesError, nps.ScanError, OSError, ValueError, KeyError) as e:
         print("dc1_dataset: {}".format(e), file=sys.stderr)
         return 1
     if not a.dry_run:
-        print("-> {}/ labels.xyz frames.tsv info.json SHA256SUMS".format(a.outdir))
+        print("-> {}/ {}".format(a.outdir, done))
     return 0
 
 

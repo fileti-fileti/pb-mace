@@ -218,5 +218,154 @@ class TestRefusals(Fixture):
         self.assertRefused("2 energies for 1 indices")
 
 
+def labelled(ct, grupo, idx):
+    return ('1\nLattice="5.0 0.0 0.0 0.0 5.0 0.0 0.0 0.0 5.0" '
+            "Properties=species:S:1:pos:R:3:REF_forces:R:3 REF_energy=-1.00000000 "
+            'config_type={} grupo={} dc1_index={} pbc="T T T"\n'
+            "Na 0.0 0.0 0.0 0.1 0.0 0.0\n".format(ct, grupo, idx))
+
+
+BASE = ('1\nLattice="5.0 0.0 0.0 0.0 5.0 0.0 0.0 0.0 5.0" '
+        "Properties=species:S:1:pos:R:3:REF_forces:R:3 REF_energy=-2.0 config_type=c "
+        'grupo=c:0 pbc="T T T"\nO 0.0 0.0 0.0 0.0 0.0 0.0\n')
+GROUPS = ["g{}".format(k) for k in range(10)]
+
+
+class AsmFixture(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        base = self.tmp / "base"
+        base.mkdir()
+        (base / "train.xyz").write_text(BASE * 2)
+        (base / "valid.xyz").write_text(BASE)
+        lab = self.tmp / "labels"
+        lab.mkdir()
+        frames = [labelled("dc1_A_Na-Na", g, k) for k, g in enumerate(GROUPS[:8])]
+        frames += [labelled("dc1_B1_Na-Na", "B1_w", 0), labelled("dc1_B2_Na-Na", "B2_s", 0),
+                   labelled("dc1_B3_Fe-Na", "B3_m", 0)]
+        (lab / "labels.xyz").write_text("".join(frames))
+        rows = [[str(k), "src", "0", "0", "0.0", g, "dc1_A_Na-Na", "Na-Na", "3.4", "3.5",
+                 "0.03", "1", "Na-Na", "-", "1"] for k, g in enumerate(GROUPS)]
+        man = self.tmp / "manifest.tsv"
+        man.write_text("\t".join(HEAD) + "\n" + "".join("\t".join(r) + "\n" for r in rows))
+        self.cfg = {"base_dir": "base",
+                    "base_sha256": {n: sha(base / n) for n in ("train.xyz", "valid.xyz")},
+                    "labels_dir": "labels",
+                    "labels_sha256": {"labels.xyz": sha(lab / "labels.xyz")},
+                    "set_a_manifest": "manifest.tsv",
+                    "valid_draw": {"set": "dc1_A", "n_groups": 3, "prefix": "dc1-valid:"},
+                    "split": {"dc1_A": "draw", "dc1_B1": "train", "dc1_B2": "valid",
+                              "dc1_B3": "train"}}
+        self.out = self.tmp / "out"
+
+    def tearDown(self):
+        shutil.rmtree(str(self.tmp))
+
+    def load(self, cfg=None):
+        p = self.tmp / "cfg.json"
+        p.write_text(json.dumps(cfg or self.cfg))
+        return dd.load_assemble_config(str(p), root=str(self.tmp))
+
+    def expected_valid(self):
+        return set(sorted(GROUPS, key=lambda g: hashlib.sha256(
+            ("dc1-valid:" + g).encode()).hexdigest())[:3])
+
+    def assertRefused(self, msg, cfg=None):
+        with self.assertRaises(dd.DatasetError) as cm:
+            dd.assemble(self.load(cfg), str(self.out), commit="c0ffee")
+        self.assertIn(msg, str(cm.exception))
+        self.assertFalse(self.out.exists())
+
+
+class TestAssemble(AsmFixture):
+    def test_draw_by_name_hash(self):
+        ranked, valid = dd.draw_valid(GROUPS, 3, "dc1-valid:")
+        self.assertEqual(valid, self.expected_valid())
+        self.assertEqual(sorted(ranked), sorted(GROUPS))
+
+    def test_split_and_verbatim_base(self):
+        dd.assemble(self.load(), str(self.out), commit="c0ffee")
+        train = (self.out / "train.xyz").read_text()
+        valid = (self.out / "valid.xyz").read_text()
+        self.assertTrue(train.startswith(BASE * 2))
+        self.assertTrue(valid.startswith(BASE))
+        want_v = self.expected_valid() & set(GROUPS[:8])
+        got_v = {g for g in GROUPS if "grupo={} ".format(g) in valid}
+        self.assertEqual(got_v, want_v)
+        self.assertIn("grupo=B2_s ", valid)
+        for g in ("B1_w", "B3_m"):
+            self.assertIn("grupo={} ".format(g), train)
+            self.assertNotIn("grupo={} ".format(g), valid)
+        n_train = len(dd.dc.frame_blocks(str(self.out / "train.xyz")))
+        self.assertEqual(n_train, 2 + 8 - len(want_v) + 2)
+        draw = (self.out / "draw.tsv").read_text().splitlines()
+        self.assertEqual(len(draw), 1 + 10)
+        for line in (self.out / "SHA256SUMS").read_text().splitlines():
+            h, name = line.split("  ")
+            self.assertEqual(sha(self.out / name), h)
+        info = json.loads((self.out / "info.json").read_text())
+        self.assertEqual(info["commit"], "c0ffee")
+        self.assertEqual(info["valid_groups"], sorted(self.expected_valid()))
+
+    def test_draw_ignores_labels(self):
+        # a drawn group with no labelled frame is still drawn
+        lab = self.tmp / "labels" / "labels.xyz"
+        keep = [labelled("dc1_A_Na-Na", g, k) for k, g in enumerate(GROUPS[:8])
+                if g not in self.expected_valid()]
+        lab.write_text("".join(keep))
+        self.cfg["labels_sha256"]["labels.xyz"] = sha(lab)
+        dd.assemble(self.load(), str(self.out), commit="c0ffee")
+        info = json.loads((self.out / "info.json").read_text())
+        self.assertEqual(info["valid_groups"], sorted(self.expected_valid()))
+        self.assertEqual(info["dc1_frames"]["valid"], 0)
+
+    def test_dry_run_writes_nothing(self):
+        text = dd.assemble(self.load(), str(self.out), dry_run=True)
+        self.assertIn("valid groups of dc1_A (3 of 10)", text)
+        self.assertFalse(self.out.exists())
+
+
+class TestAssembleRefusals(AsmFixture):
+    def test_base_changed(self):
+        (self.tmp / "base" / "valid.xyz").write_text(BASE * 2)
+        self.assertRefused("sha256 differs from the config")
+
+    def test_labels_changed(self):
+        p = self.tmp / "labels" / "labels.xyz"
+        p.write_text(p.read_text() + labelled("dc1_B1_Na-Na", "B1_x", 1))
+        self.assertRefused("sha256 differs from the config")
+
+    def test_unknown_set(self):
+        p = self.tmp / "labels" / "labels.xyz"
+        p.write_text(p.read_text() + labelled("dc1_B4_Na-Na", "B4", 0))
+        self.cfg["labels_sha256"]["labels.xyz"] = sha(p)
+        self.assertRefused("set dc1_B4 is not in split")
+
+    def test_group_not_in_manifest(self):
+        p = self.tmp / "labels" / "labels.xyz"
+        p.write_text(p.read_text() + labelled("dc1_A_Na-Na", "zz", 9))
+        self.cfg["labels_sha256"]["labels.xyz"] = sha(p)
+        self.assertRefused("group zz is not in")
+
+    def test_too_many_groups(self):
+        self.cfg["valid_draw"]["n_groups"] = 11
+        self.assertRefused("11 groups asked, 10 exist")
+
+    def test_outdir_exists(self):
+        self.out.mkdir()
+        with self.assertRaises(dd.DatasetError):
+            dd.assemble(self.load(), str(self.out), commit="c0ffee")
+
+    def test_config_refusals(self):
+        bad = [dict(self.cfg, extra=1),
+               dict(self.cfg, split=dict(self.cfg["split"], dc1_B1="draw")),
+               dict(self.cfg, split=dict(self.cfg["split"], dc1_A="test")),
+               dict(self.cfg, valid_draw=dict(self.cfg["valid_draw"], n_groups=0)),
+               dict(self.cfg, base_sha256={"train.xyz": "0" * 64})]
+        for cfg in bad:
+            with self.assertRaises(dd.DatasetError):
+                self.load(cfg)
+
+
 if __name__ == "__main__":
     unittest.main()
