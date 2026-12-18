@@ -143,7 +143,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-17 — neumann
+- Updated: 2026-12-18 — neumann
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
   PB(100)/water slab (ADR-0015), `data/slab100-thick/`. Production model: A3 (ADR-0020;
   no replay, MSE, MP-0b3 medium + ZBL), ID-10 yes (`docs/a3-validation.md`): 15/15
@@ -185,9 +185,15 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
       (glossary), cause unknown; B1 window NaNa-3.30 has no frame. Cost 2659.41
       core-hours.
     - Outer SCF cap from stage 2 on (ADR-0026): label 4, prep 6.
-    - Stage 2 (96 frames of 411 atoms, one prep per frame): 4687–4696 submitted
-      2026-12-17 22:09 at `809aa10`, `runs/dc1-s2-*-labels`. n12: 8 jobs of 112 ranks,
-      4 at a time. n11: 2 jobs of 96 ranks.
+    - Stage 2 (96 frames of 411 atoms, one prep per frame, 4687–4696,
+      `results/dc1-s2-*-labels/`): 75 of 96 pass the gate (set A 49 of 61, B3 20 of 26,
+      B2 6 of 9: 2.0–3.0 Å); 13 ESTADO, 0 NAO_CONV, 8 preps at cap 6 (B2 3.2–3.6 Å among
+      them); no label at cap 4. Cost 5900.68 core-hours.
+  - A4's data (owner 2026-12-18: A4 trains on these; if it fails, mine more frames for an
+    A5; D2 not pursued): `results/dc1-labels-v1/` (143 gate-OK frames, 49125 atoms,
+    `src/dc1_dataset.py labels`); `consolidado-dc1` (`results/consolidado-dc1/`,
+    `configs/dc1/consolidado_dc1.json`, `src/dc1_dataset.py assemble`): train 2554 + 128,
+    valid 320 + 15 frames; files in neumann `data/`, not yet on SDumont.
   - A3 float32 export (`f32/`, sha256 `86992c26…d8c8f`) was checked on the four ID-7
     systems (`results/mlmd-a3-slab-f32-check/`). RDF window: ADR-0019.
   - v3 (stage 2, epoch 392) is above G1 and not used; ID-8 Q1 yes, ID-9 inconclusive.
@@ -195,14 +201,17 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Na labels: legacy (ADR-0017, ID-4 yes). Pending: ID-1, ID-2. V7 in
     `pb-mace-store/manuscript/`.
 - Now (neumann):
-  - Label stage 2 (4687–4696, n12 and n11), at the end: spin gate 3.90/0.70 per run dir; count the preps that hit cap 6 and the labels that hit cap 4; ledger; register the 10 run dirs; report the gate rate and the cost to the owner (decision 4).
+  - None: A4's labels and dataset are done; the A4 work is on SDumont.
 - Now (SDumont):
-  - None: A4 waits on the labels (stage 2 running).
+  - Arrival of `data/consolidado-dc1/` and `data/dc1-labels-v1/` (the owner copies them via the Mac): sha256 check.
+  - Before A4 trains: the `consolidado-dc1` sha256 into `docs/directed-cycle-1.md` §3 and ID-12 (diff proposed 2026-12-18; owner's ok).
+  - Test 2 (report only, `docs/directed-cycle-1.md` §2): A3 float64 on `dc1-labels-v1/labels.xyz` (`prep_mace_eval.py`, `mace_errors.py`) against A3's valid errors; the B2 DFT Na-Na curve against A3's. Job: ask first.
+  - A4: `configs/mace/pb_mace_a4.yaml` (A3's with name, train_file, valid_file), training job (ask first); then ID-12.
 - Later:
   - A slab-water claim in place of ID-7, with A4 after ID-13 (owner); its rule carries ADR-0025's stop-test pass rule (item 4).
-  - D2: retry the stage 1 NAO_CONV frames (13, among them all 5 of NaNa-3.30) with another SCF setting, first as a test on 2–3 frames; the owner chooses when (journal 2026-12-17).
+  - If A4 fails ID-12 or ID-13: mine more frames for an A5 (owner 2026-12-18; options in the journal): B1 windows on other pairs and starts (no driven Na-Na at 3.1–3.6 Å), B3 motifs in more hosts; for that batch, prep outer cap 6 → 4 with an ADR (stage 2: no converged prep needed more than 3).
+  - Agent's proposals, not decided (2026-12-18): after A4 trains, its Na-Na rigid scan against the B2 DFT curve; a short fail-fast run of A4 from frame 90 of 11785271 rep1 before ID-13, declared in the experiment doc before it runs.
   - `configs/dc1/*_labels.json` read `chute.wfn` and `dftd3.dat` in place from `~/prussian-blue/.../interface-1np/base/` (the agent's copy was denied; the owner's did not reach neumann): copy them to `data/legacy-label-protocol-qz/` (owner) before the legacy tree can move.
-  - Dataset `consolidado-dc1` assembly tool (valid blocks drawn with a fixed seed, SHA256SUMS), with a test, once labels exist.
   - `prep_mlmd.py` and `src/dc1_windows.py build`: refuse a `time` above the partition's limit (`sequana_gpu_dev` 20 min; 11787487 sat PENDING).
   - Structure check (non-O-H pairs < 0.85 Å, H–H pairs, per-frame displacement; session scratchpad 2026-12-14) into `src/` with a test, if a reading needs it.
   - ID-1, ID-2: test metrics in `runs/pb_mace_v{1,2}-test/` (written 2026-11-20, unlogged); register both, apply their rules; V7 `[PENDING]`s.
@@ -236,6 +245,6 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
-- Last sync — neumann: 2026-12-17, end-of-session commit on top of `809aa10`
+- Last sync — neumann: 2026-12-18, end-of-session commit on top of `4ed32b8`
 - Last sync — sdumont: 2026-12-16, end-of-session commit on top of `fbfdb0e`
 <!-- END STATUS -->

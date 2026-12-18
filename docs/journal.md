@@ -15,6 +15,103 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-18 — neumann — label stage 2 done (75/96 pass the gate); dc1-labels-v1 and consolidado-dc1 for A4
+- Goal: Now (neumann): label stage 2 (4687–4696) at its end: spin gate per run dir, count
+  the preps at cap 6 and the labels at cap 4, ledger, register the 10 run dirs; report the
+  gate rate and the cost to the owner (decision 4).
+- Done:
+  - `/start-session`: HEAD `e031c29`, in sync with origin, tree clean. 4687–4695
+    COMPLETED 0:0; the n12 jobs ended by 2026-12-18T08:16:10, 4695 (n11) at 05:22:56.
+    4696 (n11) COMPLETED 0:0 at 18:46:56, elapsed 13:23:59.
+  - Spin gate 3.90 / 0.70 per block, the stage 1 command (`filtra_relabel.py`). Each run
+    dir's `gate_3.90_0.70.txt` also lists, as a comment line, every block whose prep
+    stopped at the outer cap (no `relabel.out`). Cap counts and times from `prep.out`,
+    `relabel.out` and the `slurm-*.out` timestamps. Session scripts `gate_s2.sh` and
+    `s2_tally.py` (scratchpad, not registered).
+  - `SHA256SUMS` of every block's `relabel.out`, `rqz-1.ener`, `rqz-frc-1.xyz` and
+    `rqz-pos-1.xyz` in each run dir. Registered `results/dc1-s2-{a-1..a-6,b3-1,b3-2,b3-3,
+    b2}-labels/` (121, 110, 115, 115, 110, 115, 104, 94, 93, 89 files; `--check` OK) with
+    pilot 2's patterns (`prep.inp`, `prep.out` included). Ledger 4687–4696 (`d219661`).
+  - `src/dc1_dataset.py labels` with 13 tests (`c42a09d`): the gate-OK frames of label run
+    dirs to extxyz in the `consolidado` format (the conversion of `consolida_dataset.py`,
+    CODATA 2018). It refuses a changed set, pos/frc energies that differ from
+    `relabel.out`, species or positions that differ from the set, OK frames that differ
+    from `aceitos.txt`, and a frame OK twice.
+  - `data/dc1-labels-v1/` from the 16 label run dirs (pilots 1–2, stage 1, stage 2) at
+    `c42a09d`; registered `results/dc1-labels-v1/` (`225e914`). The CP2K positions equal
+    the set frames' (largest difference 0). ASE reads the file. Net and RMS forces are in
+    the range of the `consolidado` interface frames (|net F| median 1.66 there, 1.66 and
+    1.63 eV/Å here for 267 and 411 atoms).
+  - Pushed `d219661`, `c42a09d`, `225e914` (owner: "fechar b2, commitar e pushar").
+  - `src/dc1_dataset.py assemble`, `configs/dc1/consolidado_dc1.json` and 11 tests
+    (`25bebfd`); `data/consolidado-dc1/` at `25bebfd`; registered `results/consolidado-dc1/`
+    (`4ed32b8`). The first 46243536 (train) and 6269490 (valid) bytes equal `consolidado`'s;
+    ASE reads 2682 and 335 frames. A mutation of the draw fails 3 tests. Suite 303 OK on
+    Python 3.10 and 3.6.8.
+  - Ledger at the end: 0 rows added; 3 ended jobs outside the project skipped.
+- Results:
+  - Stage 2 gate (96 frames of 411 atoms): set A 61: 49 OK, 9 ESTADO, 3 prep cap; B3 26:
+    20 OK, 4 ESTADO, 2 prep cap; B2 9: 6 OK (2.0–3.0 Å), 3 prep cap (3.2, 3.4, 3.6 Å).
+    In all 75 OK, 13 ESTADO, 0 NAO_CONV, 8 preps at cap 6. Every ESTADO is Fe2max
+    0.70–0.83 with Fe3min ≥ 3.98.
+  - Caps (ADR-0026): no label reached outer 4; all 88 labels converged in outer
+    iteration 1. The 88 converged preps took 2 (75) or 3 (13) outer iterations.
+  - Time per frame (n12 112 ranks and n11 96 ranks together): prep median 1276 s, label
+    median 104 s. The 8 capped preps took 14.12 h of prep wall time; the 88 converged
+    ones 38.37 h.
+  - Cost: stage 2 5900.68 core-hours (4687–4696), 78.7 per accepted frame; stage 1 was
+    41.6 per accepted 267-atom frame.
+  - SCF failures at the vertical Na-Na pair through the Fe plane: B2 3.2, 3.4 and 3.6 Å
+    (prep cap), and stage 1's B1 window NaNa-3.30 (5 of 5 NAO_CONV). Cause unknown. Set A
+    has 10 OK frames with Na-Na 3.26–3.52 Å, from MLMD.
+  - B2 DFT energies (gate files): E(2.0 Å) − E(3.0 Å) = +0.137122 Ha (+3.73 eV). Set
+    against A3 in the test 2 report.
+  - `dc1-labels-v1`: 143 OK frames, 49125 atoms (A 84, B1 33, B3 20, B2 6); 21 ESTADO,
+    14 NAO_CONV, 8 NO_LABEL, 3 NOT_DONE (pilot 2's 57, 103, 68, labelled in stage 2).
+  - `consolidado-dc1`: train 2554 + 128 dc1 frames (43968 atoms), sha256 `3f16dbba…9693`;
+    valid 320 + 15 dc1 frames (9 of set A from 4 groups, 6 of B2), `dd1cdcf4…f76c`. Set A
+    valid groups: `thick-1x1-rep2_b06`, `train-1x1-rep2_b00`, `train-1x1-rep2_b02`,
+    `train-1x1-rep2_b11`.
+  - No claim changed (labelling and dataset building are dataset generation).
+- Decisions:
+  - Owner: "começa pelos 9" (gate, caps, ledger and registration of the 9 ended run dirs).
+  - D2 not pursued (owner, verbatim): "Nao vamos perder tempo tentando aprimorar o
+    DFT/SCF pois esse sistema é muito elusivo, dificil demais. Façamos apenas o
+    necessário sobre esse ponto." D2 leaves Later.
+  - Test 2 (A3's errors on the new labels, `docs/directed-cycle-1.md` §2, reported only):
+    owner "é interessante, vamos fazer."
+  - A4 on the current labels (owner, verbatim): "nao, vamos treinar o A4 assim, elá na
+    frente se o A4 falhar, tentamos minerar mais frames para um A5." It answers the
+    agent's proposal to choose between mining more first and A4 now by test 2 (A3's Na or
+    Fe force RMSE on B1/B3 above 2× its valid value). Test 2 stays a report. Mining
+    options discussed for an A5 (agent's): B1 windows on other pairs and starts (no driven
+    Na-Na at 3.1–3.6 Å), B3 motifs in more hosts.
+  - Set A valid draw (decision 5; owner "aprovo"): the 4 of 43 groups with the smallest
+    sha256("dc1-valid:" + group), over every group of the set A manifest, gate not used.
+    Agent's justification: decision 5's "before any label is seen" could no longer hold,
+    since the stage 1 and 2 labels had been read; the draw uses only the group names;
+    sha256 order is the same on Python 3.6 and 3.10 (as D3).
+  - Agent (small): registration patterns as pilot 2; the gate file notes prep-capped
+    blocks; `dc1-labels-v1` and `consolidado-dc1` stay in `data/` (files over 1 MiB) with
+    their `SHA256SUMS` registered.
+- Problems:
+  - 8 stage 2 preps stopped at the outer cap 6 (`SCF run NOT converged` in `prep.out`):
+    set A f046, f063, f087; B3 f014, f016; B2 f006, f007, f008. Cause unknown; not retried
+    (owner).
+  - `dc1_dataset.py` records the commit and needs a clean tree, so the files were written
+    only after the owner's ok to commit.
+  - n12 idle from 2026-12-18T08:16:10 on; no approved job for it.
+  - Agent error, caught before any use: the mutation-test copy first failed on a missing
+    module (only part of `src/` copied); no repo file was involved.
+- Next:
+  - Owner: copy `data/consolidado-dc1/` and `data/dc1-labels-v1/` neumann → Mac →
+    SDumont, `sha256` checked at each step.
+  - SDumont: sha256 on arrival; record the `consolidado-dc1` sha256 in
+    `docs/directed-cycle-1.md` §3 and ID-12 (diff proposed 2026-12-18, owner's ok
+    pending); test 2 (A3 float64 on `labels.xyz`, `prep_mace_eval.py` and
+    `mace_errors.py`; job, ask first); `configs/mace/pb_mace_a4.yaml`; A4 training (job,
+    ask first).
+
 ## 2026-12-17 — neumann — label stage 1 done (64/83 pass the gate); SCF runaway; ADR-0026; stage 2 submitted
 - Goal: Now (neumann): label stage 1 (4673–4676) at its end: spin gate, time per frame,
   ledger, register; report the gate rate and the cost to the owner (decision 4).
