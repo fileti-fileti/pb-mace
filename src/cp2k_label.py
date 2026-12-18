@@ -24,11 +24,15 @@ Clean tree. CONFIG (configs/dc1/*.json; paths relative to the repo; unknown keys
                   the prep's wavefunction;
   job             {name, partition, node, ntasks, time[, share_node]}: share_node true leaves
                   out --mem=0, so several jobs share the node (the owner's n12 label jobs:
-                  4 x 112 ranks); absent or false: --mem=0, the whole node's memory.
+                  4 x 112 ranks); absent or false: --mem=0, the whole node's memory;
+  outer_max_scf   optional {label, prep} (either or both), positive ints: the MAX_SCF of
+                  the template's &OUTER_SCF section, in place of the template's value
+                  (ADR-0026); the inner MAX_SCF is not touched. Absent: the template's.
 Per block, OUTDIR/<name>/:
-  - relabel.inp: the label template with the cell, the guess file, the D3 file, STEPS and
-    LAST_SNAPSHOT set; every other line verbatim;
-  - prep.inp (guess "prep"): the prep template with the cell and the D3 file set;
+  - relabel.inp: the label template with the cell, the guess file, the D3 file, STEPS,
+    LAST_SNAPSHOT and outer_max_scf.label set; every other line verbatim;
+  - prep.inp (guess "prep"): the prep template with the cell, the D3 file and
+    outer_max_scf.prep set;
   - COORD.inc: the legacy kinds by index for its atoms, then the element; positions of the
     block's first frame, verbatim;
   - pool_lote.xyz: the block's frames, plain xyz, positions verbatim; indices.txt;
@@ -58,6 +62,7 @@ import machine_config as mc  # noqa: E402
 
 CONFIG_KEYS = {"description", "set_dir", "legacy_dir", "label_template", "prep_template",
                "kinds", "copy", "d3_parameters", "chute_wfn", "gate", "blocks", "job"}
+CONFIG_OPTIONAL = {"outer_max_scf"}
 BLOCK_KEYS = {"name", "indices", "guess"}
 JOB_KEYS = {"name", "partition", "node", "ntasks", "time"}
 JOB_OPTIONAL = {"share_node"}
@@ -77,7 +82,7 @@ def load_config(path, root=REPO):
         cfg = json.load(f)
     if not isinstance(cfg, dict):
         raise LabelError("{}: not a JSON object".format(path))
-    unknown = sorted(set(cfg) - CONFIG_KEYS)
+    unknown = sorted(set(cfg) - CONFIG_KEYS - CONFIG_OPTIONAL)
     missing = sorted(CONFIG_KEYS - {"description"} - set(cfg))
     if unknown or missing:
         raise LabelError("{}: unknown keys {}, missing keys {}".format(path, unknown, missing))
@@ -85,6 +90,12 @@ def load_config(path, root=REPO):
         if not isinstance(cfg[k], dict) or set(cfg[k]) != FILE_KEYS:
             raise LabelError("{}: {} has exactly the keys {}".format(path, k, sorted(FILE_KEYS)))
         cfg[k]["path"] = os.path.join(root, cfg[k]["path"])
+    o = cfg.get("outer_max_scf")
+    if "outer_max_scf" in cfg and (
+            not isinstance(o, dict) or not o or not set(o) <= {"label", "prep"} or not all(
+                isinstance(v, int) and not isinstance(v, bool) and v > 0 for v in o.values())):
+        raise LabelError("{}: outer_max_scf is {{label, prep}} (either or both), positive ints"
+                         .format(path))
     g = cfg["gate"]
     if not isinstance(g, dict) or set(g) != {"f3min", "f2max"} or not all(
             isinstance(v, (int, float)) and not isinstance(v, bool) for v in g.values()):
@@ -145,6 +156,17 @@ def one(text, pattern, where):
     if len(hits) != 1:
         raise LabelError("{}: {} lines match {!r}, need 1".format(where, len(hits), pattern))
     return hits[0]
+
+
+def set_outer_max_scf(text, n, where):
+    """The template with the MAX_SCF of its one &OUTER_SCF section set to n."""
+    sec = re.findall(r"^[ \t]*&OUTER_SCF\b.*?^[ \t]*&END[ \t]+OUTER_SCF[ \t]*$", text,
+                     re.M | re.S)
+    if len(sec) != 1:
+        raise LabelError("{}: {} &OUTER_SCF sections, need 1".format(where, len(sec)))
+    new = sub_once(sec[0], r"^([ \t]*)MAX_SCF[ \t]+\d+[ \t]*$", "MAX_SCF {}".format(n),
+                   where + " &OUTER_SCF")
+    return text.replace(sec[0], new, 1)
 
 
 def template_facts(text, where, guess_line):
@@ -263,6 +285,11 @@ def build(cfg, outdir, module, partitions, commit=None):
     if re.search(r"^[ \t]*WFN_RESTART_FILE_NAME", prep_t, re.M):
         raise LabelError("{}: an ATOMIC prep must not name a restart file".format(
             src["prep_template"]))
+    outer = cfg.get("outer_max_scf", {})
+    if "label" in outer:
+        label_t = set_outer_max_scf(label_t, outer["label"], src["label_template"])
+    if "prep" in outer:
+        prep_t = set_outer_max_scf(prep_t, outer["prep"], src["prep_template"])
     legacy = read_kinds(src["kinds"])
     d3 = checked(cfg["d3_parameters"], "d3_parameters")
     chute = checked(cfg["chute_wfn"], "chute_wfn")
@@ -347,7 +374,8 @@ def build(cfg, outdir, module, partitions, commit=None):
             "copied": {os.path.basename(c): nps.sha256(c) for c in copies},
             "d3_parameters": {"path": d3, "sha256": cfg["d3_parameters"]["sha256"]},
             "chute_wfn": {"path": chute, "sha256": cfg["chute_wfn"]["sha256"]},
-            "gate": cfg["gate"], "job": cfg["job"], "module": module, "blocks": info_blocks,
+            "gate": cfg["gate"], "outer_max_scf": outer, "job": cfg["job"], "module": module,
+            "blocks": info_blocks,
             "job_sbatch_sha256": nps.sha256(os.path.join(outdir, "job.sbatch"))}
     with open(os.path.join(outdir, "run_info.json"), "w") as f:
         json.dump(info, f, indent=2)

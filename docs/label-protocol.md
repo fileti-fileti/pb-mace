@@ -50,7 +50,8 @@ From `eventos/interface-1np/W4a/rotulos/j01/relabel.inp`:
   Three of them are listed in `docs/na-relabel.md`.
 - OT: DIIS, STEPSIZE 0.05, PRECONDITIONER FULL_ALL, ENERGY_GAP 0.01.
 - MAX_SCF 100 and OUTER_SCF MAX_SCF 10. `IGNORE_CONVERGENCE_FAILURE T`: the gate below
-  drops frames whose SCF did not converge.
+  drops frames whose SCF did not converge. New labels from stage 2 on: OUTER_SCF
+  MAX_SCF 4 (ADR-0026).
 - `INIT_U_RAMPING_EACH_SCF F`, `U_RAMPING 0.0`.
 - Mulliken populations printed every MD step (the gate reads them).
 - `RUN_TYPE MD`, `ENSEMBLE REFTRAJ` over `pool_lote.xyz`, `EVAL_ENERGY_FORCES T`,
@@ -124,6 +125,7 @@ This answers the agent's proposals for the label pilot (`results/dc1-pilot/`).
      `chute.wfn` cannot be used, because it belongs to another system.
      One prep per frame (decision 4, 2026-12-17): in pilot 2 the only frame that
      restarted from another frame's prep had not converged when the node failed.
+     Prep OUTER_SCF MAX_SCF 6 (legacy 60; ADR-0026).
   2. Gate: 3.90 / 0.70. The surface Fe sites are those of the interface.
   3. Input:
      - kinds: atoms 1–267 as `base/COORD.inc`; atoms 268–411 are 48 water molecules

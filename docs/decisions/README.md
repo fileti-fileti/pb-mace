@@ -32,6 +32,7 @@ teach-back (ADR-0013, superseding that part of ADR-0001).
 | [0023](0023-na-na-restraint.md) | Na-Na restraint for A3 MLMD of the 3×3 slab: one-sided harmonic on all Na-Na pairs (r0 3.0 Å, K 25 eV/Å²) | Accepted; step-2 rule superseded by 0024; step 3 failed, not used on the 3×3 |
 | [0024](0024-restraint-identity-rule.md) | ADR-0023 step 2: accepted on the evidence of job 11787487; the noise-sample rule is replaced | Accepted |
 | [0025](0025-directed-cycle-stop-test.md) | Directed cycle stop test: the production-length 3×3 run passes ID-13's stability rule | Accepted |
+| [0026](0026-label-outer-scf-cap.md) | Label SCF: outer-loop cap of 4 (label) and 6 (prep) for new labels | Accepted |
 
 ## Template
 

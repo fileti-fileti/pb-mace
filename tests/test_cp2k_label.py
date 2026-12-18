@@ -26,6 +26,10 @@ LABEL = """&GLOBAL
     MULTIPLICITY 6
     &SCF
       SCF_GUESS RESTART
+      MAX_SCF 100
+      &OUTER_SCF
+        MAX_SCF 10
+      &END OUTER_SCF
     &END SCF
     &XC
       &PAIR_POTENTIAL
@@ -188,6 +192,7 @@ class BuildTest(unittest.TestCase):
             saved = json.loads((out / "run_info.json").read_text())
             self.assertEqual(saved["commit"], "c0ffee")
             self.assertEqual(saved["gate"], {"f3min": 3.9, "f2max": 0.7})
+            self.assertEqual(saved["outer_max_scf"], {})
             self.assertEqual(saved["blocks"][1]["sha256"]["prep.inp"], sha(out / "f411" / "prep.inp"))
 
 
@@ -258,6 +263,30 @@ class RefuseTest(unittest.TestCase):
             self.assertIn("#SBATCH --cpus-per-task=1\n#SBATCH --time=24:00:00\n", job)
             subprocess.run(["bash", "-n", str(t / "out" / "job.sbatch")], check=True)
 
+    def test_outer_max_scf(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            cfg = fixture(t)
+            cfg["outer_max_scf"] = {"label": 4, "prep": 6}
+            build(t, cfg)
+            out = t / "out"
+            for name, tmpl, n in (("f267/relabel.inp", LABEL, 4), ("f411/relabel.inp", LABEL, 4),
+                                  ("f411/prep.inp", PREP, 6)):
+                a = (out / name).read_text()
+                self.assertIn("      MAX_SCF 100\n      &OUTER_SCF\n        MAX_SCF {}\n"
+                              "      &END OUTER_SCF\n".format(n), a)
+                self.assertEqual(len(a.splitlines()), len(tmpl.splitlines()))
+            saved = json.loads((out / "run_info.json").read_text())
+            self.assertEqual(saved["outer_max_scf"], {"label": 4, "prep": 6})
+
+    def test_outer_max_scf_needs_one_section(self):
+        def f(t, cfg):
+            cfg["outer_max_scf"] = {"label": 4}
+            p = t / "legacy" / "label.inp"
+            p.write_text(p.read_text().replace("      &OUTER_SCF\n        MAX_SCF 10\n"
+                                               "      &END OUTER_SCF\n", ""))
+        self.refuses(f, "0 &OUTER_SCF sections, need 1")
+
     def test_outdir_exists(self):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
@@ -277,7 +306,12 @@ class ConfigTest(unittest.TestCase):
                            lambda c: c["blocks"][1].update(indices=[11]),
                            lambda c: c["job"].update(ntasks=0),
                            lambda c: c["job"].update(share_node="yes"),
-                           lambda c: c["gate"].pop("f2max")):
+                           lambda c: c["gate"].pop("f2max"),
+                           lambda c: c.update(outer_max_scf={}),
+                           lambda c: c.update(outer_max_scf={"inner": 4}),
+                           lambda c: c.update(outer_max_scf={"label": 0}),
+                           lambda c: c.update(outer_max_scf={"label": True}),
+                           lambda c: c.update(outer_max_scf=4)):
                 cfg = copy.deepcopy(base)
                 change(cfg)
                 with self.assertRaises(cl.LabelError):
