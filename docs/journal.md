@@ -15,6 +15,93 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-17 — neumann — label stage 1 done (64/83 pass the gate); SCF runaway; ADR-0026; stage 2 submitted
+- Goal: Now (neumann): label stage 1 (4673–4676) at its end: spin gate, time per frame,
+  ledger, register; report the gate rate and the cost to the owner (decision 4).
+- Done:
+  - No `/start-session` (the session began with "vamos ver como estão os cálculos"); HEAD
+    `70a503c`, tree clean. 4673–4676 all COMPLETED 0:0 on n12: elapsed 5:52:39, 3:11:55,
+    8:39:53 and 6:00:14; the last ended 2026-12-17T14:56:48.
+  - Spin gate 3.90 / 0.70 per block, same command as pilot 2. Each run dir got its
+    `gate_3.90_0.70.txt` and `aceitos.txt`; a second pass gave the same table.
+  - Time per frame from the `UsedTime` column of `rqz-1.ener`: OK median 397 s (set A)
+    and 416 s (B1); NAO_CONV median 3976 s and 3935 s. CP2K frame time 23.68 h in all, of
+    which 14.41 h in the 13 NAO_CONV frames.
+  - `SHA256SUMS` of every block's `relabel.out`, `rqz-1.ener`, `rqz-frc-1.xyz` and
+    `rqz-pos-1.xyz` in each run dir. Registered `results/dc1-s1-{a267-1,a267-2,b1-1,
+    b1-2}-labels/`, one per job as for pilot 2 (32, 32, 31, 32 files, `--check` OK). Left
+    out: `b1-03/relabel.out` (1234532 bytes, over the 1 MiB limit). It stays in `runs/`,
+    and its sha256 is in the registered `SHA256SUMS` (`b2e6140`).
+  - Ledger 4673–4676: 658.2800 + 358.2444 + 970.4489 + 672.4356 = 2659.41 core-hours
+    (`b2e6140`).
+  - SCF diagnosis of the 83 frames (session scripts `scf_trace.py` and `u_warn.py`, not
+    registered); numbers in ADR-0026, Context.
+  - `outer_max_scf` in `src/cp2k_label.py`: an optional `{label, prep}` config key that
+    sets the MAX_SCF of the template's `&OUTER_SCF` section and is recorded in
+    `run_info.json`. Two tests and five config refusals added; suite 279 OK. ADR-0026,
+    `docs/label-protocol.md` and the ADR index updated; 10 stage 2 configs
+    `configs/dc1/s2_*_labels.json` (`809aa10`).
+  - Dry build of the 10 configs with the patched module (scratch copy) before any repo
+    edit: 96 frames of 411 atoms, MULTIPLICITY 41; label outer MAX_SCF 4, prep 6, inner
+    100 and 150 unchanged. Against the legacy label template, only the expected lines
+    differ.
+  - Stage 2 run dirs `runs/dc1-s2-{a-1..a-6,b3-1,b3-2,b3-3,b2}-labels` at `809aa10`
+    (11, 10, 10, 10, 10, 10, 9, 9, 8, 9 frames; one frame per block, each with its own
+    prep), `bash -n` OK. Submitted 4687–4696 (owner ok). 4687–4690 (n12) and 4695 (n11)
+    started at 2026-12-17 22:09:13; 4691–4694 (n12) and 4696 (n11) wait in the queue. One
+    minute later every running prep had 1–7 OT steps and no error line in
+    `mpi_prep.log`; n11 and n12 were allocated 544/544 CPUs.
+  - Ledger at the end: 0 rows added; 9 ended jobs outside the project skipped
+    (dmim-proton 4677–4684, zn-proton 4686).
+- Results:
+  - Stage 1 gate: set A 38 frames, 31 OK, 3 ESTADO, 4 NAO_CONV; B1 45 frames, 33 OK,
+    3 ESTADO, 9 NAO_CONV; in all 64 of 83 pass (77%). With the passing pilot frames (35,
+    23, 17), set A has 34 of its 43 267-atom frames.
+  - B1 by window: NaNa-3.30 5 of 5 NAO_CONV. NAO_CONV + ESTADO: FeNa-2.50 1 + 1,
+    FeNa-2.70 2 + 0, FeNa-2.90 1 + 1, CNa-2.20 0 + 1. NaNa-2.40, NaNa-2.70, NaNa-3.00 and
+    CNa-2.00 all OK. B1 has no frame of the NaNa-3.30 window.
+  - Cost: 2659.41 core-hours, 41.6 per accepted frame. Decision 4 estimated stage 1 at
+    about 55 h of n11 (96 ranks).
+  - NAO_CONV mechanism (SCF runaway, glossary): every NAO_CONV frame reached the basin
+    of the OK frames, then fell 17–42 Ha below it; no frame converged after its 4th outer
+    pass. Cause unknown. The DFT+U negative-energy warning appears at every step of every
+    frame, OK frames included.
+  - No claim changed (labelling is dataset generation).
+- Decisions:
+  - Owner: "sim, registra o estagio 1. lança os jobs no ledger, e leia o historido dos
+    frames. Faça o diagnostico primeiro depois definios os estagio 2."
+  - ADR-0026 (label protocol): label OUTER_SCF MAX_SCF 10 → 4 (owner: "aprovo D1"); prep
+    60 → 6 (owner: "ok pra tudo.").
+  - D2 (retry the NAO_CONV frames with another SCF setting, first as a test on 2–3
+    frames): not now (owner: "o D2 pode demorar"). It goes to Later.
+  - Stage 2 layout (experiment choice; owner: "ok pra tudo."):
+    - n12: 8 jobs of 112 ranks with `share_node`, 4 running at a time and the others
+      queued;
+    - n11: 2 jobs of 96 ranks, one after the other;
+    - agent's justification: jobs of about 10 frames let the queued ones fill n12's
+      slots as they free; n11 runs the pilots' layout.
+  - Agent (small): one registration per job, named as its run dir.
+- Problems:
+  - 13 NAO_CONV frames in stage 1: SCF runaway, cause unknown (see Results).
+  - The owner asked for 36 h of load while offline. Stage 2 is estimated at about 15–20 h
+    from the pilots' mean (2768 s per frame, n = 2), and no other approved work exists.
+    n09 stays idle (owner-reported CP2K kills after about 11–13 h).
+  - Agent errors, caught before any use:
+    - the first SCF trace parse read the wrong columns;
+    - the first patch of `load_config` refused configs without `outer_max_scf`. The
+      tests in the scratch copy failed (8 failures, 2 errors) before the patch reached
+      the repo.
+  - The owner's 4655 (`JobHeldUser`) and 4656–4657 (dependent on it) sit in the
+    EPYC_9734 queue. Released, they compete with stage 2 for n12.
+- Next:
+  - At the end of 4687–4696:
+    - spin gate 3.90 / 0.70 per run dir;
+    - count the preps that hit cap 6 (`NOT converged` in `prep.out`, label skipped) and
+      the labels that hit cap 4;
+    - ledger, register the 10 run dirs;
+    - report the gate rate and the cost to the owner.
+  - D2 when the owner chooses.
+
 ## 2026-12-17 — neumann — pilot 2 ended in NODE_FAIL; decision 4; label stage 1 on n12
 - Goal: Now (neumann): label pilot 2 (4672) at its end: ledger, spin gate, time per
   frame, register; then decision 4.

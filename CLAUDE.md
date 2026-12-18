@@ -179,10 +179,15 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     (sha256 OK). Pilot 2 (4672, NODE_FAIL; `results/dc1-pilot2-labels/`, partial): 5 of
     8 frames written; gate: f267 23, 17 OK, 3 ESTADO, 4 NAO_CONV; f411 72 ESTADO.
   - Decision 4 (`docs/directed-cycle-1.md`, item 4): all 186 frames in two label stages;
-    passing pilot frames (267: 35, 23, 17; 411: 88) join set A. Stage 1 (83 frames of 267
-    atoms): 4673–4676 RUNNING on n12 since 2026-12-17 06:16:57, 4 jobs of 112 ranks
-    sharing the node (`share_node`), `runs/dc1-s1-{a267-1,a267-2,b1-1,b1-2}-labels`,
-    `b1df6e2`. Stage 2 (96 frames of 411 atoms, one prep per frame) after the owner's go.
+    passing pilot frames (267: 35, 23, 17; 411: 88) join set A.
+    - Stage 1 (83 frames of 267 atoms, 4673–4676 on n12, `results/dc1-s1-*-labels/`):
+      64 of 83 pass the gate (set A 31 of 38, B1 33 of 45); 13 NAO_CONV, all SCF runaway
+      (glossary), cause unknown; B1 window NaNa-3.30 has no frame. Cost 2659.41
+      core-hours.
+    - Outer SCF cap from stage 2 on (ADR-0026): label 4, prep 6.
+    - Stage 2 (96 frames of 411 atoms, one prep per frame): 4687–4696 submitted
+      2026-12-17 22:09 at `809aa10`, `runs/dc1-s2-*-labels`. n12: 8 jobs of 112 ranks,
+      4 at a time. n11: 2 jobs of 96 ranks.
   - A3 float32 export (`f32/`, sha256 `86992c26…d8c8f`) was checked on the four ID-7
     systems (`results/mlmd-a3-slab-f32-check/`). RDF window: ADR-0019.
   - v3 (stage 2, epoch 392) is above G1 and not used; ID-8 Q1 yes, ID-9 inconclusive.
@@ -190,13 +195,12 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Na labels: legacy (ADR-0017, ID-4 yes). Pending: ID-1, ID-2. V7 in
     `pb-mace-store/manuscript/`.
 - Now (neumann):
-  - Label stage 1 (4673–4676, n12): time per frame on n12 from the first frames; at the end, spin gate 3.90/0.70 per block (as `results/dc1-pilot2-labels/gate_3.90_0.70.txt`), ledger, register; report gate rate and cost to the owner (decision 4).
+  - Label stage 2 (4687–4696, n12 and n11), at the end: spin gate 3.90/0.70 per run dir; count the preps that hit cap 6 and the labels that hit cap 4; ledger; register the 10 run dirs; report the gate rate and the cost to the owner (decision 4).
 - Now (SDumont):
-  - None: A4 waits on the labels (stage 1 running, stage 2 after it).
+  - None: A4 waits on the labels (stage 2 running).
 - Later:
   - A slab-water claim in place of ID-7, with A4 after ID-13 (owner); its rule carries ADR-0025's stop-test pass rule (item 4).
-  - Label stage 2: build the 96 411-atom frames (set A 61 with 57, B3 26, B2 9), one frame per block (`guess: prep`), after the stage 1 report and the owner's go.
-  - Why pilot 2 frames 4 (f267) and 57 (f411) do not converge (same guess file as the frames that do): look only if stage 1's NAO_CONV rate is high.
+  - D2: retry the stage 1 NAO_CONV frames (13, among them all 5 of NaNa-3.30) with another SCF setting, first as a test on 2–3 frames; the owner chooses when (journal 2026-12-17).
   - `configs/dc1/*_labels.json` read `chute.wfn` and `dftd3.dat` in place from `~/prussian-blue/.../interface-1np/base/` (the agent's copy was denied; the owner's did not reach neumann): copy them to `data/legacy-label-protocol-qz/` (owner) before the legacy tree can move.
   - Dataset `consolidado-dc1` assembly tool (valid blocks drawn with a fixed seed, SHA256SUMS), with a test, once labels exist.
   - `prep_mlmd.py` and `src/dc1_windows.py build`: refuse a `time` above the partition's limit (`sequana_gpu_dev` 20 min; 11787487 sat PENDING).
@@ -232,6 +236,6 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
-- Last sync — neumann: 2026-12-17, end-of-session commit on top of `b1df6e2`
+- Last sync — neumann: 2026-12-17, end-of-session commit on top of `809aa10`
 - Last sync — sdumont: 2026-12-16, end-of-session commit on top of `fbfdb0e`
 <!-- END STATUS -->
