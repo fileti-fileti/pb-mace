@@ -373,6 +373,10 @@ result and never changed afterwards; a changed rule makes a new claim.
     not block.
   - Reported only: A4 against A3 on the `consolidado` test (ID-1 metrics); A4's errors on
     the `dc1` validation frames.
+- Versions (recorded 2026-12-18, before A4 is trained): dataset `consolidado-dc1`,
+  `train.xyz` `3f16dbba2b573defbefba26827f6311b2a1d5c398a7b3ccba5b61345d23d9693`,
+  `valid.xyz` `dd1cdcf44ebf9e51711e3b20453a26af20ec39f8bd9f04412617b8f14a89f76c`
+  (`docs/directed-cycle-1.md` §3); model: pending (before any A4 MLMD job).
 - Numbers: pending
 - Reading: pending
 - Limits: as ID-10; one training seed.

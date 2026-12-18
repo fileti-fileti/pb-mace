@@ -196,7 +196,10 @@ training set, give a model (A4) that:
   - set B3: train;
   - set B2: valid only (diagnostic).
 - The test set stays the `consolidado` test, so A3 and A4 are compared on the same test.
-- Version: sha256 of train and valid, fixed before training.
+- Version: sha256 of train and valid, fixed before training. Fixed 2026-12-18
+  (`results/consolidado-dc1/SHA256SUMS`, built at `25bebfd`):
+  - `train.xyz` (2682 frames): `3f16dbba2b573defbefba26827f6311b2a1d5c398a7b3ccba5b61345d23d9693`
+  - `valid.xyz` (335 frames): `dd1cdcf44ebf9e51711e3b20453a26af20ec39f8bd9f04412617b8f14a89f76c`
 
 ### 4. A4 training
 - `configs/mace/pb_mace_a3.yaml` with `train_file` and `valid_file` set to
