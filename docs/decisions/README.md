@@ -19,7 +19,7 @@ teach-back (ADR-0013, superseding that part of ADR-0001).
 | [0010](0010-ledger-attribution-and-shared-extension-list.md) | Ledger attribution by WorkDir; shared blocked-extension list | Accepted |
 | [0011](0011-workflow-and-tasks.md) | Session and task workflow; tasks live in the status block | Accepted |
 | [0012](0012-github-origin-and-sdumont-locations.md) | GitHub as origin; SDumont locations | Accepted; SDumont clone location superseded by 0014 |
-| [0013](0013-lighter-decision-process.md) | Lighter decision process: the owner's ok replaces the teach-back | Accepted |
+| [0013](0013-lighter-decision-process.md) | Lighter decision process: the owner's ok replaces the teach-back | Accepted; research rule 1 superseded by 0027 |
 | [0014](0014-sdumont-clone-in-scratch.md) | SDumont clone in /scratch | Accepted |
 | [0015](0015-main-object-pb100-slab.md) | Main MLMD object: the PB(100)/water slab; Na relabelling in scope | Accepted; Na relabelling clause superseded by 0017; dataset-generation clause superseded by 0021 |
 | [0016](0016-na-label-protocol-q1.md) | Na label protocol: GTH-PBE-q1 at 700/70 | Superseded by 0017 |
@@ -33,6 +33,7 @@ teach-back (ADR-0013, superseding that part of ADR-0001).
 | [0024](0024-restraint-identity-rule.md) | ADR-0023 step 2: accepted on the evidence of job 11787487; the noise-sample rule is replaced | Accepted |
 | [0025](0025-directed-cycle-stop-test.md) | Directed cycle stop test: the production-length 3×3 run passes ID-13's stability rule | Accepted |
 | [0026](0026-label-outer-scf-cap.md) | Label SCF: outer-loop cap of 4 (label) and 6 (prep) for new labels | Accepted |
+| [0027](0027-empirical-first.md) | Empirical first: a-posteriori comparison over a-priori gates | Accepted |
 
 ## Template
 

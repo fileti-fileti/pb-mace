@@ -1,6 +1,7 @@
 # 0013. Lighter decision process: the owner's ok replaces the teach-back
 - Status: Accepted. Supersedes the decision process and research rule 1 of
-  [0001](0001-conventions.md).
+  [0001](0001-conventions.md). Research rule 1 (Decision, item 3) superseded by
+  [0027](0027-empirical-first.md).
 - Date: 2026-11-17. Decided by: owner (Eudes Fileti), proposed by the agent. Process:
   infrastructure (approval).
 

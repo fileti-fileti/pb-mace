@@ -34,13 +34,13 @@ rules and conventions only. Keep it under ~160 lines; history goes to `docs/jour
 ## Hard rules
 - **Never fabricate** numbers, paths, versions, hyperparameters, job IDs, hashes or
   references. Unknown → `TODO(owner): <question>`, and list it in the report.
-- **Fix the reading rule first** (ADR-0013). Before the output of a run whose result will
-  support a claim or a comparison is analysed, the experiment doc fixes the question, the
-  metric, the threshold and what counts as yes, no or inconclusive, and `docs/claims.md`
-  gets a *pending* claim with that rule. A model's dataset version, split and
-  hyperparameters are fixed before it is trained. The rule is never changed after the
-  results are seen; a changed rule makes a new claim.
-  Benchmarks, dataset generation/labelling, tests and toy jobs are exempt (still ask-first).
+- **Empirical first** (ADR-0027). Models and simulations are judged a posteriori against
+  reference data (AIMD RDFs, experiment, DFT on MLMD frames), not by a-priori gates.
+  Before a run, only checks that save the allocation (inputs parse, model loads, a few
+  steps run). A claim's rule is 1–3 lines in `docs/claims.md`, fixed before its output is
+  read (what is compared, against which reference, what counts as agreement) and never
+  changed after; a changed rule makes a new claim. Tests, health checks and tuning: no
+  claim, one journal line. Extra checks only when a result surprises or disagrees.
 - **Decisions** (ADR-0013, no teach-back): the agent proposes in 2–3 lines (what and why);
   the owner answers "ok" or "approved"; the record keeps that answer and the agent's
   justification. An ADR only for general choices (physics, training or simulation
@@ -72,8 +72,8 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 **Task loop** — every step has a check; run it and report its output:
 1. Decision involved? Propose it in 2–3 lines; apply only after the owner's "ok"
    (ADR-0013); a general choice gets its ADR before it is applied.
-2. Run that will support a claim or comparison? Copy `docs/experiment-template.md`, fix
-   the reading rule and add the *pending* claim before anything runs.
+2. Run that will support a claim? Its 1–3-line rule goes into `docs/claims.md` as
+   *pending* before its output is read (ADR-0027); tests and health checks need none.
 3. Job? Ask first; submit from a dir under `runs/`, clean tree, commit recorded.
 4. Ended? At `/end-session`: register results, apply the fixed rule to the claim, cost
    from the ledger.
@@ -207,6 +207,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Before A4 trains: the `consolidado-dc1` sha256 into `docs/directed-cycle-1.md` §3 and ID-12 (diff proposed 2026-12-18; owner's ok).
   - Test 2 (report only, `docs/directed-cycle-1.md` §2): A3 float64 on `dc1-labels-v1/labels.xyz` (`prep_mace_eval.py`, `mace_errors.py`) against A3's valid errors; the B2 DFT Na-Na curve against A3's. Job: ask first.
   - A4: `configs/mace/pb_mace_a4.yaml` (A3's with name, train_file, valid_file), training job (ask first); then ID-12.
+  - A4 health test (owner 2026-12-18, `docs/directed-cycle-1.md` §4b): when A4's valid curve looks flat, its best checkpoint → float32 export → 3×3 from frame 90, 5 ps, coverage screen; job ask first.
 - Later:
   - A slab-water claim in place of ID-7, with A4 after ID-13 (owner); its rule carries ADR-0025's stop-test pass rule (item 4).
   - If A4 fails ID-12 or ID-13: mine more frames for an A5 (owner 2026-12-18; options in the journal): B1 windows on other pairs and starts (no driven Na-Na at 3.1–3.6 Å), B3 motifs in more hosts; for that batch, prep outer cap 6 → 4 with an ADR (stage 2: no converged prep needed more than 3).
