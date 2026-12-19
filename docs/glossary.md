@@ -19,6 +19,8 @@ One line per term.
 - **Domain decomposition**: LAMMPS splits the cell among MPI ranks, one GPU each (`pair_style mace` without `no_domain_decomposition`); not working on SDumont yet (C5, `docs/mace-v3.md`).
 - **Egg-box error**: in grid-based DFT (CP2K GPW) the energy of an atom oscillates as it moves between real-space grid points (period = grid spacing), so its forces get a spurious term that does not sum to zero; large on Na in the qz labels (`docs/rdf-mlmd-vs-aimd.md`, limit 7).
 - **E0s**: per-element isolated-atom energies that MACE subtracts from the total energy; here fitted by least squares (`E0s: average`), so only their sums over the training compositions are meaningful.
+- **Empirical first**: the research protocol of ADR-0027: models and simulations are judged a posteriori against reference data (AIMD RDFs, experiment, DFT on MLMD frames); before a run, only the checks that save the allocation.
+- **Health test**: a short run that checks that a model or a simulation is sane, e.g. A4's 3×3 run (`docs/directed-cycle-1.md` §4b); a test under ADR-0027 item 4: no claim, one journal line.
 - **Isolated-atom E0s**: E0s from single-point energies of each element's lone atom at the label level (qz), spin-polarised; v3's choice C3 (ADR-0018), computed on neumann (`data/neumann_brief_v3_e0s.md`); fallback `estimated`.
 - **Box check (E0s)**: the isolated-atom energy at 18 Å minus that at 15 Å, same multiplicity; passes within 1 meV (`src/isolated_e0s.py`).
 - **Reference check (E0s)**: the final isolated-atom energy at 15 Å may lie at most 0.1 meV above the lowest energy of the SCF tests (the method is variational) (`src/isolated_e0s.py`).

@@ -15,6 +15,67 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-18 — sdumont — test 2 (A3 on dc1-labels-v1); A4 submitted (11792460); ADR-0027
+- Goal: Now (SDumont): arrival of `consolidado-dc1` and `dc1-labels-v1`; their sha256
+  into `docs/directed-cycle-1.md` §3 and ID-12; test 2 (§2, report only); A4 config and
+  training job.
+- Done:
+  - The session ended without `/end-session`: this entry, the status block and the push
+    were done on 2026-12-19 (sdumont) from the commits, the run dirs and the session
+    transcript. Work started on `0a67965`.
+  - Arrival: `data/consolidado-dc1/` and `data/dc1-labels-v1/` (copied by the owner via
+    the Mac). `prep_mace_eval.py` and `prep_mace_train.py` check every file of the
+    checksum list they read; on 2026-12-19 all 8 files matched `results/*/SHA256SUMS`.
+  - `623bca3`: train and valid sha256 into §3 and ID-12.
+  - Test 2: job 11792445 (`runs/pb-mace-a3-dc1-labels`, commit `623bca3`,
+    `sequana_gpu_dev`), COMPLETED 0:0 in 3 min 28 s; errors per `config_type` by
+    `src/mace_errors.py`; `b2_curve.tsv` by a session script. Registered
+    `results/pb-mace-a3-dc1-labels/` (`eval.xyz`, 7.4 MiB, left out), ledger 11792445, dc1
+    doc Results, `configs/mace/pb_mace_a4.yaml` (A3's with only name, train_file and
+    valid_file changed) (`1f2042c`).
+  - A4: `prep_mace_train.py` → `runs/pb_mace_a4` (commit `1f2042c`; train and valid
+    sha256 in `run_info.json` equal §3). Job 11792460 submitted 2026-12-18T20:52:29
+    (`sequana_gpu`, 1 GPU, 12 CPUs, 1-12:00:00, up to 2 automatic resubmissions),
+    PENDING (Priority). Agent's length estimate ~28 h (A3's 91919 s × 1.089, the ratio of
+    train atoms).
+  - `2724f63`: ADR-0027 (empirical first; supersedes ADR-0013 rule 1), the `CLAUDE.md`
+    hard rule and task-loop step 2, §4b (A4 health test). Outside the repo: the section
+    "Research protocol: empirical first" in the user-scope `~/.claude/CLAUDE.md` on
+    SDumont.
+- Results:
+  - Test 2 (reported only; numbers in `docs/directed-cycle-1.md`, Results): A3's RMSE_F on
+    the 143 dc1 frames is 787.763 meV/Å (78.420 on `consolidado` valid). One B3 frame (139
+    of `labels.xyz`, `f90-rep1_f007_na2726-2727`) has 8508.0 meV/Å: A3 gives 73–137 eV/Å on
+    the six N of Fe 2, DFT 1.2–2.5 eV/Å. That frame is in A4's train set. B2 curve,
+    E(d) − E(3.0 Å): A3 above DFT at every distance except 2.4 Å, where the DFT curve is
+    not monotonic.
+- Decisions:
+  - Owner: "aplica e commita" (sha256 into §3 and ID-12); "sim" (test 2 job); "sim pra
+    tudo." (doc, registration, ledger, A4 config, commit); "submete." (A4 job).
+  - A4 without a smoke (agent's, small): A3's protocol, which had its smoke
+    (`results/mace-a3-smoke/`); a data error would show in the first minutes of the log.
+  - §4b A4 health test: owner directive (verbatim in §4b), a test under ADR-0027 item 4.
+  - ADR-0027: owner "ok, mete ficha pra tudo." (owner's explanation verbatim in the ADR).
+  - Agent's proposal, not decided: ID-12 lighter, with G1, G2 and the 15 replicas reported
+    only and the verdict from A4's RDFs against the AIMD RDFs (framework and water) on the
+    three systems. It can change only before any A4 result is read (ADR-0027,
+    Consequences).
+- Problems:
+  - Session not closed: 3 commits stayed unpushed and the status block kept the done
+    tasks until 2026-12-19.
+  - The B2 curve script was session-only (scratchpad): `b2_curve.tsv` is registered, its
+    script is not.
+  - A4's start estimate moved: 2026-12-20 06:34 (2026-12-18); 2026-12-20T18:14, then
+    N/A (Slurm, 2026-12-19).
+- Next:
+  - When 11792460 runs: in its log, the config counts (2682 train, 335 valid), the refit
+    E0s and the first epoch.
+  - When A4's valid curve looks flat: §4b health test (job, ask first); before its export,
+    write down the float32 export command.
+  - Before any A4 result is read: the owner decides on the ID-12 proposal above.
+  - After training: A4's model sha256 into ID-12, then ID-12 (jobs, ask first).
+  - neumann: lab-template's ADR for empirical first (ADR-0027, Consequences).
+
 ## 2026-12-18 — neumann — label stage 2 done (75/96 pass the gate); dc1-labels-v1 and consolidado-dc1 for A4
 - Goal: Now (neumann): label stage 2 (4687–4696) at its end: spin gate per run dir, count
   the preps at cap 6 and the labels at cap 4, ledger, register the 10 run dirs; report the

@@ -143,7 +143,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-18 — neumann
+- Updated: 2026-12-19 — sdumont
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
   PB(100)/water slab (ADR-0015), `data/slab100-thick/`. Production model: A3 (ADR-0020;
   no replay, MSE, MP-0b3 medium + ZBL), ID-10 yes (`docs/a3-validation.md`): 15/15
@@ -193,7 +193,11 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     A5; D2 not pursued): `results/dc1-labels-v1/` (143 gate-OK frames, 49125 atoms,
     `src/dc1_dataset.py labels`); `consolidado-dc1` (`results/consolidado-dc1/`,
     `configs/dc1/consolidado_dc1.json`, `src/dc1_dataset.py assemble`): train 2554 + 128,
-    valid 320 + 15 frames; files in neumann `data/`, not yet on SDumont.
+    valid 320 + 15 frames; in `data/` on neumann and SDumont (sha256 OK). Test 2 (report
+    only, 11792445, `results/pb-mace-a3-dc1-labels/`, dc1 doc Results): A3's force error
+    on these labels is dominated by one B3 frame.
+  - A4 (`configs/mace/pb_mace_a4.yaml`, `runs/pb_mace_a4`, commit `1f2042c`): job 11792460
+    submitted 2026-12-18, PENDING.
   - A3 float32 export (`f32/`, sha256 `86992c26…d8c8f`) was checked on the four ID-7
     systems (`results/mlmd-a3-slab-f32-check/`). RDF window: ADR-0019.
   - v3 (stage 2, epoch 392) is above G1 and not used; ID-8 Q1 yes, ID-9 inconclusive.
@@ -203,15 +207,13 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 - Now (neumann):
   - None: A4's labels and dataset are done; the A4 work is on SDumont.
 - Now (SDumont):
-  - Arrival of `data/consolidado-dc1/` and `data/dc1-labels-v1/` (the owner copies them via the Mac): sha256 check.
-  - Before A4 trains: the `consolidado-dc1` sha256 into `docs/directed-cycle-1.md` §3 and ID-12 (diff proposed 2026-12-18; owner's ok).
-  - Test 2 (report only, `docs/directed-cycle-1.md` §2): A3 float64 on `dc1-labels-v1/labels.xyz` (`prep_mace_eval.py`, `mace_errors.py`) against A3's valid errors; the B2 DFT Na-Na curve against A3's. Job: ask first.
-  - A4: `configs/mace/pb_mace_a4.yaml` (A3's with name, train_file, valid_file), training job (ask first); then ID-12.
-  - A4 health test (owner 2026-12-18, `docs/directed-cycle-1.md` §4b): when A4's valid curve looks flat, its best checkpoint → float32 export → 3×3 from frame 90, 5 ps, coverage screen; job ask first.
+  - A4 (11792460, PENDING): when it runs, check in its log the config counts (2682 train, 335 valid), the refit E0s and the first epoch.
+  - A4 health test (owner 2026-12-18, `docs/directed-cycle-1.md` §4b): when A4's valid curve looks flat, its best checkpoint → float32 export → 3×3 from frame 90, 5 ps, coverage screen; job ask first. Before the export, write down the float32 export command (A3's was not recorded).
+  - After training: A4's model sha256 into ID-12, then ID-12 (jobs ask first).
 - Later:
   - A slab-water claim in place of ID-7, with A4 after ID-13 (owner); its rule carries ADR-0025's stop-test pass rule (item 4).
   - If A4 fails ID-12 or ID-13: mine more frames for an A5 (owner 2026-12-18; options in the journal): B1 windows on other pairs and starts (no driven Na-Na at 3.1–3.6 Å), B3 motifs in more hosts; for that batch, prep outer cap 6 → 4 with an ADR (stage 2: no converged prep needed more than 3).
-  - Agent's proposals, not decided (2026-12-18): after A4 trains, its Na-Na rigid scan against the B2 DFT curve; a short fail-fast run of A4 from frame 90 of 11785271 rep1 before ID-13, declared in the experiment doc before it runs.
+  - Agent's proposal, not decided (2026-12-18): after A4 trains, its Na-Na rigid scan against the B2 DFT curve (the fail-fast run from frame 90 became §4b's health test).
   - `configs/dc1/*_labels.json` read `chute.wfn` and `dftd3.dat` in place from `~/prussian-blue/.../interface-1np/base/` (the agent's copy was denied; the owner's did not reach neumann): copy them to `data/legacy-label-protocol-qz/` (owner) before the legacy tree can move.
   - `prep_mlmd.py` and `src/dc1_windows.py build`: refuse a `time` above the partition's limit (`sequana_gpu_dev` 20 min; 11787487 sat PENDING).
   - Structure check (non-O-H pairs < 0.85 Å, H–H pairs, per-frame displacement; session scratchpad 2026-12-14) into `src/` with a test, if a reading needs it.
@@ -219,7 +221,6 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - A3's RMSE_E ~5.5 meV/atom per interface `config_type` (`results/pb-mace-a3-valid/`): check for a per-composition (E0s) offset before any energetic use of A3.
   - RDF comparison figure script (session scratchpad, 2026-12-06) into `src/` with a test: ID-10 was read without it; only if a figure is needed.
   - `rdf_compare.py`: r1 of an all-zero g(r) is the first bin (Na-O, `docs/a3-validation.md`); report it as missing instead (diff first).
-  - A3 float32 export command not recorded: write it down (or script it) before any re-export.
   - Slab for a paper: slab-thickness and lateral convergence, a Na reference other than the 400/60 AIMD (ADR-0015).
   - Into `src/` with tests: Fe-motif coverage, training NN range, Fe56 site check (journal 2026-11-21).
   - `prep_mlmd.py --check` parses only IN_CHECK: also run the production input briefly (2026-11-21 failure); it refuses `replicas: 1` under `--check`.
@@ -229,7 +230,9 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Multi-GPU LAMMPS: `bash -c` inside `srun --mpi=pmi2` fails at MPI_Init (11766975); only if a larger slab is needed.
   - `template` remote on SDumont once lab-template is on GitHub (ADR-0012).
   - `prep_mace_train.py`: refuse `--max-chain` > 0 on a `*_dev` partition (11778592, journal 2026-12-09).
+  - neumann: lab-template's ADR for empirical first (ADR-0027, Consequences).
 - Waiting on owner:
+  - ID-12 (ID-13) under ADR-0027, before any A4 result is read: agent's proposal (journal 2026-12-18 sdumont), G1, G2 and the 15 replicas reported only, verdict from A4's RDFs against AIMD (framework, water) on the three systems.
   - Stability: the job's UNSTABLE test misses a structural breakup. The 3×3 production claim reads the coverage screen (ADR-0025); agent's proposal, open for other MLMD readings: the coverage screen as a required step.
   - neumann outage 2026-12-16 22:08:55 (8 nodes froze, n12 lost contact; owner reset them 2026-12-17 05:52): root cause (headnode log 21:55–22:10, as root)? n03 down since 2025-12-20.
   - Unused run dirs `runs/dc1-s1-{a267,b1}-labels` (n11 builds, never submitted): owner deletes them (`rm -r`)?
@@ -247,5 +250,5 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
 - Last sync — neumann: 2026-12-18, end-of-session commit on top of `4ed32b8`
-- Last sync — sdumont: 2026-12-16, end-of-session commit on top of `fbfdb0e`
+- Last sync — sdumont: 2026-12-19, end-of-session commit on top of `2724f63`
 <!-- END STATUS -->
