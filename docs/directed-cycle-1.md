@@ -209,13 +209,15 @@ training set, give a model (A4) that:
 - Float32 LAMMPS export: the A3 export command was not recorded (Later). Write it down
   before A4's export.
 
-### 4b. A4 health test during training (owner directive 2026-12-18; a test, ADR-0027 item 4)
+### 4b. A4 health test (owner directive 2026-12-18; a test, ADR-0027 item 4)
 - Owner (verbatim): "assim que o treino estabilizar (achatar a curva) pegue a melhor
   versao salva do modelo e execute uma MLMD teste com a interface 3x3 e veja se ele está
-  saudável."
-- When A4's valid curve looks flat: the checkpoint MACE keeps (lowest valid loss so far)
-  → model file, as `pb_mace_v3b-best-ep71` (`results/pb-mace-v3b-ep71-conversion/`) →
-  float32 LAMMPS export → the 3×3 slab from frame 90 of 11785271 rep1, no restraint,
+  saudável." Changed 2026-12-21 (owner: "§4b no modelo final"; agent: A4 was at epoch
+  125 of 150, so a test during training would save a few hours at most).
+- On A4's final model, `runs/pb_mace_a4/MACE_models/pb_mace_a4.model` (MACE writes it
+  from its last checkpoint, saved only when the valid loss improves, with the EMA
+  weights: the best saved version) → float32 LAMMPS export → the 3×3 slab from frame 90
+  of 11785271 rep1, no restraint,
   5 ps, frames every 0.1 ps (`configs/mlmd/pb_mace_a3_slab_f32_restraint_f90.json`
   without the restraint).
 - Healthy: in every frame Na-Na ≥ 2.5 Å and no framework breakup
@@ -224,6 +226,8 @@ training set, give a model (A4) that:
 
 ### 5. Claims for A4 (approved, decision 6; pending in `docs/claims.md` before training)
 - **ID-12:** A4 passes ID-10's rule, unchanged, on the ID-3 systems.
+  Simplified 2026-12-21 (ADR-0027, owner's ok): verdict from A4's RDFs against AIMD
+  (framework, water); G1, G2 and stability reported only (`docs/claims.md`).
 - **ID-13:** A4 on the 3×3 slab, without the restraint, from ID-7's start, 2 replicas ×
   20 ps (past the 11 ps collapse of A3). The rule reads `src/coverage_screen.py` on
   every frame, so a framework breakup that the job's UNSTABLE test misses is caught.

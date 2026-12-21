@@ -356,23 +356,22 @@ result and never changed afterwards; a changed rule makes a new claim.
   11785985 failed before any energy (GPU memory; model load on CPU). Cost:
   `scripts/cost_ledger.py sum --jobs 11785980,11785985,11787440`
 
-### ID-12. Is A4 fit for the production MLMD by ID-10's rule, unchanged? (pending)
+### ID-12. Does MLMD with A4 reproduce the AIMD first shells of the framework and the water on cubo-puro, cubo222 and interface-1? (pending)
 - Rule, fixed 2026-12-15 before A4 is trained (`docs/directed-cycle-1.md`, decision 6;
-  owner: "ok, aprovado"):
+  owner: "ok, aprovado"); simplified 2026-12-21 under ADR-0027 before any A4 result was
+  read (agent's proposal, journal 2026-12-18 sdumont; owner: "ok, aprovo a proposta do
+  ID-12"):
   - Model: A4, A3's protocol (`configs/mace/pb_mace_a3.yaml`) on `consolidado-dc1`
     (`docs/directed-cycle-1.md`, §3–4). The sha256 of the model and of the dataset are
     recorded here before any A4 MLMD job. Float64 LAMMPS export; MLMD by
     `configs/mlmd/pb_mace_a3_rdf.json` with only the model changed.
-  - Stability over the 15 replicas, G2 (r_Na ≤ 0.5, ID-4 method) and the RDF groups (the
-    ID-3 rule with the ADR-0019 window): as ID-10.
-  - G1: all-atom force RMSE ≤ 80.82 meV/Å on the frames of `consolidado` `valid.xyz`,
-    A3's validation frames; the `dc1` validation frames are reported apart. Conversion
-    check first: A4's evaluation of its own validation file within 0.1% of its log.
-  - **yes** if S-yes, G1 and G2 pass, and no framework or water group of the three
-    systems is no; **no** otherwise. Na groups and inconclusive groups are reported and do
-    not block.
-  - Reported only: A4 against A3 on the `consolidado` test (ID-1 metrics); A4's errors on
-    the `dc1` validation frames.
+  - Compared: the RDF groups of A4's MLMD against the AIMD RDFs
+    (`results/aimd-rdf-reference/`), by the ID-3 rule with the ADR-0019 window.
+  - **yes** if no framework or water group of the three systems is no; **no** otherwise.
+  - Reported only: stability over the 15 replicas (as ID-10); G1 (all-atom force RMSE on
+    the `consolidado` `valid.xyz` frames, against A3's bar of 80.82 meV/Å; the `dc1`
+    validation frames apart); G2 (r_Na ≤ 0.5, ID-4 method); Na groups and inconclusive
+    groups; A4 against A3 on the `consolidado` test (ID-1 metrics).
 - Versions (recorded 2026-12-18, before A4 is trained): dataset `consolidado-dc1`,
   `train.xyz` `3f16dbba2b573defbefba26827f6311b2a1d5c398a7b3ccba5b61345d23d9693`,
   `valid.xyz` `dd1cdcf44ebf9e51711e3b20453a26af20ec39f8bd9f04412617b8f14a89f76c`
