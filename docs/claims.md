@@ -385,14 +385,15 @@ result and never changed afterwards; a changed rule makes a new claim.
 
 ### ID-13. Does A4, with no restraint, run the 3×3 slab for 20 ps with no Na-Na collapse and no framework breakup? (pending)
 - Rule, fixed 2026-12-15 before A4 is trained (`docs/directed-cycle-1.md`, decision 6;
-  owner: "ok, aprovado"; breakup margin: "ok, aplica e commita"):
-  - Run only if ID-12 is yes, as ID-7 after ID-10.
-  - Model: A4's float32 LAMMPS export, as A3 on the 3×3 (C5), checked against its float64
-    evaluation on the 3×3 before the run, as A3's (`results/mlmd-a3-slab-f32-check/`).
-  - System and protocol: `configs/mlmd/pb_mace_a3_slab_f32.json` for `slab100-thick-3x3`
+  owner: "ok, aprovado"; breakup margin: "ok, aplica e commita"); changed 2026-12-21
+  before any A4 MLMD (owner: "junte o ID-13 à produção de 2×60 ps"):
+  - Run in parallel with ID-12 (owner 2026-12-21).
+  - Model: A4's float32 LAMMPS export, as A3 on the 3×3 (C5); no float32 check before
+    the run (ADR-0027 item 2).
+  - System and protocol: `slab100-thick-3x3` of `configs/mlmd/pb_mace_a4_slab_f32.json`
     (ID-7's start: `data/slab100-thick/slab.xyz` replicated 3×3×1; 350 K, 1 fs, frames
-    every 0.1 ps), with only the model changed; 2 replicas × 20 ps (nsteps 20000), seeds
-    not used before; no restraint.
+    every 0.1 ps; seeds 7001, 7002; no restraint): the frames with t ≤ 20 ps of both
+    replicas of the 2 × 60 ps production run (ID-14).
   - Detector: `src/coverage_screen.py traj` on every frame of both replicas, against A3's
     training minima (`results/coverage-screen-a3/train.tsv`).
   - Framework breakup: a pair Fe-Fe, Fe-C, Fe-N, C-C, C-N or N-N below 0.9 × its A3
@@ -408,3 +409,22 @@ result and never changed afterwards; a changed rule makes a new claim.
   A3's training minima, not a DFT reference.
 - Evidence: pending
 - Method: `docs/directed-cycle-1.md` (§5). Jobs: pending. Cost: pending
+
+### ID-14. Does the water of the thick PB(100) slab, 3×3, reach bulk behaviour with A4, and from which distance D? (pending)
+- Rule, fixed 2026-12-21 before any A4 MLMD (owner: "junte o ID-13 à produção de 2×60
+  ps"; replaces ID-7; ADR-0025 item 4):
+  - Run: `configs/mlmd/pb_mace_a4_slab_f32.json` (A4 float32; `slab100-thick-3x3` and
+    `water-bulk`, 2 × 60 ps, seeds 7001, 7002); analysis `src/slab_water.py`.
+  - Stop test first (ADR-0025 item 1): a frame of either 3×3 replica (0–60 ps) with
+    Na-Na < 2.5 Å or a framework breakup (ID-13's detector and thresholds) makes ID-14
+    **inconclusive**, not a water result; its frames up to the breakup feed the next
+    iteration (ADR-0025 item 3).
+  - Otherwise ID-7's rule, unchanged (20 ps discarded; band 12.5–17.5 Å; ρ_ref 0.03330 Å⁻³;
+    yes/no/inconclusive and D as in ID-7).
+  - Read only if ID-12 is yes; if ID-12 is no, ID-14 is withdrawn unread.
+- Numbers: pending
+- Reading: pending
+- Limits: as ID-7; one training seed.
+- Evidence: pending
+- Method: `docs/slab-thick.md`; `docs/directed-cycle-1.md` decision 8. Jobs: pending.
+  Cost: pending

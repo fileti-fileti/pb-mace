@@ -206,8 +206,20 @@ training set, give a model (A4) that:
   `consolidado-dc1` and name `pb_mace_a4`. Nothing else changes: foundation, loss,
   learning rate, 150 epochs, seed 1, `r_max` 6.0, float64, E0s `estimated`. The E0s are
   refit on the new train set; that is part of A3's protocol.
-- Float32 LAMMPS export: the A3 export command was not recorded (Later). Write it down
-  before A4's export.
+- LAMMPS exports (login node; written 2026-12-21 before A4's export). A3's float32
+  command was not recorded; this one is rebuilt from `runs/pb_mace_a3/export-f32.log`
+  ("Selected head: Default from command line", "Converting model to float32", the
+  `time` line) and the `f32/` symlink. The tool writes `<input>-lammps.pt` next to its
+  input.
+
+      cd runs/pb_mace_a4/MACE_models
+      B=/scratch/acmes/eudes.fileti3/projects/shared/envs/mace_env/bin
+      T='wall %e s, user %U s, sys %S s, maxrss %M kB'
+      /usr/bin/time -f "$T" $B/mace_create_lammps_model pb_mace_a4.model \
+        --head Default --dtype float64 > ../export-f64.log 2>&1
+      mkdir f32 && ln -s ../pb_mace_a4.model f32/pb_mace_a4.model
+      /usr/bin/time -f "$T" $B/mace_create_lammps_model f32/pb_mace_a4.model \
+        --head Default --dtype float32 > ../export-f32.log 2>&1
 
 ### 4b. A4 health test (owner directive 2026-12-18; a test, ADR-0027 item 4)
 - Owner (verbatim): "assim que o treino estabilizar (achatar a curva) pegue a melhor
@@ -229,7 +241,8 @@ training set, give a model (A4) that:
   Simplified 2026-12-21 (ADR-0027, owner's ok): verdict from A4's RDFs against AIMD
   (framework, water); G1, G2 and stability reported only (`docs/claims.md`).
 - **ID-13:** A4 on the 3×3 slab, without the restraint, from ID-7's start, 2 replicas ×
-  20 ps (past the 11 ps collapse of A3). The rule reads `src/coverage_screen.py` on
+  20 ps (past the 11 ps collapse of A3); read on the first 20 ps of the production run
+  (decision 8). The rule reads `src/coverage_screen.py` on
   every frame, so a framework breakup that the job's UNSTABLE test misses is caught.
   Thresholds:
   - framework pairs (Fe-Fe, Fe-C, Fe-N, C-C, C-N, N-N) are compared with A3's training
@@ -247,6 +260,8 @@ training set, give a model (A4) that:
     limit (11785271 ran with `-t 4-00:00:00`, journal 2026-12-13).
 - Reported only: A4 against A3 on the `consolidado` test; the coverage screen of A4's
   runs.
+- **ID-14** (decision 8): the slab water by ID-7's rule on A4's production run (2 × 60 ps),
+  which also gives ID-13 (first 20 ps) and the stop test (ADR-0025).
 
 ### Fair comparison
 A3 and A4 have the same protocol, seed and test set. Only the training data differ.
@@ -300,6 +315,13 @@ and 6 below; 4 left to a neumann session.
    "ok, aplica e commita".
 7. Set B3, the transplant from the 3×3. Approved 2026-12-15 (verbatim): "ok, aplica e
    commita".
+8. A4 runs in parallel, ID-13 inside the production run (owner 2026-12-21, verbatim:
+   "submeta §4b, ID-12 e a produção 3×3 em paralelo. junte o ID-13 à produção de 2×60
+   ps."). Agent: each sequential step waits about 2 days in the `sequana_gpu` queue (A4
+   waited 44 h); §4b is the fail-fast. `configs/mlmd/pb_mace_a4_slab_f32.json` (3×3 and
+   `water-bulk`, 2 × 60 ps) serves ID-13 (first 20 ps), the stop test (ADR-0025, 60 ps)
+   and ID-14. Cost if ID-12 is no: up to ~67 h of one V100 (3×3) + 7.6 h (`water-bulk`),
+   unless cancelled (ask first).
 
 ## Tools to write (after the decisions)
 - Frame selection for set A (from `flags.tsv` and the trajectories), with a test.
