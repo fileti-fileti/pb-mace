@@ -15,6 +15,61 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-21 — sdumont — ID-12 simplified; ID-13 into the production run, ID-14; A4 runs prepared
+- Goal: Now (SDumont): A4 (11792460) log checks; the ID-12 decision before any A4 result
+  is read; §4b plan; the float32 export command. Owner: a review of where the project
+  stands and what moves it forward.
+- Done:
+  - Start: clone in sync with origin at `d1ec1d3`; 70 of 70 registered results OK.
+  - A4 log (11792460, RUNNING since 2026-12-20 17:22 on sdumont8072): 2682 train and 335
+    valid configs; refit E0s within 9 meV of A3's (Na −242.140 against −242.132 eV);
+    MACE "rank deficient (rank 3/6)" warning, as in A3's log; no error. Epoch 127 of 150
+    at 2026-12-21 15:48 (about 10.5 min per epoch); best checkpoint epoch 106 (patience
+    40). No validation metric was read before `7a17bfe`.
+  - MACE 0.3.15 source (`shared/source/mace_source`, `tools/train.py`): a checkpoint is
+    saved only when the valid loss improves (EMA weights) and the final model is loaded
+    from the last one, so `pb_mace_a4.model` is the best saved version.
+  - `7a17bfe`: ID-12 simplified under ADR-0027 (verdict from A4's RDFs against AIMD,
+    framework and water; G1, G2 and stability reported only; G1's conversion check
+    dropped); §4b on A4's final model.
+  - `1706731`: dc1 decision 8; ID-13 changed (in parallel with ID-12; read on t ≤ 20 ps of
+    the production run; no float32 check before the run, ADR-0027 item 2); ID-14 added
+    (slab water by ID-7's rule after the stop test; replaces ID-7); LAMMPS export commands
+    in dc1 §4 (A3's float32 command rebuilt from `runs/pb_mace_a3/export-f32.log`);
+    configs `configs/mlmd/pb_mace_a4_{rdf,slab_f32,slab_f32_f90}.json`, which differ from
+    A3's only in model, model_source, seed_base (7000, 8000), the dropped 1×1 systems and
+    the dropped restraint.
+  - Project review (chat): 5 final claims (ID-4, 8, 9, 10, 11), all on the model; none
+    yet on the slab water. neumann ledger 13183.3 core-hours in 44 jobs; SDumont 50 jobs,
+    cost unit unknown.
+  - Ledger: 0 rows added; 1 ended job outside the project skipped.
+- Results:
+  - A4 log (health check, no claim): valid loss 8.108 before training, 0.688 at epoch 0,
+    0.290 at epoch 127, on the 335 valid frames (320 `consolidado` + 15 dc1). Not
+    comparable with A3's G1 (320 `consolidado` frames only).
+- Decisions:
+  - Owner: "ok, aprovo a proposta do ID-12 e §4b no modelo final"; "aplica os difffs"
+    (`7a17bfe`).
+  - Owner: "submeta §4b, ID-12 e a produção 3×3 em paralelo. junte o ID-13 à produção de
+    2×60 ps." (dc1 decision 8); "aplica os diffs 1 a 4 e commita com os configs"
+    (`1706731`); "ok, segue quando o A4 terminar" (go for the 9 jobs, Now).
+  - Agent's, small (in the approved diffs): ID-14 is inconclusive, not no, on a breakup;
+    the production run is one job with the replicas in turn (ID-13 readable about 44 h
+    after start, not 22 h; `src/slab_water.py` reads one run dir); ID-12 keeps ID-10's
+    seeds (1001–1005); a third eval for the 15 dc1 valid frames (reported in ID-12).
+  - Skipped check: the rebuilt float32 command was not run on A3 to compare with its
+    export's sha256 (`86992c26…d8c8f`).
+  - Owner, on a ceiling for the directed cycle and on which paper first: "defino depois"
+    (Waiting on owner).
+- Problems:
+  - A4 waited 44 h in the queue (submitted 2026-12-18T20:52:29, started
+    2026-12-20T17:22:29): each sequential step costs about 2 days of queue.
+- Next:
+  - When 11792460 ends: exports, sha256 into ID-12, commit; prep and submit the 6 MLMD
+    jobs and 3 evals (status block, Now).
+  - §4b reading; if not healthy, ask to cancel the production jobs.
+  - ID-12 when its MLMD ends; ID-13 at 20 ps; stop test and ID-14 at 60 ps.
+
 ## 2026-12-18 — sdumont — test 2 (A3 on dc1-labels-v1); A4 submitted (11792460); ADR-0027
 - Goal: Now (SDumont): arrival of `consolidado-dc1` and `dc1-labels-v1`; their sha256
   into `docs/directed-cycle-1.md` §3 and ID-12; test 2 (§2, report only); A4 config and

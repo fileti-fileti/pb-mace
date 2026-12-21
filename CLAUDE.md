@@ -143,7 +143,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-19 — sdumont
+- Updated: 2026-12-21 — sdumont
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
   PB(100)/water slab (ADR-0015), `data/slab100-thick/`. Production model: A3 (ADR-0020;
   no replay, MSE, MP-0b3 medium + ZBL), ID-10 yes (`docs/a3-validation.md`): 15/15
@@ -171,6 +171,13 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Stop test (ADR-0025, supersedes ADR-0022 item 2): the production model runs the 3×3
     at the production length (2 × 60 ps now) and passes ID-13's rule; the production
     slab claim is the stop test (its rule carries that pass rule).
+  - A4's claims (2026-12-21): ID-12 simplified under ADR-0027 (`7a17bfe`): verdict from
+    A4's RDFs against AIMD (framework, water); G1, G2 and stability reported only.
+    dc1 decision 8 (`1706731`): §4b, ID-12 and the production run in parallel; ID-13 is
+    read on the first 20 ps of the 2 × 60 ps production run (3×3 and `water-bulk`,
+    `configs/mlmd/pb_mace_a4_slab_f32.json`), which also gives the stop test and ID-14
+    (slab water, ID-7's rule; replaces ID-7). Configs `configs/mlmd/pb_mace_a4_*.json`;
+    LAMMPS export commands in dc1 §4.
   - Labels: qz protocol in `docs/label-protocol.md`, from the legacy inputs
     (`results/legacy-label-protocol-qz/`); inputs by `src/cp2k_label.py build`. Pilot 1
     (4660, `results/dc1-pilot-labels/`, 96 ranks on n11): gate OK on both frames;
@@ -197,7 +204,8 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
     only, 11792445, `results/pb-mace-a3-dc1-labels/`, dc1 doc Results): A3's force error
     on these labels is dominated by one B3 frame.
   - A4 (`configs/mace/pb_mace_a4.yaml`, `runs/pb_mace_a4`, commit `1f2042c`): job 11792460
-    submitted 2026-12-18, PENDING.
+    RUNNING since 2026-12-20 17:22 (44 h PENDING); 2682 train, 335 valid configs; epoch
+    127 of 150 at 2026-12-21 15:48; best checkpoint epoch 106.
   - A3 float32 export (`f32/`, sha256 `86992c26…d8c8f`) was checked on the four ID-7
     systems (`results/mlmd-a3-slab-f32-check/`). RDF window: ADR-0019.
   - v3 (stage 2, epoch 392) is above G1 and not used; ID-8 Q1 yes, ID-9 inconclusive.
@@ -207,11 +215,11 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 - Now (neumann):
   - None: A4's labels and dataset are done; the A4 work is on SDumont.
 - Now (SDumont):
-  - A4 (11792460, PENDING): when it runs, check in its log the config counts (2682 train, 335 valid), the refit E0s and the first epoch.
-  - A4 health test (owner 2026-12-18, `docs/directed-cycle-1.md` §4b): when A4's valid curve looks flat, its best checkpoint → float32 export → 3×3 from frame 90, 5 ps, coverage screen; job ask first. Before the export, write down the float32 export command (A3's was not recorded).
-  - After training: A4's model sha256 into ID-12, then ID-12 (jobs ask first).
+  - When 11792460 ends: LAMMPS exports (dc1 §4 commands), model and export sha256 into ID-12's Versions line, commit.
+  - Then prep and submit (owner's go 2026-12-21: "segue quando o A4 terminar"): MLMD `mlmd-a4-f90` (8 h), `mlmd-a4-{cubo-puro,cubo222,interface-1}` (1:30, 4:00, 3:00), `mlmd-a4-f32-slab100-thick-3x3` (4-00:00:00), `mlmd-a4-f32-water-bulk` (12:00:00); evals on `sequana_gpu_dev`: `pb-mace-a4-valid` (G1), `na-model-check-a4` (G2), `pb-mace-a4-dc1-valid`.
+  - §4b reading (one journal line); if not healthy, ask to cancel the production jobs.
+  - ID-12 when its 3 MLMD jobs end; ID-13 when both 3×3 replicas pass 20 ps; stop test and ID-14 at 60 ps; register A4's training (`mace-a4-train`).
 - Later:
-  - A slab-water claim in place of ID-7, with A4 after ID-13 (owner); its rule carries ADR-0025's stop-test pass rule (item 4).
   - If A4 fails ID-12 or ID-13: mine more frames for an A5 (owner 2026-12-18; options in the journal): B1 windows on other pairs and starts (no driven Na-Na at 3.1–3.6 Å), B3 motifs in more hosts; for that batch, prep outer cap 6 → 4 with an ADR (stage 2: no converged prep needed more than 3).
   - Agent's proposal, not decided (2026-12-18): after A4 trains, its Na-Na rigid scan against the B2 DFT curve (the fail-fast run from frame 90 became §4b's health test).
   - `configs/dc1/*_labels.json` read `chute.wfn` and `dftd3.dat` in place from `~/prussian-blue/.../interface-1np/base/` (the agent's copy was denied; the owner's did not reach neumann): copy them to `data/legacy-label-protocol-qz/` (owner) before the legacy tree can move.
@@ -232,7 +240,9 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - `prep_mace_train.py`: refuse `--max-chain` > 0 on a `*_dev` partition (11778592, journal 2026-12-09).
   - neumann: lab-template's ADR for empirical first (ADR-0027, Consequences).
 - Waiting on owner:
-  - ID-12 (ID-13) under ADR-0027, before any A4 result is read: agent's proposal (journal 2026-12-18 sdumont), G1, G2 and the 15 replicas reported only, verdict from A4's RDFs against AIMD (framework, water) on the three systems.
+  - Directed cycle: a ceiling on iterations, e.g. review the strategy if A5 also fails (agent's proposal 2026-12-21; owner: "defino depois").
+  - Paper: which first (the model on cubo222/interface, V7, or the slab) and with which model (A3 or A4) (owner: "defino depois"); a model paper needs a transfer test (ID-10 is reproduction).
+  - Backlog review: one round of yes/no/drop on this list (agent's proposal 2026-12-21).
   - Stability: the job's UNSTABLE test misses a structural breakup. The 3×3 production claim reads the coverage screen (ADR-0025); agent's proposal, open for other MLMD readings: the coverage screen as a required step.
   - neumann outage 2026-12-16 22:08:55 (8 nodes froze, n12 lost contact; owner reset them 2026-12-17 05:52): root cause (headnode log 21:55–22:10, as root)? n03 down since 2025-12-20.
   - Unused run dirs `runs/dc1-s1-{a267,b1}-labels` (n11 builds, never submitted): owner deletes them (`rm -r`)?
@@ -250,5 +260,5 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
 - Last sync — neumann: 2026-12-18, end-of-session commit on top of `4ed32b8`
-- Last sync — sdumont: 2026-12-19, end-of-session commit on top of `2724f63`
+- Last sync — sdumont: 2026-12-21, end-of-session commit on top of `1706731`
 <!-- END STATUS -->
