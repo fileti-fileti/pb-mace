@@ -143,7 +143,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-23 — sdumont
+- Updated: 2026-12-24 — neumann
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
   PB(100)/water slab (ADR-0015), `data/slab100-thick/`. Production model: A3 (ADR-0020;
   no replay, MSE, MP-0b3 medium + ZBL), ID-10 yes (`docs/a3-validation.md`): 15/15
@@ -213,6 +213,14 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
       `mlmd-a4-cubo222` 11798279 and `mlmd-a4-interface-1` 11798280 RUNNING; `mlmd-a4-f90`
       11798277 (§4b) PENDING.
     - The 3×3 and `water-bulk` production is held until §4b is read (dc1 decision 9).
+    - DFT along the Fe-N scan (a test): 8 frames, δ ±0.05 and ±0.10 Å at the two walled
+      sites (`data/fe-n-scan-a4-dft/`, `src/fe_n_scan.py pick`); 4840 (267 atoms) and 4841
+      (411 atoms) RUNNING on n12 since 2026-12-24 07:09 (`runs/fe-n-dft-{267,411}-labels`).
+  - A5 (ADR-0028, `9a80f36`): A4's protocol plus multihead replay, two arms,
+    `configs/mace/pb_mace_a5a.yaml` (`num_samples_pt` 10000) and `pb_mace_a5b.yaml` (1000:
+    our six elements only, no padding). Choice by the Fe-N scan (A5b if wall-free); then
+    new claims with ID-12's and ID-13's rules. Owner: train now, without waiting for §4b.
+    `weight_pt_head` does not reach the Huber loss of multihead mode (MACE copy on neumann).
   - A3 float32 export (`f32/`, sha256 `86992c26…d8c8f`) was checked on the four ID-7
     systems (`results/mlmd-a3-slab-f32-check/`). RDF window: ADR-0019.
   - v3 (stage 2, epoch 392) is above G1 and not used; ID-8 Q1 yes, ID-9 inconclusive.
@@ -220,16 +228,17 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Na labels: legacy (ADR-0017, ID-4 yes). Pending: ID-1, ID-2. V7 in
     `pb-mace-store/manuscript/`.
 - Now (neumann):
-  - None: A4's labels and dataset are done; the A4 work is on SDumont.
+  - When 4840 and 4841 end: gate, register the labels, compare their forces at the 8 points with the six models of `results/fe-n-scan-6models/fe-n-scan-v2/scan_all.tsv` (one journal line).
 - Now (SDumont):
+  - A5a and A5b: `prep_mace_train.py` (`sequana_gpu`, `--time 4-00:00:00`), ask to submit; in the logs, A5b "Subselecting 1000 from filtered 1066", A5a the padding line (8934).
   - ID-12: when 11798279 and 11798280 end, RDFs of the 3 systems against AIMD, apply its rule, register the runs.
   - §4b reading (11798277; one journal line). Healthy: ask the owner to release the 3×3 and `water-bulk`; not healthy: they stay held and A4 does not go to the 3×3.
-  - A5 recipe: propose the ADR (fine-tuning with replay, and its weight; A1 = `weight_pt_head` 0.1 is frozen by ADR-0020; v3b_s2, full replay, has no Fe-N wall but is above G1).
 - Later:
   - After A4's release: ID-13 when both 3×3 replicas pass 20 ps; stop test and ID-14 at 60 ps.
   - A4's G1 and G2 evals (`pb-mace-a4-valid`, `na-model-check-a4`; ID-12 only reports them): not submitted.
   - `sdumont.yaml`: job limits per user (`sacctmgr`, 2026-12-23): `sequana_gpu_dev` 1 submitted; `sequana_gpu` 4 running, 24 submitted (diff first).
-  - If A4 fails ID-12 or ID-13: more frames alone may not remove the Fe-N wall (both scanned sites were in A4's train set), so the A5 recipe comes first; then mine more frames (owner 2026-12-18; options in the journal): B1 windows on other pairs and starts (no driven Na-Na at 3.1–3.6 Å), B3 motifs in more hosts; for that batch, prep outer cap 6 → 4 with an ADR (stage 2: no converged prep needed more than 3).
+  - When A5a and A5b end: Fe-N scan of both (ADR-0028 item 2, `sequana_gpu_dev`, one at a time), choose A5, write its claims before any A5 MLMD.
+  - If A4 fails ID-12 or ID-13: more frames alone may not remove the Fe-N wall (both scanned sites were in A4's train set), so A5 (ADR-0028) comes first; then mine more frames (owner 2026-12-18; options in the journal): B1 windows on other pairs and starts (no driven Na-Na at 3.1–3.6 Å), B3 motifs in more hosts; for that batch, prep outer cap 6 → 4 with an ADR (stage 2: no converged prep needed more than 3).
   - Agent's proposal, not decided (2026-12-18): after A4 trains, its Na-Na rigid scan against the B2 DFT curve (the fail-fast run from frame 90 became §4b's health test).
   - `configs/dc1/*_labels.json` read `chute.wfn` and `dftd3.dat` in place from `~/prussian-blue/.../interface-1np/base/` (the agent's copy was denied; the owner's did not reach neumann): copy them to `data/legacy-label-protocol-qz/` (owner) before the legacy tree can move.
   - `prep_mlmd.py` and `src/dc1_windows.py build`: refuse a `time` above the partition's limit (`sequana_gpu_dev` 20 min; 11787487 sat PENDING).
@@ -249,7 +258,6 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - `prep_mace_train.py`: refuse `--max-chain` > 0 on a `*_dev` partition (11778592, journal 2026-12-09).
   - neumann: lab-template's ADR for empirical first (ADR-0027, Consequences).
 - Waiting on owner:
-  - A5: with replay (agent's proposal 2026-12-23)? It reopens a track frozen by ADR-0020.
   - Directed cycle: a ceiling on iterations, e.g. review the strategy if A5 also fails (agent's proposal 2026-12-21; owner: "defino depois").
   - Paper: which first (the model on cubo222/interface, V7, or the slab) and with which model (A3 or A4) (owner: "defino depois"); a model paper needs a transfer test (ID-10 is reproduction).
   - Backlog review: one round of yes/no/drop on this list (agent's proposal 2026-12-21).
@@ -269,6 +277,6 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Git author name on SDumont (`fileti-fileti`) vs neumann (`Eudes Fileti`): keep or align.
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
-- Last sync — neumann: 2026-12-18, end-of-session commit on top of `4ed32b8`
+- Last sync — neumann: 2026-12-24, end-of-session commit on top of `9a80f36`
 - Last sync — sdumont: 2026-12-23, end-of-session commit on top of `371f4ab`
 <!-- END STATUS -->

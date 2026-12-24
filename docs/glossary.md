@@ -107,4 +107,5 @@ One line per term.
 - **Fe-N wall**: a false, steep inward force (up to ~1000 eV/Å) that our models fine-tuned without replay (v2, A2, A3, A4) give when the six Fe-N bonds of an FeN6 site open beyond a mean of about 2.21–2.25 Å; DFT, MP-0b3 and v3b_s2 have none (`results/fe-n-scan-6models/`).
 - **Fe-N breathing scan**: the six C-N ligands of one FeN6 site moved rigidly by δ along their Fe→N directions, every other atom fixed, and the models' forces read against δ (`src/fe_n_scan.py`).
 - **FeN6 site**: an Fe with exactly six N within 2.6 Å (`src/fe_n_scan.py`).
+- **Replay padding**: with `filter_type_pt: combinations` the replay keeps the 1066 MP configurations made only of H, C, N, O, Na and Fe; a `num_samples_pt` above 1066 adds random configurations of other elements (v3, A5a: 8934), one below it takes a random subset of the 1066 with no padding (A5b: 1000) (ADR-0028).
 - **Production run** (directed cycle 1, decision 8): A4's 3×3 and `water-bulk` MLMD of 2 × 60 ps (`configs/mlmd/pb_mace_a4_slab_f32.json`); its first 20 ps give ID-13, its 60 ps the stop test (ADR-0025) and ID-14.

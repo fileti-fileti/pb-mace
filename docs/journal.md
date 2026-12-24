@@ -15,6 +15,80 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-24 — neumann — ADR-0028 (A5: replay, two arms); DFT labels along the Fe-N scan (4840, 4841)
+- Goal: neumann had no Now task. Owner: start with the A5 recipe (Now, SDumont: propose the
+  ADR); then use the idle n12 for labels.
+- Done:
+  - Start: fast-forward pull of three SDumont commits to `401eefc`; 72 of 72 registered
+    results OK.
+  - MACE 0.3.15 source, the copy installed on neumann (ADR-0028, Context):
+    - multihead mode forces `UniversalLoss`;
+    - `weight_pt_head` reaches only the per-config `weight`, which that loss does not read;
+    - `num_samples_pt` below 1066 takes a subset of the 1066 configurations of our six
+      elements, with no padding.
+  - `9a80f36`:
+    - ADR-0028, which amends ADR-0020 item 2 for A5 only (the index and ADR-0020's status
+      line link it);
+    - `configs/mace/pb_mace_a5{a,b}.yaml`;
+    - `src/fe_n_scan.py pick` with three tests (suite: 309 tests, OK);
+    - `configs/fe_n_scan/a4_outliers_dft{267,411}_labels.json`.
+  - Scan rebuilt on neumann from `data/consolidado-dc1/train.xyz`.
+    `data/fe-n-scan-a4/scan.xyz` sha256 `909cb57b…8992`, equal to SDumont's
+    (`results/fe-n-scan-6models/fe-n-scan-a4/run_info.json`).
+  - Set `data/fe-n-scan-a4-dft/` (8 frames; `frames.xyz` `90ec2f09…13a6`, `manifest.tsv`
+    `8bdbcff1…b191`).
+  - Kind check (session script): in train frames 1020 and 2678, the 8 Fe3 of the legacy
+    kinds are N-bound and the 8 Fe2 are C-bound.
+  - Run dirs `runs/fe-n-dft-{267,411}-labels`, built at `9a80f36`:
+    - 411: inputs identical to stage 2's (`runs/dc1-s2-b3-1-labels/f000`);
+    - 267: inputs as stage 1's (`runs/dc1-s1-b1-1-labels/b1-01`) apart from the outer
+      SCF cap (4, ADR-0026) and the frame count.
+  - Submitted 2026-12-24 07:09 on n12, 112 ranks each (share_node); both RUNNING at the
+    end of the session:
+    - 4840 (`fe-n-dft-267`): block s1020, 4 frames from `chute.wfn`;
+    - 4841 (`fe-n-dft-411`): 4 frames, one prep each.
+  - Ledger: 0 rows added; 141 ended jobs outside the project skipped.
+- Results: none yet (labels running). The 8 points have a mean Fe-N of 2.1432–2.3432 Å
+  (site 1020, δ −0.10, −0.05, +0.05, +0.10) and 2.1285–2.3285 Å (site 2678).
+  `results/fe-n-scan-6models/fe-n-scan-v2/scan_all.tsv` already holds the six models'
+  Fmax and F_radial at these points.
+- Decisions:
+  - Owner:
+    - "ok, começa pela proposta da receita do A5";
+    - "ok, aprovo a receita; escreve o ADR e os configs";
+    - after the `weight_pt_head` finding: "ok, troca para num_samples_pt 1000 e escreve
+      o ADR";
+    - "ok, aplica os dois diffs" (index, ADR-0020 status);
+    - "ok, gera o scan Fe-N e prepara os 8 labels";
+    - "ok, aplica, commita, gera e submete os dois jobs".
+  - Owner, on timing: "vamos direto para os treinos?" A5a and A5b go without waiting for
+    §4b. The submission is on SDumont (ask first there).
+  - Agent's, small:
+    - δ ±0.05 and ±0.10 Å at the two walled sites (δ = 0 is the training label);
+    - the 267 block from `chute.wfn` (stage 1 practice), one prep per 411 frame
+      (stage 2 practice);
+    - two jobs of 112 ranks on n12.
+  - Agent's correction: A5b's 1000 samples keep the replay of our six elements (1000 of
+    1066) and drop the padding with other chemistry. The agent had first said that A5b
+    covers less chemistry.
+- Problems:
+  - The approved recipe's A5b (`weight_pt_head` 0.1) would have trained as A5a: in
+    neumann's MACE copy, `UniversalLoss` does not read the per-config weight. A1
+    (ADR-0020) had the same flaw. Not checked in SDumont's build (0.3.15-46-g667eee4).
+  - A dry run of `cp2k_label.py` from a scratch copy looked for the legacy inputs inside
+    that copy (its repo root comes from the module path). It was rerun with the repo root;
+    this was a dry run only.
+- Next:
+  - neumann, when 4840 and 4841 end:
+    - gate, register the labels;
+    - compare their forces at the 8 points with the six models in `scan_all.tsv` (a test,
+      one journal line).
+  - SDumont:
+    - prep A5a and A5b (`prep_mace_train.py`, `sequana_gpu`, `--time 4-00:00:00`) and
+      ask to submit;
+    - check the replay-selection lines in both logs;
+    - ID-12 (11798279, 11798280) and §4b (11798277).
+
 ## 2026-12-23 — sdumont — A4 trained; its force outliers are an Fe-N wall that fine-tuning without replay creates; 3×3 held
 - Goal: Now (SDumont): A4's exports, then the 6 MLMD jobs and 3 evals. Changed during the
   session: A4's train RMSE_F (349.2 meV/Å against A3's 62.7) was surprising, so its cause
