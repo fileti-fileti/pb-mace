@@ -26,7 +26,7 @@ teach-back (ADR-0013, superseding that part of ADR-0001).
 | [0017](0017-na-labels-keep-legacy.md) | Na labels: keep the legacy 700/70 labels; q1 rejected; no Na relabelling | Accepted |
 | [0018](0018-v3-training-protocol.md) | Training protocol of the v3 model: multihead replay fine-tuning against MLMD instability | Accepted; slab clause superseded by 0020 |
 | [0019](0019-rdf-first-peak-window.md) | RDF first-shell window: an extremum must hold on the 5-bin running mean (±0.1 Å) | Accepted |
-| [0020](0020-a3-single-candidate.md) | Production model: A3 as the single candidate, one validation pass; ablations and the v3 track frozen | Accepted; single-candidate clause amended by 0022 |
+| [0020](0020-a3-single-candidate.md) | Production model: A3 as the single candidate, one validation pass; ablations and the v3 track frozen | Accepted; single-candidate clause amended by 0022; replay freeze amended by 0028 (A5 only) |
 | [0021](0021-scope-dataset-generation.md) | Scope: one Prussian-blue project on both machines; dataset generation and labelling in scope | Accepted; active-learning clause superseded by 0022 |
 | [0022](0022-directed-cycle.md) | Directed cycle: find holes in 3×3 MLMD, rebuild them in labelable cells, label, retrain | Accepted; stop clause superseded by 0025 |
 | [0023](0023-na-na-restraint.md) | Na-Na restraint for A3 MLMD of the 3×3 slab: one-sided harmonic on all Na-Na pairs (r0 3.0 Å, K 25 eV/Å²) | Accepted; step-2 rule superseded by 0024; step 3 failed, not used on the 3×3 |
@@ -34,6 +34,7 @@ teach-back (ADR-0013, superseding that part of ADR-0001).
 | [0025](0025-directed-cycle-stop-test.md) | Directed cycle stop test: the production-length 3×3 run passes ID-13's stability rule | Accepted |
 | [0026](0026-label-outer-scf-cap.md) | Label SCF: outer-loop cap of 4 (label) and 6 (prep) for new labels | Accepted |
 | [0027](0027-empirical-first.md) | Empirical first: a-posteriori comparison over a-priori gates | Accepted |
+| [0028](0028-a5-replay-recipe.md) | A5 training recipe: A4's protocol plus multihead replay, two arms (10000 and 1000 replay samples), chosen by the Fe-N scan | Accepted |
 
 ## Template
 

@@ -3,6 +3,7 @@
 
     python3 src/fe_n_scan.py build CONFIG
     python3 src/fe_n_scan.py read SCAN_DIR OUT.tsv NAME=EVAL.xyz [NAME=EVAL.xyz ...]
+    python3 src/fe_n_scan.py pick SCAN_DIR OUTDIR SITE:DELTA [SITE:DELTA ...]
 
 build (clean tree): CONFIG (configs/fe_n_scan/*.json; paths relative to the repo) names a
 labelled extxyz (source, orthorhombic cells), sites (0-based frame, its config_type, 0-based
@@ -18,7 +19,15 @@ one row per frame: E - E_DFT(delta = 0) in eV per cell, the largest |F| over the
 six N, and the mean force on the six ligands along Fe->N (positive: outwards), per model.
 Prints, per model and site, the deltas with that |F| above F_SPIKE. There is no DFT along
 the scan: only delta = 0 has a label (its |F| is in the dft column).
-OUT and OUT.tsv must not exist. Standard library only; runs on Python >= 3.6.
+pick (clean tree): scan frames as a frame set of src/dc1_frames.py's format, the input of
+src/cp2k_label.py (DFT labels along the scan). SITE is a 0-based index of info.json's
+sites, DELTA a value of its grid. SCAN_DIR's SHA256SUMS must hold, and each picked frame's
+header must carry its scan_site and scan_delta. OUTDIR (new): frames.xyz (the picked
+frames verbatim, in argument order), manifest.tsv (dc1_frames.MANIFEST_HEAD; source = the
+scan dir's name, frame = the scan frame index, group site<SITE>, d_A = the site's mean
+Fe-N at that delta, NA where a column does not apply), SHA256SUMS (frames.xyz,
+manifest.tsv) and info.json (scan with its sha256, the picks, commit).
+OUT, OUT.tsv and OUTDIR must not exist. Standard library only; runs on Python >= 3.6.
 """
 import argparse
 import json
@@ -27,6 +36,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import dc1_frames as dc  # noqa: E402  (MANIFEST_HEAD, frame_blocks, FramesError)
 import mace_errors as me  # noqa: E402  (extxyz reader)
 import na_pair_scan as nps  # noqa: E402  (minimum image, sha256, git, frame writer)
 
@@ -192,6 +202,71 @@ def read(scan_dir, out, evals):
     return rows
 
 
+def pick(scan_dir, outdir, picks, commit=None):
+    """Scan frames [(site, delta)] -> a dc1 frame set (src/cp2k_label.py's input)."""
+    if os.path.exists(outdir):
+        raise ScanError("{}: exists".format(outdir))
+    if not picks or len(set(picks)) != len(picks):
+        raise ScanError("picks: give at least one SITE:DELTA, no repeats")
+    scan = os.path.join(scan_dir, "scan.xyz")
+    with open(os.path.join(scan_dir, "SHA256SUMS")) as f:
+        sums = [line.rstrip("\n").split("  ", 1) for line in f if line.strip()]
+    if [s[1] for s in sums] != ["scan.xyz"] or nps.sha256(scan) != sums[0][0]:
+        raise ScanError("{}: scan.xyz does not match SHA256SUMS".format(scan_dir))
+    with open(os.path.join(scan_dir, "info.json")) as f:
+        info = json.load(f)
+    sites, ds = info["sites"], info["grid"]
+    blocks = dc.frame_blocks(scan)
+    if len(blocks) != len(sites) * len(ds):
+        raise ScanError("{}: {} frames, info.json gives {}".format(
+            scan, len(blocks), len(sites) * len(ds)))
+    rows, out, chosen = [], [], []
+    for n, (i, d) in enumerate(picks):
+        js = [j for j, x in enumerate(ds) if abs(x - d) < 1e-9]
+        if not 0 <= i < len(sites) or not js:
+            raise ScanError("pick {}:{:g}: no such site or delta".format(i, d))
+        k = i * len(ds) + js[0]
+        lines = blocks[k]
+        head = lines[1].split()
+        if ("scan_site={}".format(i) not in head
+                or "scan_delta={:.6f}".format(ds[js[0]]) not in head):
+            raise ScanError("scan frame {}: header is not site {} delta {:g}".format(k, i, d))
+        s = sites[i]
+        pos = [[float(x) for x in line.split()[1:4]] for line in lines[2:]]
+        mean = sum(dist(pos[s["fe"]], pos[a], s["box"]) for a, _ in s["ligands"]) / 6
+        rows.append([str(n), os.path.basename(os.path.normpath(scan_dir)), str(k), "NA", "NA",
+                     "site{}".format(i), "fe_n_scan", "Fe-N", "{:.4f}".format(mean), "NA",
+                     "NA", "NA", "NA", "NA", str(len(pos))])
+        out.append(lines)
+        chosen.append({"index": n, "scan_frame": k, "site": i, "kind": s["kind"],
+                       "frame": s["frame"], "config_type": s["config_type"], "fe": s["fe"],
+                       "delta": ds[js[0]], "d_FeN_mean": round(mean, 4)})
+    os.makedirs(outdir)
+    fx, mf = os.path.join(outdir, "frames.xyz"), os.path.join(outdir, "manifest.tsv")
+    with open(fx, "w") as f:
+        f.write("\n".join(line for b in out for line in b) + "\n")
+    with open(mf, "w") as f:
+        f.write("\n".join("\t".join(r) for r in [dc.MANIFEST_HEAD] + rows) + "\n")
+    with open(os.path.join(outdir, "SHA256SUMS"), "w") as f:
+        f.write("{}  frames.xyz\n{}  manifest.tsv\n".format(nps.sha256(fx), nps.sha256(mf)))
+    with open(os.path.join(outdir, "info.json"), "w") as f:
+        json.dump({"commit": commit, "scan_dir": os.path.abspath(scan_dir),
+                   "scan_sha256": sums[0][0], "scan_config": info.get("config"),
+                   "source": info.get("source"), "source_sha256": info.get("source_sha256"),
+                   "picks": chosen, "frames_xyz_sha256": nps.sha256(fx),
+                   "manifest_sha256": nps.sha256(mf)}, f, indent=1)
+        f.write("\n")
+    for c in chosen:
+        print("{index}: scan frame {scan_frame}, frame {frame} {kind} Fe {fe}, delta {delta:+.2f}, "
+              "mean Fe-N {d_FeN_mean:.4f}".format(**c))
+    return chosen
+
+
+def site_delta(text):
+    i, d = text.split(":", 1)
+    return int(i), float(d)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd")
@@ -201,15 +276,21 @@ def main(argv=None):
     r.add_argument("scan_dir")
     r.add_argument("out")
     r.add_argument("evals", nargs="+", metavar="NAME=EVAL.xyz")
+    p = sub.add_parser("pick")
+    p.add_argument("scan_dir")
+    p.add_argument("outdir")
+    p.add_argument("picks", nargs="+", type=site_delta, metavar="SITE:DELTA")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "build":
             build(a.config, commit=nps.git_commit())
         elif a.cmd == "read":
             read(a.scan_dir, a.out, [tuple(e.split("=", 1)) for e in a.evals])
+        elif a.cmd == "pick":
+            pick(a.scan_dir, a.outdir, a.picks, commit=nps.git_commit())
         else:
-            ap.error("build or read")
-    except (ScanError, me.MetricsError, OSError) as e:
+            ap.error("build, read or pick")
+    except (ScanError, dc.FramesError, me.MetricsError, OSError) as e:
         print("ERROR: {}".format(e), file=sys.stderr)
         return 1
     return 0

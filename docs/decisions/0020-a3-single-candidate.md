@@ -1,6 +1,7 @@
 # 0020. Production model: A3 as the single candidate, one validation pass; ablations and the v3 track frozen
 - Status: Accepted. Supersedes the slab clause of [0018](0018-v3-training-protocol.md).
-  Single-candidate clause amended by [0022](0022-directed-cycle.md).
+  Single-candidate clause amended by [0022](0022-directed-cycle.md). Freeze (item 2)
+  amended by [0028](0028-a5-replay-recipe.md): the replay track is reopened for A5 only.
 - Date: 2026-12-13. Decided by: owner (Eudes Fileti), proposed by the agent. Process:
   training and simulation protocol (ADR-0013).
 

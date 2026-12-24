@@ -1,4 +1,4 @@
-"""Tests for src/fe_n_scan.py (stdlib only): ligand shell, control, breathing move, read."""
+"""Tests for src/fe_n_scan.py (stdlib only): ligand shell, control, breathing move, read, pick."""
 import io
 import json
 import sys
@@ -92,6 +92,38 @@ class TestScan(unittest.TestCase):
         self.assertEqual(rows[1][6], "1.50")
         self.assertIn("A frame 0 site Fe 0: |F| > 20 eV/A at +0.10", buf.getvalue())
         self.assertIn("control Fe 13: |F| > 20 eV/A at no delta", buf.getvalue())
+
+    def test_pick(self):
+        out = self.build()
+        blocks = m.dc.frame_blocks(out + "/scan.xyz")
+        dst = str(self.root / "set")
+        with redirect_stdout(io.StringIO()):
+            chosen = m.pick(out, dst, [(0, 0.1), (1, -0.1)], commit="c0")
+        self.assertEqual([c["scan_frame"] for c in chosen], [2, 3])
+        self.assertEqual(m.dc.check_sums(dst).keys(), {"frames.xyz", "manifest.tsv"})
+        self.assertEqual(m.dc.frame_blocks(dst + "/frames.xyz"), [blocks[2], blocks[3]])
+        with open(dst + "/manifest.tsv") as f:
+            man = [line.rstrip("\n").split("\t") for line in f]
+        self.assertEqual(man[0], m.dc.MANIFEST_HEAD)
+        self.assertEqual([r[0] for r in man[1:]], ["0", "1"])
+        self.assertEqual([r[2] for r in man[1:]], ["2", "3"])
+        self.assertEqual([r[8] for r in man[1:]], ["2.3000", "2.1000"])
+        self.assertEqual(man[1][-1], str(len(self.sym)))
+        self.assertTrue(all(len(r) == len(m.dc.MANIFEST_HEAD) for r in man))
+        info = json.loads(Path(dst + "/info.json").read_text())
+        self.assertEqual((info["commit"], info["picks"][1]["kind"]), ("c0", "control"))
+
+    def test_pick_refusals(self):
+        out = self.build()
+        for picks in ([], [(0, 0.1), (0, 0.1)], [(2, 0.0)], [(0, 0.05)]):
+            self.assertRaises(m.ScanError, m.pick, out, str(self.root / "s"), picks)
+        self.assertFalse((self.root / "s").exists())
+        with open(out + "/scan.xyz", "a") as f:
+            f.write("\n")
+        self.assertRaises(m.ScanError, m.pick, out, str(self.root / "s"), [(0, 0.0)])
+
+    def test_site_delta(self):
+        self.assertEqual(m.site_delta("2:-0.10"), (2, -0.1))
 
 
 if __name__ == "__main__":

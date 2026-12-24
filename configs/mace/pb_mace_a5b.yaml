@@ -1,0 +1,54 @@
+# pb_mace_a5b: A5, arm b (ADR-0028), fixed 2026-12-24 before any A5 run. pb_mace_a5a.yaml
+# with num_samples_pt 1000: a random 1000 of the 1066 replay configurations with only H, C,
+# N, O, Na, Fe, no padding with other elements (fine_tuning_select.py, subsampling; ADR-0028).
+# Differs from pb_mace_a5a.yaml only in name and num_samples_pt.
+# loss "universal" (Huber, delta 0.01) is written out: multihead mode sets it whatever the
+# config says (mace/cli/run_train.py, MACE 0.3.15; ADR-0028). weight_pt_head 1.0 is kept for
+# the record: it reaches only the per-config "weight", which UniversalLoss does not read
+# (ADR-0028, Context). force_mh_ft_lr True keeps lr 2e-4 and EMA 0.99, as in v3b.
+# max_num_epochs 200 (v3's stage 1). replay_cache_file is read by prep_mace_train.py (offline
+# cache), not by MACE.
+# Paths under data/ are relative to the repo root; prep_mace_train.py writes absolute paths
+# into runs/<name>/config.yaml. Do not run mace_run_train on this file.
+model: "MACE"
+name: "pb_mace_a5b"
+foundation_model: data/foundation/v3/mace-mp-0b3-medium.model
+train_file: data/consolidado-dc1/train.xyz
+valid_file: data/consolidado-dc1/valid.xyz
+energy_key: "REF_energy"
+forces_key: "REF_forces"
+E0s: "estimated"
+multiheads_finetuning: True
+pt_train_file: "mp"
+replay_cache_file: data/replay/mp_traj_combined.xyz
+num_samples_pt: 1000
+filter_type_pt: "combinations"
+subselect_pt: "random"
+atomic_numbers: "[1, 6, 7, 8, 11, 26]"
+weight_pt_head: 1.0
+force_mh_ft_lr: True
+loss: "universal"
+huber_delta: 0.01
+energy_weight: 1.0
+forces_weight: 100.0
+stress_weight: 0.0
+lr: 0.0002
+batch_size: 2
+valid_batch_size: 2
+max_num_epochs: 200
+patience: 40
+scheduler_patience: 10
+seed: 1
+r_max: 6.0
+ema: true
+ema_decay: 0.99
+amsgrad: true
+default_dtype: float64
+device: cuda
+enable_cueq: False
+model_dir: MACE_models
+log_dir: MACE_models
+results_dir: MACE_models
+checkpoints_dir: MACE_models
+save_all_checkpoints: False
+restart_latest: true
