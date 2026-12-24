@@ -384,7 +384,8 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Reading: pending
 - Limits: as ID-10; one training seed.
 - Evidence: pending
-- Method: `docs/directed-cycle-1.md` (§4–5), `docs/a3-validation.md`. Jobs: pending.
+- Method: `docs/directed-cycle-1.md` (§4–5), `docs/a3-validation.md`. Jobs: 11798278
+  (cubo-puro), 11798279 (cubo222), 11798280 (interface-1), submitted 2026-12-23.
   Cost: pending
 
 ### ID-13. Does A4, with no restraint, run the 3×3 slab for 20 ps with no Na-Na collapse and no framework breakup? (pending)

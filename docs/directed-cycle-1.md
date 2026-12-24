@@ -322,6 +322,11 @@ and 6 below; 4 left to a neumann session.
    `water-bulk`, 2 × 60 ps) serves ID-13 (first 20 ps), the stop test (ADR-0025, 60 ps)
    and ID-14. Cost if ID-12 is no: up to ~67 h of one V100 (3×3) + 7.6 h (`water-bulk`),
    unless cancelled (ask first).
+9. The 3×3 and `water-bulk` production is held until §4b is read (owner 2026-12-23,
+   verbatim: "ok, commita os sha256 e submete, segura o 3×3"); this changes decision 8's
+   "in parallel" for that job only. Agent: A4 gives forces up to ~170 eV/Å on an ordinary
+   FeN6 site (Results, test 3); §4b starts from the same frame 90 as
+   11787496, the run that gave that frame's motif.
 
 ## Tools to write (after the decisions)
 - Frame selection for set A (from `flags.tsv` and the trajectories), with a test.
@@ -348,3 +353,40 @@ and 6 below; 4 left to a neumann session.
     2.2 2.700 / 4.075; 2.4 2.845 / 2.625; 2.6 1.155 / 1.537; 2.8 0.545 / 0.684. The DFT
     curve is not monotonic at 2.4 Å (cause unknown; not pursued, owner 2026-12-18). The
     geometry is not ID-11's (3×3 frame 109), where A3 had no barrier.
+- Test 3 (2026-12-23, reported only): A4's force outliers. A4 float64
+  (`23440d59…e4fe`), `src/mace_errors.py`; `results/pb-mace-a4-dc1-labels/` (11798263),
+  `results/pb-mace-a4-train-errors/` (11798276).
+  - 143 dc1 labels (128 are in A4's train set), RMSE_F: 980.4 meV/Å (A3 787.8); without
+    frame 139, 82.9 (A3 122.8), lower than A3 in 140 of 142 frames. Frame 139: 10680
+    (A3 8508).
+  - 2682 train frames: 349.2 meV/Å; 62.8 without the four frames above 1000 meV/Å: 2678
+    (= frame 139; 10680), 1020 (`interface_W4aTSr`, 7642), 2533 (`vacancia_aimd`, 2181),
+    790 (`interface_N3`, 1113). A3's train RMSE_F was 62.7 (`results/mace-a3-train/`).
+  - In each, 8 atoms (one N-bound Fe and its shell) hold 94–98% of the squared error
+    (session script, not registered). In 2678 A4 gives 104–167 eV/Å on the six N, DFT
+    1.2–2.5; Fe-N 2.05–2.37 Å.
+  - FeN6 sites of the train set by mean Fe-N (session script, not registered): below
+    2.22 Å, 0 of 7762 have an error above 5 eV/Å; from 2.22 Å on, 3 of 13. So an open
+    shell is needed but the mean Fe-N alone does not set the wall. 2533 is another motif
+    (4 N and 2 water O), not scanned.
+- Test 4 (2026-12-23, reported only): Fe-N breathing scan (`src/fe_n_scan.py`,
+  `configs/fe_n_scan/a4_outliers.json`; `results/fe-n-scan-6models/`), Fe 2 of train frame
+  2678 and Fe 56 of 1020, δ −0.10 to +0.10 Å. Reading, fixed before each batch of jobs: a
+  wall is |F| > 20 eV/Å on the Fe or its six N at some δ.
+
+  | Model | Foundation | Replay | Loss | First mean Fe-N above 20 eV/Å (2678 / 1020) | Max force (eV/Å; 2678 / 1020) |
+  |---|---|---|---|---|---|
+  | MP-0b3 | – | – | – | none / none | 2.8 / 2.5 |
+  | v3b_s2 | MP-0b3 | yes | Huber | none / none | 3.0 / 3.1 |
+  | A2 | MP-0b3 | no | Huber | 2.209 / 2.243 Å | 1156 / 859 |
+  | A3 | MP-0b3 | no | MSE | 2.219 / 2.253 Å | 1155 / 939 |
+  | A4 | MP-0b3 | no | MSE | 2.209 / 2.243 Å | 1117 / 971 |
+  | v2 | MP-0 small | no | MSE | 2.249 / 2.263 Å | 1259 / 1753 |
+
+  - The false force points inwards and grows up to the edge of the grid. The control sites
+    (mean Fe-N 1.91–2.11 Å) show no wall in any model, down to Fe-C 1.72 Å; they do not
+    reach the opening of the walled sites.
+  - The wall goes with the lack of replay, not with the loss or the foundation. Limits: one
+    model per recipe, different numbers of epochs, two sites; DFT only at δ = 0.
+  - Not shown: that the wall is what broke the 3×3 (step 3 of ADR-0023). It is a candidate:
+    frame 139's motif is frame 7 of 11787496 rep1, where that framework left the coverage.

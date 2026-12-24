@@ -15,6 +15,58 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-23 — sdumont — A4 trained; its force outliers are an Fe-N wall that fine-tuning without replay creates; 3×3 held
+- Goal: Now (SDumont): A4's exports, then the 6 MLMD jobs and 3 evals. Changed during the
+  session: A4's train RMSE_F (349.2 meV/Å against A3's 62.7) was surprising, so its cause
+  was looked for before the 3×3 production.
+- Done:
+  - Start: clone in sync with origin at `16d727b`; all registered results OK.
+  - A4 (11792460) COMPLETED 0:0, 2026-12-21T19:48:40, 95171 s; model from epoch 135.
+    Registered `results/mace-a4-train/`.
+  - LAMMPS exports, float64 and float32 (dc1 §4 commands, login node, 135 s each); model
+    and export sha256 into ID-12 (`0855364`), before any A4 MLMD.
+  - 11798263 (`pb-mace-a4-dc1-labels`): A4 on the 143 dc1 labels, in place of the planned
+    15-frame `pb-mace-a4-dc1-valid`; 11798276 (`pb-mace-a4-train-errors`): A4 on its 2682
+    train frames. Both registered (`eval.xyz` left out).
+  - `371f4ab`: `src/fe_n_scan.py`, its test and `configs/fe_n_scan/a4_outliers.json`; scan
+    in `data/fe-n-scan-a4/` (84 frames). Six models, `sequana_gpu_dev`: 11798299 (A3),
+    11798300 (A4), 11798317 (MP-0b3), 11798326 (v3b_s2), 11798335 (A2), 11798342 (v2).
+    Registered `results/fe-n-scan-6models/`.
+  - Submitted 2026-12-23: 11798277 (`mlmd-a4-f90`, §4b), 11798278 (`mlmd-a4-cubo-puro`),
+    11798279 (`mlmd-a4-cubo222`), 11798280 (`mlmd-a4-interface-1`). At 23:44: 11798278
+    COMPLETED (27 min 16 s, not read), 11798279 and 11798280 RUNNING, 11798277 PENDING.
+  - Ledger: 10 rows added; 4 ended jobs outside the project skipped.
+- Results (tests, no claim; details in `docs/directed-cycle-1.md`, Results):
+  - Four of A4's 2682 train frames carry the excess: 2678 (B3, the frame 139 of
+    `labels.xyz`), 1020, 2533 and 790. Without them the train RMSE_F is 62.8 meV/Å. On the
+    dc1 labels without frame 139: 82.9 against A3's 122.8 meV/Å.
+  - The error sits on one N-bound Fe and its shell. When the six Fe-N bonds open (mean
+    ≳ 2.21–2.25 Å), A2, A3, A4 and v2 give a false inward force that grows to ~1000 eV/Å
+    (an **Fe-N wall**); DFT gives ≤ 2.5 eV/Å there. MP-0b3 and v3b_s2 (replay) have no
+    wall. The wall follows the lack of replay, not the loss (A2 is Huber) nor the
+    foundation (v2 is MP-0 small).
+- Decisions:
+  - Owner: "ok, faz os exports e submete o eval dos 143 frames"; "ok, commita os sha256 e
+    submete, segura o 3×3" (dc1 decision 9: the 3×3 and `water-bulk` are held until §4b is
+    read); "ok, commita, gera o scan e submete os dois jobs"; "ok, submete o scan do modelo
+    de fundação"; "ok, submete os três scans"; the four registrations.
+  - Agent's: the reading fixed before 11798263 ("error in one or two frames: submit the 6
+    MLMD") was met, but the agent advised against following it: the frame's geometry and
+    DFT forces are ordinary, and it did not explain the whole train error. A test's
+    reading, no claim touched.
+  - Not submitted: `pb-mace-a4-valid` (G1) and `na-model-check-a4` (G2); ID-12 only reports
+    them.
+- Problems:
+  - The A4 scan, then the A2 and v2 scans, were refused with `AssocMaxSubmitJobLimit`. Cause
+    (`sacctmgr show assoc`): `sequana_gpu_dev` takes 1 submitted job per user; the agent
+    first blamed the account's total. They were submitted one at a time. `sequana_gpu`: 4
+    running, 24 submitted; the owner's other projects count (11798277 waited on it).
+  - A4 ended 2026-12-21 19:48 and its jobs were submitted on 2026-12-23: 2 days idle.
+- Next:
+  - ID-12 when 11798279 and 11798280 end; §4b when 11798277 ends.
+  - The A5 recipe (replay or not, and its weight): an ADR, since ADR-0020 froze A1 and the
+    replay track.
+
 ## 2026-12-21 — sdumont — ID-12 simplified; ID-13 into the production run, ID-14; A4 runs prepared
 - Goal: Now (SDumont): A4 (11792460) log checks; the ID-12 decision before any A4 result
   is read; §4b plan; the float32 export command. Owner: a review of where the project
