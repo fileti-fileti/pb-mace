@@ -375,7 +375,11 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Versions (recorded 2026-12-18, before A4 is trained): dataset `consolidado-dc1`,
   `train.xyz` `3f16dbba2b573defbefba26827f6311b2a1d5c398a7b3ccba5b61345d23d9693`,
   `valid.xyz` `dd1cdcf44ebf9e51711e3b20453a26af20ec39f8bd9f04412617b8f14a89f76c`
-  (`docs/directed-cycle-1.md` §3); model: pending (before any A4 MLMD job).
+  (`docs/directed-cycle-1.md` §3). Model (recorded 2026-12-23, before any A4 MLMD job;
+  training 11792460, epoch 135): `pb_mace_a4.model`
+  `23440d59d21a7fdfb34aaa06d04e6b17ce25be0fd5caf8655389e6deb447e4fe`; LAMMPS exports:
+  float64 `58a4c72155306f69d334d2ce6f6b421d549d53f2400da9fe110892f3aca6c25e`,
+  float32 `072777d67070d39521b3eaec40c827160af59c7e63bd0071b3c9bfcea415e674`.
 - Numbers: pending
 - Reading: pending
 - Limits: as ID-10; one training seed.
