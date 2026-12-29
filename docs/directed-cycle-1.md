@@ -327,6 +327,9 @@ and 6 below; 4 left to a neumann session.
    "in parallel" for that job only. Agent: A4 gives forces up to ~170 eV/Å on an ordinary
    FeN6 site (Results, test 3); §4b starts from the same frame 90 as
    11787496, the run that gave that frame's motif.
+   Released 2026-12-29 after §4b was read as healthy (11798277, `results/mlmd-a4-f90/`)
+   and ID-12 as yes (owner, verbatim: "ok, aplica, registra, commita e submete os dois
+   jobs"): 11803193 (3×3), 11803194 (`water-bulk`).
 
 ## Tools to write (after the decisions)
 - Frame selection for set A (from `flags.tsv` and the trajectories), with a test.

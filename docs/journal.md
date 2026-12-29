@@ -15,6 +15,66 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-29 — sdumont — A5a and A5b training; dc1 §4b healthy; ID-12 yes; A4's 3×3 production released
+- Goal: Now (SDumont): submit A5a and A5b, read §4b, apply ID-12's rule. Added by the owner:
+  release the 3×3 and `water-bulk`; a summary of the results and of the conditions to go on
+  with the interface MLMD.
+- Done:
+  - Start: fast-forward pull of `9a80f36` and `67f8ad4`; all registered results OK.
+  - A5a 11803178 and A5b 11803179 (`runs/pb_mace_a5{a,b}`, prepared at `67f8ad4`,
+    `sequana_gpu`, 4 days, `--max-chain` 2): RUNNING since 13:55. The configs were parsed
+    with SDumont's MACE first; no smoke run (v3b's protocol, already run here).
+  - `6b6d0a6`: `configs/rdf/mlmd_pb_mace_a4.json` (A3's with paths and labels changed).
+  - `9753645`: ID-12 final; registered `results/mlmd-a4-{cubo-puro,cubo222,interface-1}/`,
+    `results/mlmd-a4-compare/`, `results/mlmd-a4-f90/` (with its coverage screens).
+  - A4's production run, prepared at `9753645`: 11803193 (3×3, 4 days), RUNNING since
+    15:02 on sdumont8001; 11803194 (`water-bulk`, 1 day), PENDING (`AssocMaxJobsLimit`).
+    Against A3's runs only the model, the seeds (7001, 7002) and the names differ.
+  - Ledger: 3 rows added (11798277, 11798279, 11798280); 13 ended jobs outside the project
+    skipped.
+- Results:
+  - dc1 §4b (11798277; a test): **healthy**. Both replicas reached 5 ps; smallest Na-Na
+    2.849 Å, in the start frame (≥ 3.398 Å from frame 2 on); worst framework pair Fe-N
+    1.7772 Å, 0.983 of A3's training minimum (`results/mlmd-a4-f90/screen-rep*/`).
+  - **ID-12: yes** (`docs/claims.md`). Framework yes on the 3 systems, water inconclusive
+    on cubo222 and interface-1: every pair verdict equals A3's. Interface-1 N-H n1 is
+    outside its tolerance in the mean (|Δ| 0.0131, tolerance 0.0095); A3's was inside.
+  - FeN6 opening (reported only; `logs/fen6_opening_2026-12-29.py`, not in git, not
+    registered: mean Fe-N over the six N nearest in frame 0, sites with six N only):
+    - A4 §4b: at most 2.235 and 2.228 Å; 17 of 3672 site-samples above 2.21 Å, none above
+      2.25 Å. It touches the onset of the Fe-N wall and comes back.
+    - A3 3×3 (11785271 rep1): at most 2.272 Å up to 9 ps, 2.484 Å in 9–10 ps, 2.631 Å in
+      10–11 ps; Na-Na falls to 1.277 Å at 11.0 ps. The sites open before the Na collapse:
+      this suggests, and does not show, that the wall takes part (one replica; Na-Na was
+      already 2.7–2.9 Å from 8 ps on).
+    - ID-12's runs: above 2.21 Å only on interface-1 (reps 2 and 5, 8 of 11020
+      site-samples).
+  - A5 logs: A5b "Subselecting 1000 from filtered 1066"; A5a "selecting 8934 random
+    configurations"; lr 0.0002 and `ema_decay` 0.99 in both. The line "setting learning
+    rate to 0.0001" is printed whatever `force_mh_ft_lr` says (`run_train.py:211`).
+    Head `Default` valid RMSE_F: A5a 135.76 meV/Å (epoch 1, 21.3 min per epoch), A5b
+    121.84 (epoch 4, 11.8 min per epoch).
+  - SDumont's MACE (`shared/source/mace_source`): `UniversalLoss` does not read
+    `config_weight` either, so `weight_pt_head` does not change the training here
+    (ADR-0028, Context, left it unchecked). A1 would have trained as v3b.
+- Decisions:
+  - Owner: "ok, prepara e submete o A5a e o A5b"; "ok, segue com o §4b e depois o ID-12";
+    "ok, aplica, registra, commita e submete os dois jobs" (ID-12's text, the five
+    registrations, the release of the production run held by dc1 decision 9).
+  - Agent's reading: the 3×3 run is A4's test until ID-13 (20 ps) and the stop test (60 ps)
+    pass; no slab result is read from it before.
+- Problems:
+  - A5 was approved on 2026-12-24 and submitted on 2026-12-29; the three A4 jobs that ended
+    on 2026-12-24 also waited until today.
+  - `sequana_gpu` runs 4 jobs per user: `water-bulk` waits for one of the 3×3, A5a, A5b and
+    the owner's other project to end.
+- Next:
+  - 3×3 (11803193): coverage screen and FeN6 opening when rep1 passes 12 ps (about 6 h
+    after its start) and 20 ps (about 10 h). A breakup makes ID-13 no: propose to cancel the
+    rest. ID-13 when rep2 passes 20 ps (about 39 h).
+  - A5a and A5b: Fe-N scan when they end (ADR-0028 item 2), then A5's claims.
+  - neumann: read 4840 and 4841.
+
 ## 2026-12-24 — neumann — ADR-0028 (A5: replay, two arms); DFT labels along the Fe-N scan (4840, 4841)
 - Goal: neumann had no Now task. Owner: start with the A5 recipe (Now, SDumont: propose the
   ADR); then use the idle n12 for labels.

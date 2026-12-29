@@ -143,7 +143,7 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 
 ## Status
 <!-- BEGIN STATUS -->
-- Updated: 2026-12-24 — neumann
+- Updated: 2026-12-29 — sdumont
 - State: on neumann, SDumont (`/scratch`, ADR-0014) and GitHub. Main MLMD object: the
   PB(100)/water slab (ADR-0015), `data/slab100-thick/`. Production model: A3 (ADR-0020;
   no replay, MSE, MP-0b3 medium + ZBL), ID-10 yes (`docs/a3-validation.md`): 15/15
@@ -171,13 +171,11 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Stop test (ADR-0025, supersedes ADR-0022 item 2): the production model runs the 3×3
     at the production length (2 × 60 ps now) and passes ID-13's rule; the production
     slab claim is the stop test (its rule carries that pass rule).
-  - A4's claims (2026-12-21): ID-12 simplified under ADR-0027 (`7a17bfe`): verdict from
-    A4's RDFs against AIMD (framework, water); G1, G2 and stability reported only.
-    dc1 decision 8 (`1706731`): §4b and ID-12 in parallel (production held, below); ID-13 is
-    read on the first 20 ps of the 2 × 60 ps production run (3×3 and `water-bulk`,
-    `configs/mlmd/pb_mace_a4_slab_f32.json`), which also gives the stop test and ID-14
-    (slab water, ID-7's rule; replaces ID-7). Configs `configs/mlmd/pb_mace_a4_*.json`;
-    LAMMPS export commands in dc1 §4.
+  - A4's claims: **ID-12 final yes** (2026-12-29, `results/mlmd-a4-compare/`): framework
+    yes, water inconclusive, Na no on cubo222 and interface-1, every pair verdict as A3's;
+    interface-1 N-H n1 is outside its tolerance in the mean. ID-13 (first 20 ps), the stop
+    test and ID-14 (slab water, ID-7's rule; replaces ID-7) are read on the production run
+    (`configs/mlmd/pb_mace_a4_slab_f32.json`, dc1 decision 8): pending.
   - Labels: qz protocol in `docs/label-protocol.md`, from the legacy inputs
     (`results/legacy-label-protocol-qz/`); inputs by `src/cp2k_label.py build`. Pilot 1
     (4660, `results/dc1-pilot-labels/`, 96 ranks on n11): gate OK on both frames;
@@ -209,18 +207,22 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
       force up to ~1000 eV/Å when an FeN6 site opens (mean Fe-N ≳ 2.21–2.25 Å); MP-0b3 and
       v3b_s2 (replay) do not (`results/fe-n-scan-6models/`; two sites scanned). Without its
       four outlier frames A4's train RMSE_F equals A3's (62.8 and 62.7 meV/Å).
-    - Jobs (2026-12-23 23:44): `mlmd-a4-cubo-puro` 11798278 COMPLETED, not read;
-      `mlmd-a4-cubo222` 11798279 and `mlmd-a4-interface-1` 11798280 RUNNING; `mlmd-a4-f90`
-      11798277 (§4b) PENDING.
-    - The 3×3 and `water-bulk` production is held until §4b is read (dc1 decision 9).
+    - §4b (11798277, `results/mlmd-a4-f90/`): healthy, 5 ps in both replicas from the frame
+      where A3 broke. FeN6 sites open to 2.235 Å at most, the onset of the wall; in A3's 3×3
+      they passed 2.48 Å in the 2 ps before the Na collapse (journal 2026-12-29).
+    - Production run (2 × 60 ps, released by the owner 2026-12-29): 3×3 11803193 RUNNING
+      since 15:02 (about 58 h); `water-bulk` 11803194 PENDING (`AssocMaxJobsLimit`). It is
+      A4's test, not slab data, until ID-13 and the stop test pass.
     - DFT along the Fe-N scan (a test): 8 frames, δ ±0.05 and ±0.10 Å at the two walled
       sites (`data/fe-n-scan-a4-dft/`, `src/fe_n_scan.py pick`); 4840 (267 atoms) and 4841
       (411 atoms) RUNNING on n12 since 2026-12-24 07:09 (`runs/fe-n-dft-{267,411}-labels`).
   - A5 (ADR-0028, `9a80f36`): A4's protocol plus multihead replay, two arms,
     `configs/mace/pb_mace_a5a.yaml` (`num_samples_pt` 10000) and `pb_mace_a5b.yaml` (1000:
     our six elements only, no padding). Choice by the Fe-N scan (A5b if wall-free); then
-    new claims with ID-12's and ID-13's rules. Owner: train now, without waiting for §4b.
-    `weight_pt_head` does not reach the Huber loss of multihead mode (MACE copy on neumann).
+    new claims with ID-12's and ID-13's rules. Both RUNNING since 2026-12-29 13:55: A5a
+    11803178 (21.3 min per epoch, about 71 h), A5b 11803179 (11.8 min, about 39 h); replay
+    selection and lr as expected. `weight_pt_head` does not reach the Huber loss of
+    multihead mode (checked in both machines' MACE).
   - A3 float32 export (`f32/`, sha256 `86992c26…d8c8f`) was checked on the four ID-7
     systems (`results/mlmd-a3-slab-f32-check/`). RDF window: ADR-0019.
   - v3 (stage 2, epoch 392) is above G1 and not used; ID-8 Q1 yes, ID-9 inconclusive.
@@ -230,18 +232,18 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
 - Now (neumann):
   - When 4840 and 4841 end: gate, register the labels, compare their forces at the 8 points with the six models of `results/fe-n-scan-6models/fe-n-scan-v2/scan_all.tsv` (one journal line).
 - Now (SDumont):
-  - A5a and A5b: `prep_mace_train.py` (`sequana_gpu`, `--time 4-00:00:00`), ask to submit; in the logs, A5b "Subselecting 1000 from filtered 1066", A5a the padding line (8934).
-  - ID-12: when 11798279 and 11798280 end, RDFs of the 3 systems against AIMD, apply its rule, register the runs.
-  - §4b reading (11798277; one journal line). Healthy: ask the owner to release the 3×3 and `water-bulk`; not healthy: they stay held and A4 does not go to the 3×3.
+  - 3×3 (11803193): `src/coverage_screen.py traj` and FeN6 opening when rep1 passes 12 ps (about 2026-12-29 21:00) and 20 ps (about 2026-12-30 01:00). Breakup: ID-13 is no, propose to cancel the rest.
+  - ID-13 when rep2 passes 20 ps (about 2026-12-31 06:00).
+  - When A5a and A5b end: Fe-N scan of both (ADR-0028 item 2, `sequana_gpu_dev`, one at a time), choose A5, write its claims before any A5 MLMD; register both trainings.
 - Later:
-  - After A4's release: ID-13 when both 3×3 replicas pass 20 ps; stop test and ID-14 at 60 ps.
+  - If ID-13 is yes: stop test, then ID-14 (needs `water-bulk`), when the production run ends (60 ps, about 2027-01-01 for the 3×3).
   - A4's G1 and G2 evals (`pb-mace-a4-valid`, `na-model-check-a4`; ID-12 only reports them): not submitted.
   - `sdumont.yaml`: job limits per user (`sacctmgr`, 2026-12-23): `sequana_gpu_dev` 1 submitted; `sequana_gpu` 4 running, 24 submitted (diff first).
-  - When A5a and A5b end: Fe-N scan of both (ADR-0028 item 2, `sequana_gpu_dev`, one at a time), choose A5, write its claims before any A5 MLMD.
-  - If A4 fails ID-12 or ID-13: more frames alone may not remove the Fe-N wall (both scanned sites were in A4's train set), so A5 (ADR-0028) comes first; then mine more frames (owner 2026-12-18; options in the journal): B1 windows on other pairs and starts (no driven Na-Na at 3.1–3.6 Å), B3 motifs in more hosts; for that batch, prep outer cap 6 → 4 with an ADR (stage 2: no converged prep needed more than 3).
+  - If A4 fails ID-13: more frames alone may not remove the Fe-N wall (both scanned sites were in A4's train set), so A5 (ADR-0028) comes first; then mine more frames (owner 2026-12-18; options in the journal): B1 windows on other pairs and starts (no driven Na-Na at 3.1–3.6 Å), B3 motifs in more hosts; for that batch, prep outer cap 6 → 4 with an ADR (stage 2: no converged prep needed more than 3).
   - Agent's proposal, not decided (2026-12-18): after A4 trains, its Na-Na rigid scan against the B2 DFT curve (the fail-fast run from frame 90 became §4b's health test).
   - `configs/dc1/*_labels.json` read `chute.wfn` and `dftd3.dat` in place from `~/prussian-blue/.../interface-1np/base/` (the agent's copy was denied; the owner's did not reach neumann): copy them to `data/legacy-label-protocol-qz/` (owner) before the legacy tree can move.
   - `prep_mlmd.py` and `src/dc1_windows.py build`: refuse a `time` above the partition's limit (`sequana_gpu_dev` 20 min; 11787487 sat PENDING).
+  - FeN6 opening script (`logs/fen6_opening_2026-12-29.py`, SDumont, not in git; definition in the journal) into `src/` with a test, if the 3×3 readings need it.
   - Structure check (non-O-H pairs < 0.85 Å, H–H pairs, per-frame displacement; session scratchpad 2026-12-14) into `src/` with a test, if a reading needs it.
   - ID-1, ID-2: test metrics in `runs/pb_mace_v{1,2}-test/` (written 2026-11-20, unlogged); register both, apply their rules; V7 `[PENDING]`s.
   - A3's RMSE_E ~5.5 meV/atom per interface `config_type` (`results/pb-mace-a3-valid/`): check for a per-composition (E0s) offset before any energetic use of A3.
@@ -278,5 +280,5 @@ A finished task leaves the block and goes to the journal entry (Done or Problems
   - Manuscript V7 `[CONFIRM]`s: b/TS/TSr variants, interface_aimd/longa, gate, AIMD block length, per-system std.
   - Independent test set (no test frames of cubo222 or the interface-1 AIMD): in scope since ADR-0021; generate it, and when?
 - Last sync — neumann: 2026-12-24, end-of-session commit on top of `9a80f36`
-- Last sync — sdumont: 2026-12-23, end-of-session commit on top of `371f4ab`
+- Last sync — sdumont: 2026-12-29, end-of-session commit on top of `9753645`
 <!-- END STATUS -->

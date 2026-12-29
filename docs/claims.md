@@ -389,7 +389,7 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Evidence: `results/mlmd-a4-{cubo-puro,cubo222,interface-1}/`, `results/mlmd-a4-compare/`
 - Method: `docs/directed-cycle-1.md` (§4–5), `docs/a3-validation.md`. Jobs: 11798278
   (cubo-puro), 11798279 (cubo222), 11798280 (interface-1), submitted 2026-12-23.
-  Cost: pending
+  Cost: `scripts/cost_ledger.py sum --jobs 11798278,11798279,11798280`
 
 ### ID-13. Does A4, with no restraint, run the 3×3 slab for 20 ps with no Na-Na collapse and no framework breakup? (pending)
 - Rule, fixed 2026-12-15 before A4 is trained (`docs/directed-cycle-1.md`, decision 6;
@@ -416,7 +416,8 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Limits: one start structure; 2 replicas of 20 ps; a geometric detector only; the bar is
   A3's training minima, not a DFT reference.
 - Evidence: pending
-- Method: `docs/directed-cycle-1.md` (§5). Jobs: pending. Cost: pending
+- Method: `docs/directed-cycle-1.md` (§5). Jobs: 11803193, submitted
+  2026-12-29. Cost: pending
 
 ### ID-14. Does the water of the thick PB(100) slab, 3×3, reach bulk behaviour with A4, and from which distance D? (pending)
 - Rule, fixed 2026-12-21 before any A4 MLMD (owner: "junte o ID-13 à produção de 2×60
@@ -434,5 +435,5 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Reading: pending
 - Limits: as ID-7; one training seed.
 - Evidence: pending
-- Method: `docs/slab-thick.md`; `docs/directed-cycle-1.md` decision 8. Jobs: pending.
-  Cost: pending
+- Method: `docs/slab-thick.md`; `docs/directed-cycle-1.md` decision 8. Jobs: 11803193
+  (3×3), 11803194 (`water-bulk`), submitted 2026-12-29. Cost: pending
