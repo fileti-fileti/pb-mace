@@ -356,7 +356,7 @@ result and never changed afterwards; a changed rule makes a new claim.
   11785985 failed before any energy (GPU memory; model load on CPU). Cost:
   `scripts/cost_ledger.py sum --jobs 11785980,11785985,11787440`
 
-### ID-12. Does MLMD with A4 reproduce the AIMD first shells of the framework and the water on cubo-puro, cubo222 and interface-1? (pending)
+### ID-12. Does MLMD with A4 reproduce the AIMD first shells of the framework and the water on cubo-puro, cubo222 and interface-1? (final: yes)
 - Rule, fixed 2026-12-15 before A4 is trained (`docs/directed-cycle-1.md`, decision 6;
   owner: "ok, aprovado"); simplified 2026-12-21 under ADR-0027 before any A4 result was
   read (agent's proposal, journal 2026-12-18 sdumont; owner: "ok, aprovo a proposta do
@@ -380,10 +380,13 @@ result and never changed afterwards; a changed rule makes a new claim.
   `23440d59d21a7fdfb34aaa06d04e6b17ce25be0fd5caf8655389e6deb447e4fe`; LAMMPS exports:
   float64 `58a4c72155306f69d334d2ce6f6b421d549d53f2400da9fe110892f3aca6c25e`,
   float32 `072777d67070d39521b3eaec40c827160af59c7e63bd0071b3c9bfcea415e674`.
-- Numbers: pending
-- Reading: pending
+- Numbers (2026-12-29): 15 of 15 replicas DONE, 0 UNSTABLE. Framework yes on the three
+  systems; water inconclusive on cubo222 and interface-1; Na inconclusive (cubo-puro), no
+  (cubo222, interface-1). Interface-1 N-H n1: AIMD 0.1893, MLMD 0.2024, |Δ| 0.0131 above
+  the tolerance 0.0095, inconclusive by 2σ (σ 0.0061). G1, G2 and the test errors: not run.
+- Reading: no framework or water group is no, so ID-12 is yes. Water is not shown to match.
 - Limits: as ID-10; one training seed.
-- Evidence: pending
+- Evidence: `results/mlmd-a4-{cubo-puro,cubo222,interface-1}/`, `results/mlmd-a4-compare/`
 - Method: `docs/directed-cycle-1.md` (§4–5), `docs/a3-validation.md`. Jobs: 11798278
   (cubo-puro), 11798279 (cubo222), 11798280 (interface-1), submitted 2026-12-23.
   Cost: pending
