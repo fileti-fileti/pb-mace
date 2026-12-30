@@ -2,11 +2,12 @@
 units, sum across machines."""
 import os
 import unittest
+from unittest import mock
 
 import cost_ledger as cl
 from helpers import TempRepo
 
-# Synthetic `sacct -X -n -P` output in FIELDS order; job IDs and paths are made up.
+# Synthetic `sacct -D -X -n -P` output in FIELDS order; job IDs and paths are made up.
 # {RUNS} is replaced by the resolved runs/ store of the temp repo.
 SACCT = """\
 101|toy|batch|COMPLETED|0:0|2026-01-01T10:00:00|2026-01-01T10:01:00|60|1|n09|{RUNS}/toy
@@ -82,6 +83,33 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(since, "2026-01-03")           # latest recorded end
         self.assertEqual([r["job_id"] for r in new], ["104"])
         self.assertEqual(new[0]["cost"], "448.0000")
+
+    def test_requeued_job_counts_every_allocation(self):
+        first = "301|a5|gpu|{}|0:0|2026-01-01T10:00:00|2026-01-01T12:00:00|7200|12|n1|{{RUNS}}/a5\n"
+        second = "301|a5|gpu|{}|0:0|2026-01-01T13:00:00|{}|3600|12|n2|{{RUNS}}/a5\n"
+        runs = os.path.realpath(str(self.repo / "runs"))
+        for state in ("NODE_FAIL", "REQUEUED"):
+            machine = state.lower().replace("_", "-")
+            one = first.format(state).replace("{RUNS}", runs)
+            running = one + second.format("RUNNING", "Unknown").replace("{RUNS}", runs)
+            ended = one + second.format("COMPLETED", "2026-01-01T14:00:00").replace("{RUNS}", runs)
+            _, _, new, _ = self.add(machine=machine, text=running)
+            self.assertEqual([r["state"] for r in new], [state])
+            _, _, new, _ = self.add(machine=machine, text=ended)
+            self.assertEqual([r["state"] for r in new], ["COMPLETED"])
+            _, _, new, _ = self.add(machine=machine, text=ended)
+            self.assertEqual(new, [])
+            picked, totals = cl.sum_jobs(self.repo, [machine + ":301"])
+            self.assertEqual(len(picked), 2)
+            self.assertAlmostEqual(totals["core-hours"]["cost"], 36.0)   # (2 h + 1 h) x 12
+
+    def test_sacct_is_asked_for_every_allocation(self):
+        done = mock.Mock(returncode=0, stdout="", stderr="")
+        with mock.patch.object(cl.subprocess, "run", return_value=done) as run:
+            cl.run_sacct(since="2026-01-01")
+            cl.run_sacct(jobs=["301"])
+        for call in run.call_args_list:
+            self.assertIn("-D", call[0][0])
 
     def test_empty_ledger_requires_since(self):
         with self.assertRaises(cl.LedgerError):

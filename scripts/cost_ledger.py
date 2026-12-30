@@ -6,13 +6,15 @@ Usage:
                      [--jobs ID[,ID...]] [--sacct-file F] [--dry-run]
   cost_ledger.py sum --jobs ID[,ID...]      (ID or machine:ID; reads every ledger)
 
-`add` appends one row per ended job (completed, failed, cancelled, timeout, ...) from
-Slurm accounting (`sacct -X -P`) that is not already in the machine's ledger.
+`add` appends one row per ended allocation (completed, failed, cancelled, timeout, ...)
+from Slurm accounting (`sacct -D -X -P`) that is not already in the machine's ledger. A job
+that Slurm requeued (node failure) keeps its ID and has one row per allocation, told apart
+by the start time; `sum` adds them all.
 Attribution (ADR-0010): only jobs whose WorkDir is inside this repo's runs/ (the link and
 the directory it resolves to) or inside a --workdir given explicitly; or the job IDs given
 with --jobs. Never "all jobs of the user": other projects share the account.
 With an empty ledger --since is required (unless --jobs); otherwise it defaults to the
-latest recorded end date. --sacct-file reads saved `sacct -X -n -P -o <FIELDS>` output.
+latest recorded end date. --sacct-file reads saved `sacct -D -X -n -P -o <FIELDS>` output.
 
 --machine defaults to the machine detected from the hostname (configs/machines/*.yaml)
 and --unit to that machine's cost.unit.
@@ -42,7 +44,7 @@ FIELDS = ["JobID", "JobName", "Partition", "State", "ExitCode",
 COLUMNS = ["machine", "job_id", "job_name", "partition", "state", "exit_code",
            "start", "end", "elapsed_s", "alloc_cpus", "nodelist", "workdir",
            "cost", "cost_unit", "recorded_at"]
-NOT_ENDED = {"PENDING", "RUNNING", "REQUEUED", "RESIZING", "SUSPENDED"}
+NOT_ENDED = {"PENDING", "RUNNING", "RESIZING", "SUSPENDED"}
 MACHINE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 JOBID_RE = re.compile(r"^[0-9]+([_+][0-9]+)?$")
 
@@ -66,7 +68,7 @@ def read_ledger(path):
 
 
 def parse_sacct(text):
-    """Parse `sacct -X -n -P -o FIELDS` output into dicts; skip blank lines."""
+    """Parse `sacct -D -X -n -P -o FIELDS` output into dicts; skip blank lines."""
     jobs = []
     for n, line in enumerate(text.splitlines(), 1):
         if not line.strip():
@@ -107,7 +109,8 @@ def inside(path, prefixes):
 
 
 def run_sacct(since=None, jobs=None):
-    cmd = ["sacct", "-X", "-n", "-P", "-u", getpass.getuser(), "-o", ",".join(FIELDS)]
+    # -D: without it, a requeued job shows only its last allocation
+    cmd = ["sacct", "-D", "-X", "-n", "-P", "-u", getpass.getuser(), "-o", ",".join(FIELDS)]
     cmd += ["-j", ",".join(jobs)] if jobs else ["-S", since]
     p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                        universal_newlines=True)
@@ -139,18 +142,18 @@ def add(repo, machine, unit, since=None, sacct_text=None, dry_run=False,
         since = max(ends)[:10]
     if sacct_text is None:
         sacct_text = run_sacct(since, jobs)
-    known = {r["job_id"] for r in rows}
+    known = {(r["job_id"], r["start"]) for r in rows}
     now = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat()
     new, skipped = [], 0
     for j in parse_sacct(sacct_text):
         if jobs and j["JobID"] not in jobs:
             continue
-        if not is_ended(j) or j["JobID"] in known:
+        if not is_ended(j) or (j["JobID"], j["Start"]) in known:
             continue
         if prefixes is not None and not inside(j["WorkDir"], prefixes):
             skipped += 1
             continue
-        known.add(j["JobID"])
+        known.add((j["JobID"], j["Start"]))
         new.append({
             "machine": machine, "job_id": j["JobID"], "job_name": j["JobName"],
             "partition": j["Partition"], "state": j["State"], "exit_code": j["ExitCode"],
@@ -182,12 +185,13 @@ def sum_jobs(repo, job_specs):
     for spec in job_specs:
         machine, _, jid = spec.rpartition(":")
         hits = [r for r in rows if r["job_id"] == jid and (not machine or r["machine"] == machine)]
+        machines = sorted({r["machine"] for r in hits})
         if not hits:
             missing.append(spec)
-        elif len(hits) > 1:
-            ambiguous.append("{} ({})".format(spec, ", ".join(r["machine"] for r in hits)))
+        elif len(machines) > 1:
+            ambiguous.append("{} ({})".format(spec, ", ".join(machines)))
         else:
-            picked.append(hits[0])
+            picked.extend(hits)
     if missing or ambiguous:
         msg = []
         if missing:
@@ -197,8 +201,8 @@ def sum_jobs(repo, job_specs):
         raise LedgerError("; ".join(msg))
     totals = {}
     for r in picked:
-        t = totals.setdefault(r["cost_unit"], {"cost": 0.0, "unknown": 0, "jobs": 0})
-        t["jobs"] += 1
+        t = totals.setdefault(r["cost_unit"], {"cost": 0.0, "unknown": 0, "rows": 0})
+        t["rows"] += 1
         if r["cost"] == "unknown":
             t["unknown"] += 1
         else:
@@ -220,7 +224,7 @@ def main(argv=None):
     a_add.add_argument("--since", help="YYYY-MM-DD (required for an empty ledger)")
     a_add.add_argument("--workdir", action="append", help="count jobs submitted under DIR")
     a_add.add_argument("--jobs", help="ID[,ID...]: add exactly these jobs")
-    a_add.add_argument("--sacct-file", help="saved sacct -X -n -P output")
+    a_add.add_argument("--sacct-file", help="saved sacct -D -X -n -P output")
     a_add.add_argument("--dry-run", action="store_true")
     a_sum = sub.add_parser("sum", help="total cost of a set of jobs")
     a_sum.add_argument("--jobs", required=True, help="ID[,ID...] or machine:ID")
@@ -250,8 +254,8 @@ def main(argv=None):
                 print("{}:{} {} {} {}".format(r["machine"], r["job_id"], r["state"],
                                               r["cost"], r["cost_unit"]))
             for unit, t in sorted(totals.items()):
-                extra = " ({} job(s) with unknown cost)".format(t["unknown"]) if t["unknown"] else ""
-                print("TOTAL {:.4f} {} over {} job(s){}".format(t["cost"], unit, t["jobs"], extra))
+                extra = " ({} row(s) with unknown cost)".format(t["unknown"]) if t["unknown"] else ""
+                print("TOTAL {:.4f} {} over {} row(s){}".format(t["cost"], unit, t["rows"], extra))
             return 0
         ap.print_help()
         return 2
