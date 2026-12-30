@@ -15,6 +15,48 @@ Title: `## YYYY-MM-DD — <machine> — <short title>`.
 
 <!-- NEW ENTRIES BELOW -->
 
+## 2026-12-30 — sdumont — A4's 3×3 rep1 clean to 42.8 ps; A5a survived a node failure; ledger counts requeued jobs
+- Goal: Now (SDumont): coverage screen and FeN6 opening of the 3×3 rep1. Added: the ledger
+  fix.
+- Done:
+  - Start: in sync with `origin`; all registered results OK.
+  - Rep1 of 11803193 screened up to 42.8 ps (snapshot of its 429 complete frames and the
+    outputs in `runs/mlmd-a4-f32-slab100-3x3-screen-rep1/`; not registered).
+  - `e46713c`: `cost_ledger.py` counts every allocation of a requeued job (`sacct -D`; rows
+    keyed by job ID and start; `sum` adds all rows of a job). The two new tests fail on the
+    old code; suite OK (311).
+  - Ledger: 2 rows added (11803178's NODE_FAIL allocation, 91970 s; 11803194, 25536 s); 14
+    ended jobs outside the project skipped.
+- Results:
+  - 3×3 rep1, against ID-13's bars: no frame below any of them. Minima up to 20 ps and up to
+    42.8 ps: Na-Na 3.441 and 3.441 Å (bar 2.5), Fe-N 1.813 and 1.788 (1.628), Fe-C 1.689 and
+    1.675 (1.531), C-N 1.107 and 1.107 (1.003), N-N 2.437 and 2.348 (2.144); Fe-Fe and C-C
+    stay above the training minimum. ID-13 stays pending: it needs rep2.
+  - FeN6 opening (36 sites): at most 2.206 Å, at 0.3 ps; at most 2.166 Å after 8 ps; no
+    sample above 2.21 Å. A3's rep1 passed 2.48 Å by 11 ps. The run did not reach the Fe-N
+    wall; this does not show that A4 has none (it has: `results/fe-n-scan-6models/`).
+  - Flags (reported only): Fe-Na below the training minimum in 117 of 429 frames (run
+    minimum 2.891 Å, training 3.021 Å); every other pair in at most 13 frames.
+  - `water-bulk` 11803194: COMPLETED 14:18, 601 frames per replica; not read (ID-14).
+  - A5b: epoch 156, head `Default` valid RMSE_F 110.25 meV/Å. A5a: epoch 80, 119.72.
+- Decisions:
+  - Owner: "ok, roda o coverage_screen e o FeN6 na rep1"; "ok, aplica o patch e commita".
+  - Agent: no ADR for the ledger fix (it applies the rule that failed jobs count); the
+    screens are registered with ID-13, `water-bulk` with ID-14.
+- Problems:
+  - A5a (11803178): NODE_FAIL 2026-12-30 15:28 on sdumont8052, after 25 h 33 min; cause
+    unknown. Slurm requeued it; it resumed at 16:09 on sdumont8023 from the epoch 69
+    checkpoint, with a new 4-day limit. The valid loss is continuous (head `Default`,
+    0.01455 before and after) and the replay selection is seeded, so it is the same.
+  - The 3×3 runs at 1.46 ps/h, slower than the last entry's estimate: rep2 passes 20 ps
+    about 2026-12-31 22:00, not 06:00.
+  - Rep1's readings at 12 and 20 ps were due the night before and were done today.
+- Next:
+  - A5b's Fe-N scan when it ends (about 2026-12-31 05:00): without a wall it is A5
+    (ADR-0028 item 2), before A5a ends.
+  - ID-13 about 2026-12-31 22:00.
+  - neumann: read 4840 and 4841; ledger dry-run with an early `--since`.
+
 ## 2026-12-29 — sdumont — A5a and A5b training; dc1 §4b healthy; ID-12 yes; A4's 3×3 production released
 - Goal: Now (SDumont): submit A5a and A5b, read §4b, apply ID-12's rule. Added by the owner:
   release the 3×3 and `water-bulk`; a summary of the results and of the conditions to go on
