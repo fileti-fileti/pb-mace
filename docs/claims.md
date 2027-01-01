@@ -391,7 +391,7 @@ result and never changed afterwards; a changed rule makes a new claim.
   (cubo-puro), 11798279 (cubo222), 11798280 (interface-1), submitted 2026-12-23.
   Cost: `scripts/cost_ledger.py sum --jobs 11798278,11798279,11798280`
 
-### ID-13. Does A4, with no restraint, run the 3×3 slab for 20 ps with no Na-Na collapse and no framework breakup? (pending)
+### ID-13. Does A4, with no restraint, run the 3×3 slab for 20 ps with no Na-Na collapse and no framework breakup? (final: yes)
 - Rule, fixed 2026-12-15 before A4 is trained (`docs/directed-cycle-1.md`, decision 6;
   owner: "ok, aprovado"; breakup margin: "ok, aplica e commita"); changed 2026-12-21
   before any A4 MLMD (owner: "junte o ID-13 à produção de 2×60 ps"):
@@ -411,13 +411,28 @@ result and never changed afterwards; a changed rule makes a new claim.
     (lost atoms, non-finite values); **inconclusive** only if a replica does not reach
     20 ps for a reason other than the model (job failure, time limit).
   - Reported only: the coverage-screen flags (input to the next iteration, ADR-0022).
-- Numbers: pending
-- Reading: pending
+- Numbers (2027-01-01; 201 frames per replica, t ≤ 20 ps; Å):
+
+  | Pair | rep1 min | rep2 min | Bar |
+  |---|---|---|---|
+  | Na-Na | 3.441 | 3.589 | 2.5 |
+  | Fe-Fe | 4.702 | 4.675 | 4.124 |
+  | Fe-C | 1.689 | 1.708 | 1.531 |
+  | Fe-N | 1.813 | 1.806 | 1.628 |
+  | C-C | 2.244 | 2.229 | 1.966 |
+  | C-N | 1.107 | 1.118 | 1.003 |
+  | N-N | 2.437 | 2.459 | 2.144 |
+
+  Every framework minimum is at or above 0.993 of its training minimum. Flagged frames
+  (reported only): 60 in rep1 and 41 in rep2, most of them Fe-Na (39, 11) and Fe-O (11, 22).
+- Reading: no frame of either replica is below a bar, so ID-13 is yes.
 - Limits: one start structure; 2 replicas of 20 ps; a geometric detector only; the bar is
-  A3's training minima, not a DFT reference.
-- Evidence: pending
+  A3's training minima, not a DFT reference. A4 has an Fe-N wall
+  (`results/fe-n-scan-6models/`) that this detector does not test.
+- Evidence: `results/mlmd-a4-slab100-3x3-id13/` (`screen-rep{1,2}/frames.tsv`, rows with
+  step ≤ 20000; the files go past 20 ps, to 60.0 ps in rep1 and 41.8 ps in rep2)
 - Method: `docs/directed-cycle-1.md` (§5). Jobs: 11803193, submitted
-  2026-12-29. Cost: pending
+  2026-12-29. Cost: `scripts/cost_ledger.py sum --jobs 11803193` (after the job ends)
 
 ### ID-14. Does the water of the thick PB(100) slab, 3×3, reach bulk behaviour with A4, and from which distance D? (pending)
 - Rule, fixed 2026-12-21 before any A4 MLMD (owner: "junte o ID-13 à produção de 2×60
@@ -437,3 +452,41 @@ result and never changed afterwards; a changed rule makes a new claim.
 - Evidence: pending
 - Method: `docs/slab-thick.md`; `docs/directed-cycle-1.md` decision 8. Jobs: 11803193
   (3×3), 11803194 (`water-bulk`), submitted 2026-12-29. Cost: pending
+
+### ID-15. Does MLMD with A5 reproduce the AIMD first shells of the framework and the water on cubo-puro, cubo222 and interface-1? (pending)
+- Rule, fixed 2027-01-01 before any A5 MLMD (ADR-0028 item 3; owner: "ok, aplica
+  o patch, registra e commita"): ID-12's rule, unchanged, with A5 in place of A4.
+  - Model: A5 = A5a, by ADR-0028 item 2: no Fe-N wall at either site (11804667); A5b has
+    one at both (11804573) (`results/fe-n-scan-a5/`). Training 11803178, epoch 197;
+    `pb_mace_a5a.model`
+    `f9cfd300d11fc57adfce759834fc2e59cc05a5b7363d86d87a44bd8dda20778f`. The sha256 of the
+    LAMMPS exports (head `Default`) are recorded here before any A5 MLMD job.
+  - Run: `configs/mlmd/pb_mace_a4_rdf.json` with only the model changed (float64 export).
+- Numbers: pending
+- Reading: pending
+- Limits: as ID-12.
+- Evidence: pending
+- Method: as ID-12; `docs/decisions/0028-a5-replay-recipe.md`. Jobs: pending. Cost: pending
+
+### ID-16. Does A5, with no restraint, run the 3×3 slab for 20 ps with no Na-Na collapse and no framework breakup? (pending)
+- Rule, fixed 2027-01-01 before any A5 MLMD (ADR-0028 item 3; owner: "ok, aplica
+  o patch, registra e commita"): ID-13's rule, unchanged (same detector, bars
+  and A3 training minima), with A5 (ID-15's model, float32 export) in place of A4.
+  - Run: `configs/mlmd/pb_mace_a4_slab_f32.json` with only the model changed; the frames
+    with t ≤ 20 ps of both `slab100-thick-3x3` replicas.
+- Numbers: pending
+- Reading: pending
+- Limits: as ID-13.
+- Evidence: pending
+- Method: as ID-13. Jobs: pending. Cost: pending
+
+### ID-17. Does the water of the thick PB(100) slab, 3×3, reach bulk behaviour with A5, and from which distance D? (pending)
+- Rule, fixed 2027-01-01 before any A5 MLMD (ADR-0028 item 3; owner: "ok, aplica
+  o patch, registra e commita"): ID-14's rule, unchanged, with A5 in place of
+  A4, on ID-16's run (2 × 60 ps, 3×3 and `water-bulk`): the stop test first, then ID-7's
+  rule. Read only if ID-15 is yes.
+- Numbers: pending
+- Reading: pending
+- Limits: as ID-14.
+- Evidence: pending
+- Method: as ID-14. Jobs: pending. Cost: pending
