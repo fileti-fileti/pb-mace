@@ -459,8 +459,10 @@ result and never changed afterwards; a changed rule makes a new claim.
   - Model: A5 = A5a, by ADR-0028 item 2: no Fe-N wall at either site (11804667); A5b has
     one at both (11804573) (`results/fe-n-scan-a5/`). Training 11803178, epoch 197;
     `pb_mace_a5a.model`
-    `f9cfd300d11fc57adfce759834fc2e59cc05a5b7363d86d87a44bd8dda20778f`. The sha256 of the
-    LAMMPS exports (head `Default`) are recorded here before any A5 MLMD job.
+    `f9cfd300d11fc57adfce759834fc2e59cc05a5b7363d86d87a44bd8dda20778f`. LAMMPS exports
+    (head `Default`; recorded 2027-01-01, before any A5 MLMD job):
+    float64 `f80c15b0465cad4588e00077f7a258294a8f88a9cc8655b73c3f5b49fdab2fb0`,
+    float32 `1e7269c6c86643efdce312b996604aa35ca5ef9c30a1542188b1cad2ddb95a7a`.
   - Run: `configs/mlmd/pb_mace_a4_rdf.json` with only the model changed (float64 export).
 - Numbers: pending
 - Reading: pending
